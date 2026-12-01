@@ -6,7 +6,11 @@ import {
   PROP_MARKET_LABEL,
   propMarketLabel,
 } from "@/lib/odds-verify";
-import { isDoubleChanceMarket } from "@/lib/soccer-markets";
+import {
+  isDoubleChanceMarket,
+  isDrawNoBetMarket,
+  isFirstHalfResultMarket,
+} from "@/lib/soccer-markets";
 import {
   ALTERNATE_TEAM_TOTAL_MARKET_KEY,
   isTeamTotalMarket,
@@ -111,6 +115,7 @@ export function summarizeEventMarketCoverage(
   const teamTotalLines = new Set<number>();
   const teamTotalLinesByClub = new Map<string, Set<number>>();
   let doubleChance = 0;
+  let soccerExtras = 0;
   let f3 = 0;
   let f5 = 0;
   let f7 = 0;
@@ -156,6 +161,12 @@ export function summarizeEventMarketCoverage(
       }
     }
     if (isDoubleChanceMarket(selection.market)) doubleChance++;
+    if (
+      isDrawNoBetMarket(selection.market) ||
+      isFirstHalfResultMarket(selection.market)
+    ) {
+      soccerExtras++;
+    }
     if (period?.innings === 3) f3++;
     if (period?.innings === 5) f5++;
     if (period?.innings === 7) f7++;
@@ -175,10 +186,14 @@ export function summarizeEventMarketCoverage(
       missing.push("totals");
     }
   } else if (sport === "SOCCER") {
-    // Soccer's expanded call asks for Double Chance and nothing else, so an
-    // alternate-ladder rule here would mark every fixture incomplete forever
-    // and make `skipPopulated` re-bill the whole slate on every run.
-    if (doubleChance === 0) missing.push("double chance");
+    // Soccer's expanded call asks only for its extras (Double Chance, Draw No
+    // Bet, 1st Half Result and totals), so an alternate-ladder rule here would
+    // mark every fixture incomplete forever and make `skipPopulated` re-bill
+    // the whole slate on every run. Books do not all price every extra, so any
+    // one of them counts as a populated board.
+    if (doubleChance + soccerExtras + halves === 0) {
+      missing.push("soccer markets");
+    }
   } else {
     // Only demand markets this sport's expanded board actually fetches.
     // NCAAF asks for alternate spreads/totals and nothing else; requiring

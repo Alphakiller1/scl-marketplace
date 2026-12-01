@@ -130,6 +130,12 @@ export function expandedMarketGroups(sport: string): OddsMarketGroup[] {
       description: "Home/draw, away/draw, and home/away soccer combinations.",
       markets: take(markets, (key) => key === "double_chance"),
     },
+    {
+      id: "draw-no-bet",
+      label: "Draw no bet",
+      description: "Soccer match winner with the stake returned on a draw.",
+      markets: take(markets, (key) => key === "draw_no_bet"),
+    },
   ];
 
   const used = new Set(groups.flatMap((group) => group.markets));
@@ -165,6 +171,8 @@ export function expandedMarketLabel(marketKey: string): string {
     team_totals: "Team totals",
     alternate_team_totals: "Team totals — alternate",
     double_chance: "Double chance",
+    draw_no_bet: "Draw no bet",
+    h2h_3_way_h1: "1st Half Result (3-way)",
   };
   return (
     labels[marketKey] ??

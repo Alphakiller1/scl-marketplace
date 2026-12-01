@@ -8,11 +8,23 @@ import {
   marketKeysForMarket,
   PROP_MARKET_LABEL,
 } from "@/lib/odds-verify";
-import { resolveOutcome } from "@/lib/results/match";
+import { isDeferredProp, resolveOutcome } from "@/lib/results/match";
+import {
+  halfBox,
+  periodScores,
+  resolvePeriodThreeWay,
+} from "@/lib/results/prop-resolve";
+import { mapSummaryToBoxScore } from "@/lib/results/stats-provider";
 import {
   DOUBLE_CHANCE_LABEL,
   DOUBLE_CHANCE_MARKET_KEY,
+  DRAW_NO_BET_LABEL,
+  DRAW_NO_BET_MARKET_KEY,
+  FIRST_HALF_RESULT_LABEL,
+  FIRST_HALF_RESULT_MARKET_KEY,
   isDoubleChanceMarket,
+  isDrawNoBetMarket,
+  isFirstHalfResultMarket,
   parseDoubleChanceSelection,
 } from "@/lib/soccer-markets";
 
@@ -59,9 +71,13 @@ describe("double chance registration", () => {
     ]);
   });
 
-  it("is the only market soccer's per-event call adds", () => {
+  it("is one of the soccer extras the per-event call adds", () => {
     assert.deepEqual(expandedBoardMarkets("SOCCER"), [
       DOUBLE_CHANCE_MARKET_KEY,
+      DRAW_NO_BET_MARKET_KEY,
+      FIRST_HALF_RESULT_MARKET_KEY,
+      "totals_h1",
+      "alternate_totals_h1",
     ]);
   });
 });
@@ -162,5 +178,209 @@ describe("double chance grading", () => {
 
   it("defers rather than guessing when the selection is not a known shape", () => {
     assert.equal(resolveOutcome(play("Palace DC"), [game]), null);
+  });
+});
+
+describe("draw no bet and 1st half registration", () => {
+  it("are game lines, matched exactly", () => {
+    assert.equal(isGameLineMarket(DRAW_NO_BET_LABEL), true);
+    assert.equal(isGameLineMarket(FIRST_HALF_RESULT_LABEL), true);
+    assert.equal(isGameLineMarket("1st Half Total"), true);
+    assert.equal(isDrawNoBetMarket("Draw No Bet 1st Half"), false);
+    assert.equal(isFirstHalfResultMarket("1st Half Moneyline"), false);
+  });
+
+  it("price against their own keys", () => {
+    assert.deepEqual(marketKeysForMarket(DRAW_NO_BET_LABEL), [
+      DRAW_NO_BET_MARKET_KEY,
+    ]);
+    assert.deepEqual(marketKeysForMarket(FIRST_HALF_RESULT_LABEL), [
+      FIRST_HALF_RESULT_MARKET_KEY,
+    ]);
+    assert.deepEqual(marketKeysForMarket("1st Half Total"), [
+      "totals_h1",
+      "alternate_totals_h1",
+    ]);
+  });
+
+  it("never settle a half on the full-match score", () => {
+    const base = {
+      id: "p",
+      sport: "SOCCER",
+      oddsAmerican: 100,
+      units: 1,
+    };
+    assert.equal(
+      isDeferredProp({
+        ...base,
+        market: FIRST_HALF_RESULT_LABEL,
+        selection: "Draw (H1 Result)",
+      }),
+      true,
+    );
+    assert.equal(
+      isDeferredProp({
+        ...base,
+        market: "1st Half Total",
+        selection: "Over 1.5 (H1 Total)",
+      }),
+      true,
+    );
+  });
+});
+
+describe("draw no bet and 1st half on the board", () => {
+  const event = {
+    id: "evt",
+    bookmakers: [
+      {
+        key: "draftkings",
+        last_update: "2026-11-28T14:00:00Z",
+        markets: [
+          {
+            key: DRAW_NO_BET_MARKET_KEY,
+            outcomes: [
+              { name: "Leeds United", price: -150 },
+              { name: "Coventry City", price: 120 },
+            ],
+          },
+          {
+            key: FIRST_HALF_RESULT_MARKET_KEY,
+            outcomes: [
+              { name: "Leeds United", price: 140 },
+              { name: "Draw", price: 105 },
+              { name: "Coventry City", price: 330 },
+            ],
+          },
+          {
+            key: "totals_h1",
+            outcomes: [
+              { name: "Over", point: 1.5, price: 150 },
+              { name: "Under", point: 1.5, price: -190 },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const selections = normalizeEventBoard(event, { sport: "SOCCER" });
+  const byMarket = (market: string) =>
+    selections.filter((selection) => selection.market === market);
+
+  it("keeps both Draw No Bet sides under the provider's names", () => {
+    const dnb = byMarket(DRAW_NO_BET_LABEL);
+    assert.deepEqual(dnb.map((row) => row.side).sort(), [
+      "Coventry City",
+      "Leeds United",
+    ]);
+    assert.ok(dnb.every((row) => row.line === undefined));
+    assert.ok(dnb.some((row) => row.selection === "Leeds United (DNB)"));
+  });
+
+  it("keeps all three half-time results, the Draw included", () => {
+    const result = byMarket(FIRST_HALF_RESULT_LABEL);
+    assert.deepEqual(result.map((row) => row.selection).sort(), [
+      "Coventry City (H1 Result)",
+      "Draw (H1 Result)",
+      "Leeds United (H1 Result)",
+    ]);
+  });
+
+  it("files first-half goal totals as half totals", () => {
+    const totals = byMarket("1st Half Total");
+    assert.deepEqual(totals.map((row) => row.selection).sort(), [
+      "Over 1.5 (H1 Total)",
+      "Under 1.5 (H1 Total)",
+    ]);
+  });
+});
+
+describe("draw no bet grading", () => {
+  const game = {
+    sport: "SOCCER",
+    home: "Leeds United",
+    away: "Coventry City",
+    homeScore: 1,
+    awayScore: 1,
+    completed: true,
+    startsAt: new Date("2026-11-28T15:00:00Z"),
+  };
+  const play = (side: string) => ({
+    id: "p1",
+    sport: "SOCCER",
+    market: DRAW_NO_BET_LABEL,
+    selection: `${side} (DNB)`,
+    side,
+    oddsAmerican: -150,
+    units: 1,
+    homeTeam: "Leeds United",
+    awayTeam: "Coventry City",
+  });
+
+  it("pushes either side on a draw", () => {
+    assert.equal(resolveOutcome(play("Leeds United"), [game]), "PUSH");
+    assert.equal(resolveOutcome(play("Coventry City"), [game]), "PUSH");
+  });
+
+  it("settles a decided match on the winner", () => {
+    const homeWin = { ...game, homeScore: 3, awayScore: 0 };
+    assert.equal(resolveOutcome(play("Leeds United"), [homeWin]), "WIN");
+    assert.equal(resolveOutcome(play("Coventry City"), [homeWin]), "LOSS");
+  });
+});
+
+describe("1st half result grading", () => {
+  // ESPN's soccer summary: one line-score entry per half, as displayValue.
+  const summary = (home: string[], away: string[]) => ({
+    header: {
+      competitions: [
+        {
+          competitors: [
+            {
+              homeAway: "home",
+              linescores: home.map((displayValue) => ({ displayValue })),
+            },
+            {
+              homeAway: "away",
+              linescores: away.map((displayValue) => ({ displayValue })),
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const firstHalf = (home: string[], away: string[]) => {
+    const box = mapSummaryToBoxScore(summary(home, away));
+    assert.ok(box);
+    const half = halfBox(box, "SOCCER", false);
+    assert.ok(half);
+    return half;
+  };
+
+  it("reads only the first half from ESPN's per-half line-scores", () => {
+    // Leeds 3-0 Coventry, 2-0 at the break.
+    assert.deepEqual(periodScores(firstHalf(["2", "1"], ["0", "0"]), 1), {
+      home: 2,
+      away: 0,
+    });
+  });
+
+  it("settles a level half-time as the Draw, never a push", () => {
+    const level = firstHalf(["0", "2"], ["0", "1"]);
+    assert.equal(resolvePeriodThreeWay(level, 1, null), "WIN");
+    assert.equal(resolvePeriodThreeWay(level, 1, true), "LOSS");
+    assert.equal(resolvePeriodThreeWay(level, 1, false), "LOSS");
+  });
+
+  it("settles a decided half on the half-time leader", () => {
+    const homeAhead = firstHalf(["1", "0"], ["0", "2"]);
+    assert.equal(resolvePeriodThreeWay(homeAhead, 1, true), "WIN");
+    assert.equal(resolvePeriodThreeWay(homeAhead, 1, false), "LOSS");
+    assert.equal(resolvePeriodThreeWay(homeAhead, 1, null), "LOSS");
+  });
+
+  it("defers when the half has not been reported", () => {
+    const box = mapSummaryToBoxScore(summary(["-"], ["-"]));
+    assert.equal(box, null);
   });
 });

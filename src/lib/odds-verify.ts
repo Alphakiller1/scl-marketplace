@@ -22,7 +22,12 @@ import {
 } from "@/lib/period-markets";
 import {
   DOUBLE_CHANCE_MARKET_KEY,
+  DRAW_NO_BET_MARKET_KEY,
+  FIRST_HALF_RESULT_MARKET_KEY,
   isDoubleChanceMarket,
+  isDrawNoBetMarket,
+  isFirstHalfResultMarket,
+  SOCCER_EXTRA_MARKET_KEYS,
 } from "@/lib/soccer-markets";
 import {
   isTeamTotalMarket,
@@ -191,16 +196,17 @@ export function verificationMarkets(sclSport: string): string[] {
 }
 
 /**
- * Soccer's one non-surface market: Double Chance.
+ * Soccer's non-surface markets: Double Chance, Draw No Bet, 1st Half Result
+ * and 1st Half goal totals.
  *
  * Deliberately narrow. Soccer is a wide, cheap-to-browse board — ten leagues,
  * eighty fixtures — so every market key added here is eighty credits a refresh.
- * Double Chance earns its slot because it is the one soccer bet cappers post
- * that the three surface markets cannot express.
+ * Each earns its slot as a soccer bet cappers post that the three surface
+ * markets cannot express, and each has a settlement path of its own.
  */
 function soccerExtraMarkets(sclSport: string): string[] {
   return sclSport.trim().toUpperCase() === "SOCCER"
-    ? [DOUBLE_CHANCE_MARKET_KEY]
+    ? [...SOCCER_EXTRA_MARKET_KEYS]
     : [];
 }
 
@@ -235,8 +241,8 @@ export function expandedBoardMarkets(sclSport: string): string[] {
     return ["spreads", "totals", "alternate_spreads", "alternate_totals"];
   }
   // Surface h2h/spreads/totals already carry soccer's game lines; the per-event
-  // call adds only Double Chance, which the bulk endpoint does not serve.
-  if (sclSport === "SOCCER") return [DOUBLE_CHANCE_MARKET_KEY];
+  // call adds the soccer extras, which the bulk endpoint does not serve.
+  if (sclSport === "SOCCER") return [...SOCCER_EXTRA_MARKET_KEYS];
   // NFL's catalog is halves and player props plus the owner-toggled game
   // ladder (alt spreads/totals and team totals). Halves already grade off
   // ESPN quarter line-scores; the ladder keys are billed only when an owner
@@ -409,6 +415,10 @@ export const GAME_MARKET_KEYS: Record<string, string[]> = {
 export function marketKeysForMarket(market: string): string[] {
   const m = market.trim();
   if (GAME_MARKET_KEYS[m]) return GAME_MARKET_KEYS[m];
+  // Before the period lookup: "1st Half Result" parses as a half with no kind,
+  // which that lookup cannot price.
+  if (isFirstHalfResultMarket(m)) return [FIRST_HALF_RESULT_MARKET_KEY];
+  if (isDrawNoBetMarket(m)) return [DRAW_NO_BET_MARKET_KEY];
   // Checked before the prop table: a period label is a game line, not a prop,
   // and it has no `_alternate` variant to bundle.
   const periodKeys = periodMarketKeysForLabel(m);

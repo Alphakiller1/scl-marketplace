@@ -1,5 +1,6 @@
 /**
- * Soccer markets beyond the surface three — currently Double Chance.
+ * Soccer markets beyond the surface three — Double Chance, Draw No Bet, the
+ * 1st Half Result (1X2) and 1st Half goal totals.
  *
  * One source of truth shared by the board (what a capper can log), verification
  * (which Odds API key prices it) and grading (how it settles). They MUST agree,
@@ -53,3 +54,59 @@ export function parseDoubleChanceSelection(
   if (firstIsDraw) return { kind: "team-or-draw", team: second };
   return { kind: "either-team", teams: [first, second] };
 }
+
+/**
+ * Draw No Bet: the match winner with the draw refunded. Outcomes are the two
+ * club names, so — like Double Chance — it MUST settle on its own branch: the
+ * soccer moneyline resolver grades a drawn match as a LOSS on a team pick, and
+ * here the draw is a PUSH.
+ */
+export const DRAW_NO_BET_MARKET_KEY = "draw_no_bet";
+
+/** Stored `market` label. */
+export const DRAW_NO_BET_LABEL = "Draw No Bet";
+
+/** Exact match — "Draw No Bet 1st Half" is a different bet. */
+export function isDrawNoBetMarket(market: string): boolean {
+  return market.trim().toLowerCase() === DRAW_NO_BET_LABEL.toLowerCase();
+}
+
+/**
+ * 1st Half Result: the three-way (home / draw / away) result at half-time.
+ *
+ * The three-way key, not `h2h_h1`. SCL's period moneyline PUSHes a team pick on
+ * a tied segment, which is right for a two-way market and wrong here: a level
+ * half-time is the Draw outcome, so the team pick LOSES. Hence its own label,
+ * which the period parser still reads as a half (it never settles on the final
+ * score) but which grading routes to the three-way resolver.
+ */
+export const FIRST_HALF_RESULT_MARKET_KEY = "h2h_3_way_h1";
+
+/** Stored `market` label. */
+export const FIRST_HALF_RESULT_LABEL = "1st Half Result";
+
+/** Exact match — "1st Half Moneyline" is the two-way market. */
+export function isFirstHalfResultMarket(market: string): boolean {
+  return market.trim().toLowerCase() === FIRST_HALF_RESULT_LABEL.toLowerCase();
+}
+
+/**
+ * 1st Half goal totals. These reuse the shared half-market registry, so the
+ * stored label is "1st Half Total" and they grade off ESPN's per-half line
+ * scores exactly like a football or basketball half total.
+ */
+export const FIRST_HALF_TOTAL_MARKET_KEYS = [
+  "totals_h1",
+  "alternate_totals_h1",
+] as const;
+
+/**
+ * Every soccer market key requested beyond the surface h2h/spreads/totals.
+ * Board, verification and owner controls all read this one list.
+ */
+export const SOCCER_EXTRA_MARKET_KEYS = [
+  DOUBLE_CHANCE_MARKET_KEY,
+  DRAW_NO_BET_MARKET_KEY,
+  FIRST_HALF_RESULT_MARKET_KEY,
+  ...FIRST_HALF_TOTAL_MARKET_KEYS,
+];

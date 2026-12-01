@@ -4,6 +4,7 @@ import { isPeriodMarket } from "@/lib/period-markets";
 import { resolveKnownTeam } from "@/lib/teams";
 import {
   isDoubleChanceMarket,
+  isDrawNoBetMarket,
   parseDoubleChanceSelection,
 } from "@/lib/soccer-markets";
 import {
@@ -710,6 +711,18 @@ export function resolveOutcome(
     if (parsed.kind === "either-team") return isDraw ? "LOSS" : "WIN";
     if (isDraw) return "WIN";
     const pickedHome = teamSide(parsed.team, game);
+    if (pickedHome === undefined) return null;
+    const homeWon = game.homeScore > game.awayScore;
+    return pickedHome === homeWon ? "WIN" : "LOSS";
+  }
+
+  // ---- soccer draw no bet ("Arsenal (DNB)") ----
+  //
+  // Also ahead of the moneyline branch, which settles a soccer draw as a LOSS.
+  // Here the draw refunds the stake: PUSH.
+  if (isDrawNoBetMarket(play.market)) {
+    if (game.homeScore === game.awayScore) return "PUSH";
+    const pickedHome = teamSide(play.side ?? play.selection, game);
     if (pickedHome === undefined) return null;
     const homeWon = game.homeScore > game.awayScore;
     return pickedHome === homeWon ? "WIN" : "LOSS";

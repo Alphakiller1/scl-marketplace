@@ -1,7 +1,11 @@
 import { isPeriodMarket, PERIOD_MARKET_LABEL } from "@/lib/period-markets";
 import {
   DOUBLE_CHANCE_LABEL,
+  DRAW_NO_BET_LABEL,
+  FIRST_HALF_RESULT_LABEL,
   isDoubleChanceMarket,
+  isDrawNoBetMarket,
+  isFirstHalfResultMarket,
 } from "@/lib/soccer-markets";
 import { isTeamTotalMarket, TEAM_TOTAL_LABEL } from "@/lib/team-total-markets";
 
@@ -43,7 +47,9 @@ export function isGameLineMarket(market: string): boolean {
     (CORE_GAME_MARKETS as readonly string[]).includes(m) ||
     isPeriodMarket(m) ||
     isTeamTotalMarket(m) ||
-    isDoubleChanceMarket(m)
+    isDoubleChanceMarket(m) ||
+    isDrawNoBetMarket(m) ||
+    isFirstHalfResultMarket(m)
   );
 }
 
@@ -58,5 +64,7 @@ export function allGameLineLabels(): string[] {
     ...new Set(Object.values(PERIOD_MARKET_LABEL)),
     TEAM_TOTAL_LABEL,
     DOUBLE_CHANCE_LABEL,
+    DRAW_NO_BET_LABEL,
+    FIRST_HALF_RESULT_LABEL,
   ];
 }

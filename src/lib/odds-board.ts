@@ -25,7 +25,13 @@ import {
 import {
   DOUBLE_CHANCE_LABEL,
   DOUBLE_CHANCE_MARKET_KEY,
+  DRAW_NO_BET_LABEL,
+  DRAW_NO_BET_MARKET_KEY,
+  FIRST_HALF_RESULT_LABEL,
+  FIRST_HALF_RESULT_MARKET_KEY,
   isDoubleChanceMarket,
+  isDrawNoBetMarket,
+  isFirstHalfResultMarket,
 } from "@/lib/soccer-markets";
 import {
   isTeamTotalMarket,
@@ -656,7 +662,7 @@ const TEAM_TOTAL_KEY_SET = new Set<string>(TEAM_TOTAL_MARKET_KEYS);
 const MARKET_SORT = { Moneyline: 0, Spread: 1, Total: 2 } as const;
 /** A team total is a game line — it belongs with them, ahead of period lines. */
 const TEAM_TOTAL_RANK = 3;
-/** Double Chance is a full-match soccer line; it sorts with the game block. */
+/** Double Chance / Draw No Bet are full-match soccer lines; they sort with the game block. */
 const DOUBLE_CHANCE_RANK = 4;
 /** Period lines sit between the full-game block and props. */
 const PERIOD_RANK = 5;
@@ -688,7 +694,12 @@ function marketRank(market: string): number {
   // Before the period check, and before the prop fallthrough: a team total is a
   // game line, and landing in PROP_RANK would sort it among player props.
   if (isTeamTotalMarket(market)) return TEAM_TOTAL_RANK;
-  if (isDoubleChanceMarket(market)) return DOUBLE_CHANCE_RANK;
+  if (isDoubleChanceMarket(market) || isDrawNoBetMarket(market)) {
+    return DOUBLE_CHANCE_RANK;
+  }
+  // Leads the half block: it is the half's result, and it has no kind for the
+  // ranking below to read.
+  if (isFirstHalfResultMarket(market)) return PERIOD_RANK;
   const period = parsePeriodMarket(market);
   if (!period) return PROP_RANK;
   // F3 before F5 before F7, moneyline/spread/total within each.
@@ -757,16 +768,27 @@ export function normalizeEventBoard(
       const periodLabel = PERIOD_MARKET_LABEL[m.key];
       const isTeamTotal = TEAM_TOTAL_KEY_SET.has(m.key);
       const isDoubleChance = m.key === DOUBLE_CHANCE_MARKET_KEY;
+      // Draw No Bet and the 1st Half Result are named-outcome soccer markets:
+      // no line, and the outcome name (a club, or "Draw") IS the bet.
+      const namedOutcomeLabel =
+        m.key === DRAW_NO_BET_MARKET_KEY
+          ? DRAW_NO_BET_LABEL
+          : m.key === FIRST_HALF_RESULT_MARKET_KEY
+            ? FIRST_HALF_RESULT_LABEL
+            : undefined;
       // Only consulted when nothing above claimed the key. Team totals carry a
       // `description` exactly like a player prop does, so without this check
       // first they would look like props whose "player" is a club.
       const propLabel =
-        isTeamTotal || isDoubleChance ? undefined : propMarketLabel(m.key);
+        isTeamTotal || isDoubleChance || namedOutcomeLabel
+          ? undefined
+          : propMarketLabel(m.key);
       if (
         !gameMarket &&
         !periodLabel &&
         !isTeamTotal &&
         !isDoubleChance &&
+        !namedOutcomeLabel &&
         !propLabel
       ) {
         continue;
@@ -809,6 +831,23 @@ export function normalizeEventBoard(
             bookKey,
             price,
             isFeatured,
+            lastUpdate,
+          );
+        } else if (namedOutcomeLabel) {
+          // Kept as the provider writes it: verification and the closing-line
+          // capture match `side` against the raw outcome name.
+          const outcome = o.name.trim();
+          if (!outcome) continue;
+          add(
+            `no|${namedOutcomeLabel}|${outcome.toLowerCase()}`,
+            () => ({
+              market: namedOutcomeLabel,
+              side: outcome,
+              featured: false,
+            }),
+            bookKey,
+            price,
+            false,
             lastUpdate,
           );
         } else if (isDoubleChance) {
@@ -889,6 +928,26 @@ export function normalizeEventBoard(
         selection: text,
         side: g.side,
         line: g.line,
+        featured: false,
+        oddsAmerican: best.price,
+        book,
+        bookPrices: best.bookPrices,
+        ...(best.bookCapturedAt ? { bookCapturedAt: best.bookCapturedAt } : {}),
+        ...(oddsCapturedAt ? { oddsCapturedAt } : {}),
+      });
+      continue;
+    }
+    if (isFirstHalfResultMarket(g.market) || isDrawNoBetMarket(g.market)) {
+      // Ahead of the period branch: "1st Half Result" parses as a half with no
+      // kind, which that branch would write up as "Arsenal (H1 Total)".
+      const text = isDrawNoBetMarket(g.market)
+        ? `${g.side} (DNB)`
+        : `${g.side} (${segmentShortLabel(g.market)})`;
+      selections.push({
+        label: text,
+        market: g.market,
+        selection: text,
+        side: g.side,
         featured: false,
         oddsAmerican: best.price,
         book,
