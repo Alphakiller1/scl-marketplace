@@ -129,6 +129,9 @@ Owner decision, and the shape of the credit bill. Depth is set in
 | Sport           | Expanded markets | What a capper can log                                                                                       |
 | --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------- |
 | MLB             | 58               | Full pitcher and hitter cards with milestone ladders, alternate spreads/totals, team totals, F1/F3/F5/F7    |
+| NBA             | 36               | Same basketball card as WNBA: the full player card with combos, halves, team totals, alt ladders            |
+| NCAAB           | 2                | Full-game alternate spread and total ladders across the full daily college slate                            |
+| NHL             | 18               | Eight supported skater/goalie props with alternates, plus alternate spreads and totals                      |
 | WNBA            | 36               | Points/rebounds/assists/threes, blocks/steals/turnovers, the combo card, halves, team totals, alt ladders   |
 | NFL             | 33               | Halves and player props by default; alt spreads, alt totals and team totals are owner toggles               |
 | Tennis          | 4                | Game spread and total plus their alternate ladders. Set markets stay out until set-score grading is trusted |
@@ -144,7 +147,7 @@ posts. Two things stop that:
 
 - **Catalog first.** `/events/{id}/markets` costs one credit and names the keys
   a covered book is actually pricing; only those are requested. Used where the
-  request list is long enough to pay for itself (MLB, WNBA) and skipped where it
+  request list is long enough to pay for itself (MLB, NBA, WNBA) and skipped where it
   is not (tennis's four keys, NCAAF's two, soccer's one) — see
   `CATALOG_WORTH_READING_MARKETS`.
 - **Unpriced competitions are dropped mid-run.** Books post non-surface markets
@@ -160,7 +163,7 @@ cannot learn to skip it. That is why the miss limit exists.
 Opening a matchup still fetches that event's markets on demand when the cached
 board is missing or stale, which is how a capper logs a verified price between
 scheduled runs. Props are no longer lazy-only, though: the expanded runs above
-warm the full MLB and WNBA cards on a schedule.
+warm the full MLB, NBA and WNBA cards on a schedule.
 
 Tennis surface calls request the featured game spread and total. The per-event
 call additionally fetches the full-match alternate spread and total ladders.
@@ -180,6 +183,28 @@ lead) is:
 | `0 20 * * *` | 16:00    |
 | `0 0 * * *`  | 20:00    |
 | `0 3 * * *`  | 23:00    |
+
+## NBA and WNBA: one buy on game day, then a late prop ask
+
+Inside the 20-hour basketball window, a 19:00 ET tip's deep board used to be
+bought between 00:30 and 05:00 ET. That is **the previous buy day**, so the
+16:55 ET run found a fresh allowance and a stale board and bought the whole
+card again. On 2026-10-20/21 every NBA game paid for two full boards (~31
+credits each), and the first one was thin: the Mavericks–Rockets board bought at
+00:50 ET carried fourteen players and no Marcus Smart, whose lines DraftKings
+posted later that day.
+
+- `SAME_BUY_DAY_WINDOW_SPORTS` (NBA, WNBA): the window never opens before
+  08:00 ET on the game's own buy day, so the one buy lands after the morning
+  card is up and counts against the right day.
+- `LATE_PROP_TOP_UP_SPORTS` now includes NBA and WNBA. Inside the 3-hour last
+  call, each board's prop keys are asked once more. New players and books are
+  added, existing lines are not repriced, and the buy allowance is untouched.
+  The ask costs at most 22 credits a game (the eleven-key card plus
+  alternates), and trimming NBA prop keys in the dashboard trims it too.
+
+Net: ~53 credits a game (one buy plus one late ask) instead of ~62 for two
+buys, and the card includes role players whose lines follow the injury report.
 
 Cadence is not the credit lever — **what each run warms** is (expanded MLB is
 the expensive path). `src/lib/strategic-odds-cadence.test.ts` fails if those
@@ -224,3 +249,17 @@ runs included. The platform log carries the same timestamps:
 sport, so a pass over an empty slate is no longer silent. `last*RunAt` on
 `OddsSportControl` now moves only when a run actually starts, not when it is
 blocked on credits.
+
+## MMA winning methods
+
+When the MMA moneyline is enabled, its scheduled surface refresh also reads DraftKings winning-method prices from ESPN for matching UFC bouts. The board offers KO/TKO/DQ, submission, and decision for each fighter with a published price. ESPN's final bout status supplies the method for automatic grading. The closing-line job skips these selections because The Odds API does not provide this market.
+
+## NHL expanded coverage (November 4, 2026)
+
+NHL participates in surface and expanded population, including persisted owner controls. The expanded catalog adds alternate spreads/totals plus shots on goal, goals, points, assists, goalie saves, blocked shots, power play points, and faceoffs won, with alternate player lines. Faceoffs depend on DFS bookmaker coverage. Provider market catalogs still filter unavailable keys before buying, and the existing global credit budgets remain in force.
+
+Under owner-managed scheduling, NHL can bring its next expanded pass forward into the final three hours before puck drop to pick up late-posted props. An eligible cached board that would otherwise be skipped gets a props-only check in that window.
+
+Hockey stats use ESPN skater/goalie groups: `S` is shots on goal; `SOG` is shootout goals. Points are goals plus assists. Power play points require a complete goal log whose scorer/assist counts reconcile with the box score; incomplete feeds defer. Goals allowed and hits are absent from the Odds API market catalog, so they are not offered. Source: https://the-odds-api.com/sports-odds-data/betting-markets.html#nhl-player-props-api
+
+NCAAB grading requests the complete Division I scoreboard (`groups=50&limit=300`), rather than the ranked-only default card. College fixture matching requires school identity; a shared mascot is insufficient. NBA provider copies normalize LA/Los Angeles so Clippers finals merge; late finishes are matched on scheduled start, across midnight. Admin grading lists all overdue plays and supports capper/team search.

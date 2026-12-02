@@ -1,6 +1,6 @@
 /**
- * Soccer markets beyond the surface three — Double Chance, Draw No Bet, the
- * 1st Half Result (1X2) and 1st Half goal totals.
+ * Soccer markets beyond the surface three — Double Chance, Both Teams To
+ * Score, Draw No Bet, the 1st Half Result (1X2) and 1st Half goal totals.
  *
  * One source of truth shared by the board (what a capper can log), verification
  * (which Odds API key prices it) and grading (how it settles). They MUST agree,
@@ -56,6 +56,41 @@ export function parseDoubleChanceSelection(
 }
 
 /**
+ * Both Teams To Score. Two outcomes, "Yes" and "No", no line.
+ *
+ * The provider's outcome names carry no hint of the market, so the stored
+ * selection says it outright: a record row reading just "Yes" means nothing to
+ * anyone who only sees the selection.
+ */
+export const BTTS_MARKET_KEY = "btts";
+
+export const BTTS_LABEL = "Both Teams To Score";
+
+export function isBttsMarket(market: string): boolean {
+  return market.trim().toLowerCase() === BTTS_LABEL.toLowerCase();
+}
+
+export type BttsSide = "Yes" | "No";
+
+/** Canonical selection text the board stores, e.g. "BTTS Yes". */
+export function bttsSelectionText(side: BttsSide): string {
+  return `BTTS ${side}`;
+}
+
+/**
+ * Which side a Both Teams To Score pick took, or null when it is not one of
+ * the two the board writes. Accepts the stored "BTTS Yes" form and the bare
+ * provider outcome; anything looser stays deferred.
+ */
+export function parseBttsSelection(selection: string): BttsSide | null {
+  const match = /^(?:(?:btts|both teams to score)[:\s-]*)?(yes|no)$/i.exec(
+    selection.trim(),
+  );
+  if (!match) return null;
+  return match[1]!.toLowerCase() === "yes" ? "Yes" : "No";
+}
+
+/**
  * Draw No Bet: the match winner with the draw refunded. Outcomes are the two
  * club names, so — like Double Chance — it MUST settle on its own branch: the
  * soccer moneyline resolver grades a drawn match as a LOSS on a team pick, and
@@ -106,6 +141,7 @@ export const FIRST_HALF_TOTAL_MARKET_KEYS = [
  */
 export const SOCCER_EXTRA_MARKET_KEYS = [
   DOUBLE_CHANCE_MARKET_KEY,
+  BTTS_MARKET_KEY,
   DRAW_NO_BET_MARKET_KEY,
   FIRST_HALF_RESULT_MARKET_KEY,
   ...FIRST_HALF_TOTAL_MARKET_KEYS,

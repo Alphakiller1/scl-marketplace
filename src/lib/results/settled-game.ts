@@ -1,3 +1,7 @@
+import { canonicalNcaabTeamName } from "@/lib/results/ncaab-team-names";
+import type { MmaFinish } from "@/lib/mma-winning-method";
+import { resolveKnownTeam } from "@/lib/teams";
+
 /** Settled final-score row from a results provider (pure type, no I/O). */
 export type SettledGame = {
   sport: string;
@@ -8,6 +12,8 @@ export type SettledGame = {
   completed: boolean;
   /** Provider confirmed the fixture will not be played; every market is VOID. */
   voided?: boolean;
+  /** Official MMA finish method, when confirmed by ESPN's final bout status. */
+  mmaFinish?: MmaFinish;
   /** Odds API event id when available — preferred join key for grading. */
   eventId?: string;
   /**
@@ -113,12 +119,18 @@ const EASTERN_DAY = new Intl.DateTimeFormat("en-CA", {
  * merged. findGame then saw two candidates for every Canadiens game, refused
  * both, and each play waited for a manual grade.
  */
-function teamKey(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+function teamKey(name: string, sport?: string): string {
+  if (sport === "NCAAB") name = canonicalNcaabTeamName(name);
+  if (sport === "NCAAF") name = resolveKnownTeam(name, sport)?.fullName ?? name;
+  return (
+    name
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      // ESPN uses LA Clippers; the other feeds spell out Los Angeles.
+      .replace(/^la\s+(clippers|lakers)$/, "los angeles $1")
+      .replace(/[^a-z0-9]/g, "")
+  );
 }
 
 /**
@@ -143,8 +155,8 @@ function fixtureKeys(games: readonly SettledGame[]): string[] {
   const base = games.map((g) =>
     [
       g.sport.toLowerCase(),
-      teamKey(g.home),
-      teamKey(g.away),
+      teamKey(g.home, g.sport),
+      teamKey(g.away, g.sport),
       g.startsAt
         ? EASTERN_DAY.format(g.startsAt)
         : `${g.homeScore}-${g.awayScore}`,
@@ -183,7 +195,11 @@ export function espnIdOf(game: SettledGame): string | null {
 
 /** Clubs only — the fixture without the clock the two providers can disagree on. */
 function clubsKey(g: SettledGame): string {
-  return [g.sport.toLowerCase(), teamKey(g.home), teamKey(g.away)].join("|");
+  return [
+    g.sport.toLowerCase(),
+    teamKey(g.home, g.sport),
+    teamKey(g.away, g.sport),
+  ].join("|");
 }
 
 const SAME_GAME_HOURS = 12;
@@ -339,6 +355,7 @@ export function mergeSettledGames(
     const awayPeriods = g.awayPeriods ?? secondaryCopy?.awayPeriods;
     const regulationPeriods =
       g.regulationPeriods ?? secondaryCopy?.regulationPeriods;
+    const mmaFinish = g.mmaFinish ?? secondaryCopy?.mmaFinish;
     const reports = secondaryCopy
       ? [...reportsOf(secondaryCopy), ...reportsOf(g)]
       : g.reports;
@@ -352,6 +369,7 @@ export function mergeSettledGames(
       ...(homePeriods ? { homePeriods } : {}),
       ...(awayPeriods ? { awayPeriods } : {}),
       ...(regulationPeriods ? { regulationPeriods } : {}),
+      ...(mmaFinish ? { mmaFinish } : {}),
     });
   });
   return [...byKey.values()];

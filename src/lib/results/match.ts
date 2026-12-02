@@ -1,10 +1,19 @@
 import { isMoneylineMarket } from "@/lib/market-kind";
+import {
+  MMA_WINNING_METHOD,
+  mmaFighterKey,
+  parseMmaWinningMethod,
+  sameMmaBout,
+} from "@/lib/mma-winning-method";
 import { PROP_MARKET_LABEL } from "@/lib/odds-verify";
 import { isPeriodMarket } from "@/lib/period-markets";
 import { resolveKnownTeam } from "@/lib/teams";
+import { canonicalNcaabTeamName } from "@/lib/results/ncaab-team-names";
 import {
+  isBttsMarket,
   isDoubleChanceMarket,
   isDrawNoBetMarket,
+  parseBttsSelection,
   parseDoubleChanceSelection,
 } from "@/lib/soccer-markets";
 import {
@@ -69,6 +78,7 @@ const PROP_MARKET_LABELS = new Set(
 
 /** Player props / partial-game markets defer until a dedicated stats provider exists. */
 export function isDeferredProp(play: GradablePlay): boolean {
+  if (play.sport === "MMA" && play.market === MMA_WINNING_METHOD) return false;
   const market = norm(play.market);
   const selection = norm(play.selection);
   if (PROP_MARKET_LABELS.has(market)) return true;
@@ -142,6 +152,21 @@ function mentionsName(text: string, team: string, sport?: string): boolean {
   const t = norm(text);
   const tn = norm(team);
   if (!t || !tn) return false;
+  if (sport === "NCAAB" || sport === "NCAAF") {
+    // College mascots are shared by dozens of schools. A fixture must name
+    // the school; "Bulldogs" alone is never sufficient identity evidence.
+    const target = resolveKnownTeam(team, "NCAAF");
+    const school = text.replace(
+      /\s+(?:[+-]\d|(?:ML|moneyline|over|under)\b).*$/i,
+      "",
+    );
+    const named = resolveKnownTeam(school, "NCAAF");
+    if (target && named) return target.key === named.key;
+    if (sport === "NCAAB") {
+      return canonicalNcaabTeamName(school) === canonicalNcaabTeamName(team);
+    }
+    return ` ${t} `.includes(` ${tn} `);
+  }
   if (t.includes(tn) || (tn.includes(t) && t.length >= 4)) return true;
   const parts = tn
     .split(" ")
@@ -668,6 +693,55 @@ function resolveTennisGamesMarket(
   );
 }
 
+function resolveMmaWinningMethod(
+  play: GradablePlay,
+  game: SettledGame,
+  games: readonly SettledGame[],
+): "WIN" | "LOSS" | "VOID" | null {
+  const pick = parseMmaWinningMethod(play.selection);
+  if (!pick || !game.completed) return null;
+  const fighter = mmaFighterKey(pick.fighter);
+  const home = fighter === mmaFighterKey(game.home);
+  const away = fighter === mmaFighterKey(game.away);
+  if (!fighter || home === away) return null;
+
+  // The odds provider can reverse the corners or date the bout after midnight.
+  // Its copy then retains the exact event ID but has no official finish method.
+  const official = game.mmaFinish
+    ? game
+    : sole(
+        games.filter(
+          (candidate) =>
+            candidate.sport === "MMA" &&
+            candidate.completed &&
+            candidate.mmaFinish &&
+            sameMmaBout(
+              {
+                ...game,
+                startsAt:
+                  (game.startsAt ?? play.eventStartsAt)?.getTime() ?? NaN,
+              },
+              { ...candidate, startsAt: candidate.startsAt?.getTime() ?? NaN },
+            ),
+        ),
+      );
+  if (!official?.mmaFinish) return null;
+  if (official.mmaFinish === "noContest") return "VOID";
+  if (official.mmaFinish === "draw") {
+    return game.homeScore === game.awayScore ? "LOSS" : null;
+  }
+
+  const winner = (bout: SettledGame) =>
+    bout.homeScore === bout.awayScore
+      ? null
+      : mmaFighterKey(bout.homeScore > bout.awayScore ? bout.home : bout.away);
+  const winningFighter = winner(official);
+  if (!winningFighter || winningFighter !== winner(game)) return null;
+  return fighter === winningFighter && pick.method === official.mmaFinish
+    ? "WIN"
+    : "LOSS";
+}
+
 export function resolveOutcome(
   play: GradablePlay,
   games: SettledGame[],
@@ -675,6 +749,9 @@ export function resolveOutcome(
   const game = findGame(play, games);
   if (!game) return null;
   if (game.voided) return "VOID";
+  if (play.sport === "MMA" && play.market === MMA_WINNING_METHOD) {
+    return resolveMmaWinningMethod(play, game, games);
+  }
   if (isDeferredProp(play)) return null;
 
   const market = norm(play.market);
@@ -694,6 +771,25 @@ export function resolveOutcome(
   // not report them — never graded on an assumption about the unit.
   if (isAutoGradeBlocked(play)) {
     return resolveTennisGamesMarket(play, game, games);
+  }
+
+  // ---- soccer both teams to score ("BTTS Yes") ----
+  //
+  // Ahead of the generic branches: "BTTS Yes" names no club and no number, so
+  // nothing below can settle it correctly. The market settles on 90 minutes;
+  // when the feed shows extra-time periods, the final score may include goals
+  // the bet does not count, so it waits for manual grading.
+  if (isBttsMarket(play.market)) {
+    const side =
+      parseBttsSelection(play.side ?? "") ?? parseBttsSelection(play.selection);
+    if (!side) return null;
+    const periods = Math.max(
+      game.homePeriods?.length ?? 0,
+      game.awayPeriods?.length ?? 0,
+    );
+    if (periods > 2) return null;
+    const bothScored = game.homeScore > 0 && game.awayScore > 0;
+    return (side === "Yes") === bothScored ? "WIN" : "LOSS";
   }
 
   // ---- soccer double chance ("Palace or Draw") ----
@@ -719,8 +815,15 @@ export function resolveOutcome(
   // ---- soccer draw no bet ("Arsenal (DNB)") ----
   //
   // Also ahead of the moneyline branch, which settles a soccer draw as a LOSS.
-  // Here the draw refunds the stake: PUSH.
+  // Here the draw refunds the stake: PUSH. Like BTTS it settles on 90 minutes,
+  // so a tie that went to extra time (level at 90, decided after) waits for
+  // manual grading rather than settling on the extra-time score.
   if (isDrawNoBetMarket(play.market)) {
+    const periods = Math.max(
+      game.homePeriods?.length ?? 0,
+      game.awayPeriods?.length ?? 0,
+    );
+    if (periods > 2) return null;
     if (game.homeScore === game.awayScore) return "PUSH";
     const pickedHome = teamSide(play.side ?? play.selection, game);
     if (pickedHome === undefined) return null;

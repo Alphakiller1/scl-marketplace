@@ -3,7 +3,10 @@ import {
   SURFACE_BOARD_EVENT_LIMIT,
   type OddsEvent,
 } from "@/lib/odds-board";
-import { HARD_MAX_EVENT_BUYS_PER_DAY } from "@/lib/odds-event-buy-budget";
+import {
+  buyDayStartAt,
+  HARD_MAX_EVENT_BUYS_PER_DAY,
+} from "@/lib/odds-event-buy-budget";
 import {
   expandedBoardMarkets,
   withFeaturedGameLineCompanions,
@@ -33,6 +36,9 @@ export const DEFAULT_EXPANDED_SPORT_ORDER = [
   "MLB",
   "NFL",
   "NCAAF",
+  "NBA",
+  "NCAAB",
+  "NHL",
   "WNBA",
   "TENNIS",
   "SOCCER",
@@ -55,9 +61,9 @@ function etDay(date: Date): string {
  * How many fixtures an expanded pass may buy.
  *
  * The dashboard default of 20 is right for MLB (dozens of markets a game).
- * NCAAF asks for two alternate ladders and plays 60–80 games on a Saturday;
- * slicing that card to 20 left night kickoffs — Purdue vs UCLA — as
- * surface-only after a "successful" expanded run.
+ * NCAAF and NCAAB ask for two alternate ladders and can each carry a very wide
+ * slate; slicing either card to 20 leaves later games surface-only after a
+ * "successful" expanded run.
  */
 export function resolveExpandedEventLimit(
   sport: string,
@@ -65,7 +71,7 @@ export function resolveExpandedEventLimit(
 ): number {
   if (!Number.isFinite(requested) || requested <= 0) return 0;
   const n = Math.floor(requested);
-  if (sport.trim().toUpperCase() === "NCAAF") {
+  if (["NCAAF", "NCAAB"].includes(sport.trim().toUpperCase())) {
     return SURFACE_BOARD_EVENT_LIMIT;
   }
   return Math.min(n, SURFACE_BOARD_EVENT_LIMIT);
@@ -166,6 +172,25 @@ export function hoursToKickoff(commenceTime: string, now: number): number {
   return (Date.parse(commenceTime) - now) / 3_600_000;
 }
 
+/**
+ * Sports whose window never opens before the game's own buy day (08:00 ET).
+ *
+ * A twenty-hour window puts a 19:00 ET tip's opening at 23:00 the night
+ * before, and an overnight buy lands in the PREVIOUS buy day's allowance. The
+ * afternoon run then finds a fresh allowance and a stale board and buys the
+ * whole card again. Measured on NBA 2026-10-20/21: every game was bought at
+ * 00:30–04:55 ET and again at ~16:40 ET — two full boards a game, the first
+ * one thin because role-player props were not posted yet.
+ *
+ * Holding the window to the game's buy day spends the one allowance after the
+ * books have filled in the card; the late prop top-up catches what posts after
+ * that.
+ */
+export const SAME_BUY_DAY_WINDOW_SPORTS: ReadonlySet<string> = new Set([
+  "NBA",
+  "WNBA",
+]);
+
 /** Is this event inside the window where its deep board is worth a look? */
 export function withinExpandedBuyWindow(
   commenceTime: string,
@@ -174,7 +199,14 @@ export function withinExpandedBuyWindow(
 ): boolean {
   const hours = hoursToKickoff(commenceTime, now);
   if (!Number.isFinite(hours) || hours <= 0) return false;
-  return hours <= expandedWindowOpenHours(sport);
+  if (hours > expandedWindowOpenHours(sport)) return false;
+  if (
+    SAME_BUY_DAY_WINDOW_SPORTS.has(sport.trim().toUpperCase()) &&
+    now < buyDayStartAt(Date.parse(commenceTime))
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -272,9 +304,13 @@ export function shouldSpendExpandedBuy(input: {
  * with them. On 2026-10-07 Bengals @ Dolphins was the one NFL game of fifteen
  * with no expanded board, four days out, while books priced its alt lines.
  *
- * So when the full buy is held and an alternate game ladder is priced, the game
- * lines alone are bought. Props still wait for the coverage rule; the merge on
- * the next buy keeps these rows.
+ * So when the full buy is held and an alternate game ladder is priced, the buy
+ * goes ahead — and it takes EVERY priced market, props included. That partial
+ * buy records the event's buy for the day, so props held back from it were not
+ * waiting for a fuller card, they were lost until a later buy. On 2026-11-11
+ * books priced part of the NHL prop card (shots, goals, points, assists) but
+ * not the full eight families, so every pass bought alt lines only and all six
+ * NHL boards showed zero props while the provider had them.
  */
 export function marketsToBuyNow(input: {
   priced: readonly string[];
@@ -284,7 +320,7 @@ export function marketsToBuyNow(input: {
 }): string[] {
   if (shouldSpendExpandedBuy(input)) return [...input.priced];
   const gameLines = input.priced.filter((key) => !key.startsWith("player_"));
-  return gameLines.some(isAlternate) ? gameLines : [];
+  return gameLines.some(isAlternate) ? [...input.priced] : [];
 }
 
 /** The Odds API spells alternate ladders both ways depending on the market family. */

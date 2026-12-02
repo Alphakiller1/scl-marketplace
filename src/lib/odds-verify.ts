@@ -21,9 +21,11 @@ import {
   periodMarketKeysForSport,
 } from "@/lib/period-markets";
 import {
+  BTTS_MARKET_KEY,
   DOUBLE_CHANCE_MARKET_KEY,
   DRAW_NO_BET_MARKET_KEY,
   FIRST_HALF_RESULT_MARKET_KEY,
+  isBttsMarket,
   isDoubleChanceMarket,
   isDrawNoBetMarket,
   isFirstHalfResultMarket,
@@ -69,6 +71,22 @@ export const PRIMARY_MLB_PROP_MARKETS = [
 ] as const;
 
 /**
+ * The NFL prop families a board must carry before it counts as covered.
+ *
+ * Anytime Touchdown posts first. On 2026-11-21 the 01:45 ET pass bought five
+ * Sunday boards while the books were pricing scorers and nothing else, and
+ * "has props" called them complete: every later pass skipped them, so the
+ * passing, rushing and receiving cards stayed off SCL all day while DraftKings
+ * had them up by the afternoon.
+ */
+export const PRIMARY_NFL_PROP_MARKETS = [
+  "player_pass_yds",
+  "player_rush_yds",
+  "player_reception_yds",
+  "player_receptions",
+] as const;
+
+/**
  * Every pitcher prop line SCL offers.
  *
  * The board carries the full pitching card rather than a curated three, because
@@ -110,6 +128,20 @@ export const MLB_BATTER_PROP_MARKETS = [
   "batter_stolen_bases",
 ] as const;
 
+const BASKETBALL_PROP_MARKETS = [
+  "player_points",
+  "player_rebounds",
+  "player_assists",
+  "player_threes",
+  "player_blocks",
+  "player_steals",
+  "player_turnovers",
+  "player_points_rebounds_assists",
+  "player_points_rebounds",
+  "player_points_assists",
+  "player_rebounds_assists",
+] as const;
+
 export const PROP_MARKETS_BY_SPORT: Record<string, readonly string[]> = {
   // The pitching card first, then the hitting card — the order a book lists
   // them, and the order the board renders them in.
@@ -121,20 +153,10 @@ export const PROP_MARKETS_BY_SPORT: Record<string, readonly string[]> = {
   // STATS_BY_GROUP — a pitcher graded on his batting strikeouts would read 0 in
   // every AL game.
   MLB: [...MLB_PITCHER_PROP_MARKETS, ...MLB_BATTER_PROP_MARKETS],
-  NBA: ["player_points", "player_rebounds", "player_assists", "player_threes"],
-  WNBA: [
-    "player_points",
-    "player_rebounds",
-    "player_assists",
-    "player_threes",
-    "player_blocks",
-    "player_steals",
-    "player_turnovers",
-    "player_points_rebounds_assists",
-    "player_points_rebounds",
-    "player_points_assists",
-    "player_rebounds_assists",
-  ],
+  // NBA and WNBA share one basketball card: the stats provider grades both off
+  // the same ESPN box-score columns, combos included.
+  NBA: BASKETBALL_PROP_MARKETS,
+  WNBA: BASKETBALL_PROP_MARKETS,
   NCAAB: ["player_points"],
   // The card the owners asked for, in the order a book lists it: the passer,
   // then the runner, then the receiver, then the kicker and scoring markets.
@@ -151,7 +173,16 @@ export const PROP_MARKETS_BY_SPORT: Record<string, readonly string[]> = {
     "player_anytime_td",
   ],
   NCAAF: ["player_pass_yds", "player_rush_yds"],
-  NHL: ["player_points", "player_shots_on_goal"],
+  NHL: [
+    "player_shots_on_goal",
+    "player_goals",
+    "player_points",
+    "player_assists",
+    "player_total_saves",
+    "player_blocked_shots",
+    "player_power_play_points",
+    "player_faceoffs_won",
+  ],
 };
 
 /** Yes/No props that have a player description but no numeric `point`. */
@@ -196,8 +227,8 @@ export function verificationMarkets(sclSport: string): string[] {
 }
 
 /**
- * Soccer's non-surface markets: Double Chance, Draw No Bet, 1st Half Result
- * and 1st Half goal totals.
+ * Soccer's non-surface markets: Double Chance, Both Teams To Score, Draw No
+ * Bet, 1st Half Result and 1st Half goal totals.
  *
  * Deliberately narrow. Soccer is a wide, cheap-to-browse board — ten leagues,
  * eighty fixtures — so every market key added here is eighty credits a refresh.
@@ -229,6 +260,13 @@ export const NFL_OPT_IN_GAME_LADDER_MARKETS = [
  * already arrive on the shared slate, so rebilling them here wastes three
  * credits per event without adding a selectable line.
  */
+/**
+ * Sports whose per-event board buys the whole matrix: alt ladders, team totals,
+ * periods and the player card. Every key here must already grade — basketball
+ * halves settle off ESPN quarter line-scores and props off the box score.
+ */
+const FULL_MATRIX_SPORTS: ReadonlySet<string> = new Set(["MLB", "NBA", "WNBA"]);
+
 export function expandedBoardMarkets(sclSport: string): string[] {
   // Tennis surface boards already request the featured spread and total, but
   // books often expose their useful game ladders only from the per-event
@@ -264,7 +302,21 @@ export function expandedBoardMarkets(sclSport: string): string[] {
   if (sclSport === "NCAAF") {
     return ["alternate_spreads", "alternate_totals"];
   }
-  if (sclSport !== "MLB" && sclSport !== "WNBA") return [];
+  // College basketball has a much wider daily slate than the pro leagues, so
+  // keep the scheduled card focused on the two owner-requested game ladders.
+  // Player points remain available to on-demand verification, but are not
+  // pre-bought for every NCAAB fixture.
+  if (sclSport === "NCAAB") {
+    return ["alternate_spreads", "alternate_totals"];
+  }
+  if (sclSport === "NHL") {
+    return [
+      "alternate_spreads",
+      "alternate_totals",
+      ...PROP_MARKETS_BY_SPORT.NHL.flatMap(propMarketKeysWithAlternates),
+    ];
+  }
+  if (!FULL_MATRIX_SPORTS.has(sclSport)) return [];
   const props = PROP_MARKETS_BY_SPORT[sclSport] ?? [];
   return [
     "alternate_spreads",
@@ -372,6 +424,11 @@ export const PROP_MARKET_LABEL: Record<string, string> = {
   player_field_goals: "FG Made",
   player_anytime_td: "Anytime Touchdown",
   player_shots_on_goal: "Shots On Goal",
+  player_goals: "Goals",
+  player_total_saves: "Saves",
+  player_blocked_shots: "Blocked Shots",
+  player_power_play_points: "Power Play Points",
+  player_faceoffs_won: "Faceoffs Won",
 };
 
 /**
@@ -430,6 +487,7 @@ export function marketKeysForMarket(market: string): string[] {
   // Also a game line. Double Chance has no alternate ladder — the three
   // combinations are the whole market.
   if (isDoubleChanceMarket(m)) return [DOUBLE_CHANCE_MARKET_KEY];
+  if (isBttsMarket(m)) return [BTTS_MARKET_KEY];
   // A pick logged at a milestone line (6+ strikeouts) lives in the alternate
   // market, so verification has to look in both or it would fail to price it.
   const propKey = PROP_LABEL_TO_KEY[m];

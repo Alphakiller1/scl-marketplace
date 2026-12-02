@@ -3,11 +3,14 @@ import {
   CheckCircle2,
   Clock,
   History,
+  Inbox,
   LifeBuoy,
   XCircle,
   Zap,
 } from "lucide-react";
 
+import { AdminGradeRequestList } from "@/components/scl/admin-grade-request-list";
+import { GradingWorkQueue } from "@/components/scl/grading-work-queue";
 import { GradingAuditList } from "@/components/scl/grading-audit-list";
 import { AutoGradeButton } from "@/components/scl/auto-grade-button";
 import { SportTag } from "@/components/scl/badges";
@@ -18,6 +21,10 @@ import {
   getRecentCronRuns,
   getRecentGradingAudits,
 } from "@/lib/queries/grading";
+import {
+  listGradeRequests,
+  type AdminGradeRequest,
+} from "@/lib/queries/grade-requests";
 import { getSchemaStatusReport } from "@/lib/results/schema-status";
 import {
   countPendingPlays,
@@ -31,6 +38,7 @@ export const maxDuration = 300;
 const dateTime = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: "America/New_York",
 });
 
 function durationSecs(start: Date | null, end: Date | null): string {
@@ -38,20 +46,63 @@ function durationSecs(start: Date | null, end: Date | null): string {
   return `${((end.getTime() - start.getTime()) / 1000).toFixed(1)}s`;
 }
 
+/** The request queue must never take the grading diagnostics down with it. */
+async function openRequestsOrNull(): Promise<AdminGradeRequest[] | null> {
+  try {
+    return await listGradeRequests("OPEN");
+  } catch (error) {
+    console.error("[admin/grading] capper request queue failed", error);
+    return null;
+  }
+}
+
 export default async function AdminGradingPage() {
-  const [audits, health, schema, stuck, manualQueue, cronRuns, pendingTotal] =
-    await Promise.all([
-      getRecentGradingAudits(),
-      getGradingHealthReport(),
-      getSchemaStatusReport(),
-      listAgedOutPendingPlays(),
-      listGradingWorkQueue(),
-      getRecentCronRuns(),
-      countPendingPlays(),
-    ]);
+  const [
+    audits,
+    health,
+    schema,
+    stuck,
+    manualQueue,
+    cronRuns,
+    pendingTotal,
+    openRequests,
+  ] = await Promise.all([
+    getRecentGradingAudits(),
+    getGradingHealthReport(),
+    getSchemaStatusReport(),
+    listAgedOutPendingPlays(new Date(), Number.POSITIVE_INFINITY),
+    listGradingWorkQueue(),
+    getRecentCronRuns(),
+    countPendingPlays(),
+    openRequestsOrNull(),
+  ]);
 
   return (
     <div className="space-y-8">
+      <section id="capper-requests" className="space-y-4">
+        <SectionHeader
+          icon={Inbox}
+          title={`Capper Requests${openRequests?.length ? ` (${openRequests.length})` : ""}`}
+          subtitle="Unresolved regrade and injury-protection requests, oldest first. Open one to correct the pick for that capper or for every capper who logged it."
+          href="/admin/grading/requests?status=all"
+          hrefLabel="All requests"
+        />
+        {openRequests ? (
+          <AdminGradeRequestList
+            requests={openRequests}
+            empty="No unresolved requests. When a capper taps Request Regrade or Request Injury Protection on a graded pick, it appears here and SCL support is emailed."
+          />
+        ) : (
+          <p className="border-border bg-card text-muted-foreground rounded-xl border p-5 text-sm">
+            The request queue could not be loaded. Refresh, or open{" "}
+            <Link href="/admin/grading/requests" className="scl-link">
+              all requests
+            </Link>
+            .
+          </p>
+        )}
+      </section>
+
       <section className="border-border bg-card space-y-3 rounded-xl border p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <SectionHeader
@@ -115,47 +166,28 @@ export default async function AdminGradingPage() {
             </dd>
           </div>
         </dl>
-        {manualQueue.length ? (
-          <div className="mb-3 rounded-lg border border-[color:var(--scl-pink)]/40 bg-[color:var(--scl-pink)]/5 p-3">
-            <p className="scl-eyebrow text-[color:var(--scl-pink)]">
-              Needs grading — {manualQueue.length}
+        <div
+          className="border-border bg-surface-2 rounded-lg border p-3"
+          role="status"
+        >
+          <p className="text-sm font-semibold">
+            Overnight deadline: {health.dailyDeadline.status}
+          </p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {health.dailyDeadline.straightPlays} straight plays /{" "}
+            {health.dailyDeadline.parlayLegs} parlay legs from previous Eastern
+            calendar days remain ungraded, including manual review. Target: 5
+            a.m. Eastern. Exception deadline: 7 a.m. Eastern.
+          </p>
+          {health.dailyDeadline.pastTarget > 0 ? (
+            <p className="text-neg mt-2 text-sm font-medium">
+              {health.dailyDeadline.pastDeadline > 0
+                ? `${health.dailyDeadline.pastDeadline} play(s) missed the 7 a.m. deadline — urgent grading required.`
+                : `${health.dailyDeadline.pastTarget} play(s) missed the 5 a.m. target — resolve before 7 a.m.`}
             </p>
-            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-              Every play past its expected final, whether auto-grading gave up
-              on it or is still retrying. Parlay legs open their full ticket so
-              you can review every leg before saving.
-            </p>
-            <ul className="divide-border border-border mt-2 max-h-64 divide-y overflow-auto rounded-lg border bg-[color:var(--scl-ink-800)] text-sm">
-              {manualQueue.map((p) => (
-                <li key={p.id}>
-                  <Link
-                    href={adminGradingHref(p)}
-                    className="hover:bg-surface-2/60 focus-visible:ring-ring flex flex-col gap-1 px-3 py-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-                  >
-                    <p className="flex flex-wrap items-center gap-2 font-medium break-words">
-                      <SportTag sport={p.sport} markOnly />
-                      <span>
-                        {p.selection}{" "}
-                        <span className="text-muted-foreground font-normal">
-                          · {p.market} · {p.sport}
-                        </span>
-                      </span>
-                      <span className="scl-link ml-auto inline-flex items-center gap-1 text-xs">
-                        <LifeBuoy className="size-3.5" aria-hidden />
-                        {p.manualOnly ? "Grade by hand →" : "Settle now →"}
-                      </span>
-                    </p>
-                    <p className="text-muted-foreground text-xs">{p.reason}</p>
-                    <p className="text-muted-foreground scl-data text-xs tabular-nums">
-                      @{p.handle ?? "?"} · {p.oddsAmerican} · {p.units}U · start{" "}
-                      {p.eventStartsAt ?? "null"} · {p.id}
-                    </p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
+        {manualQueue.length ? <GradingWorkQueue plays={manualQueue} /> : null}
         {stuck.length ? (
           <ul className="divide-border border-border max-h-64 divide-y overflow-auto rounded-lg border text-sm">
             {stuck.map((p) => (
@@ -193,7 +225,7 @@ export default async function AdminGradingPage() {
         <SectionHeader
           icon={Zap}
           title="Automated cron runs"
-          subtitle="Every 15 min via GitHub Actions — results graded without human input"
+          subtitle="Every 30 minutes in the cloud at :25 and :55; run times shown in Eastern Time"
         />
         {cronRuns.length === 0 ? (
           <div className="border-border bg-card flex items-center gap-3 rounded-xl border p-5 text-sm">

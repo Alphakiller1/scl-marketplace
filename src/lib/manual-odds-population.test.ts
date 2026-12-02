@@ -5,6 +5,7 @@ import type { OddsEvent } from "@/lib/odds-board";
 import { expandedBoardMarkets } from "@/lib/odds-verify";
 import { ODDS_CONTROL_SPORTS } from "@/lib/odds-control";
 import {
+  buyDayStartAt,
   DEFAULT_EVENT_BUYS_PER_DAY,
   HARD_MAX_EVENT_BUYS_PER_DAY,
 } from "@/lib/odds-event-buy-budget";
@@ -219,14 +220,15 @@ test("the reserve prices an expanded event with its catalog call included", () =
   // Still an order of magnitude under MLB's even with the opt-in game ladder
   // on the catalog: that was the point of leaving those keys off by default.
   assert.ok(nflCost < expandedEventCreditCost("MLB"));
-  // Double Chance, Draw No Bet, 1st Half Result and the 1st Half total ladder.
-  assert.equal(expandedEventCreditCost("SOCCER"), 5);
+  // Double Chance, BTTS, Draw No Bet, 1st Half Result and the 1st Half total
+  // ladder.
+  assert.equal(expandedEventCreditCost("SOCCER"), 6);
 });
 
 test("the catalog is read for the sports whose request list can waste credits", () => {
   // MLB asks for 58 markets and WNBA 36: most of a prop card goes unpriced on
   // any given fixture, so one credit spent learning which keys are live saves
-  // many. Tennis asks for four and soccer for five, where the catalog can cost
+  // many. Tennis asks for four and soccer for six, where the catalog can cost
   // more than the markets it would skip.
   assert.ok(expandedBoardMarkets("MLB").length > CATALOG_WORTH_READING_MARKETS);
   assert.ok(
@@ -309,13 +311,17 @@ test("NCAAF games are not one unpriced competition", () => {
   );
 });
 
-test("NCAAF expanded runs cover the Saturday card, not twenty games", () => {
+test("college expanded runs cover their full slates, not twenty games", () => {
   assert.equal(resolveExpandedEventLimit("NCAAF", 20), 200);
   assert.equal(resolveExpandedEventLimit("NCAAF", 1), 200);
+  assert.equal(resolveExpandedEventLimit("NCAAB", 20), 200);
+  assert.equal(resolveExpandedEventLimit("NCAAB", 1), 200);
   assert.equal(resolveExpandedEventLimit("MLB", 20), 20);
   assert.equal(resolveExpandedEventLimit("NFL", 20), 20);
   assert.equal(resolveExpandedEventLimit("NCAAF", 0), 0);
+  assert.equal(resolveExpandedEventLimit("NCAAB", 0), 0);
   assert.equal(expandedEventCreditCost("NCAAF"), 4);
+  assert.equal(expandedEventCreditCost("NCAAB"), 2);
 });
 
 test("an expanded NCAAF pass refreshes the cached surface board", () => {
@@ -480,6 +486,41 @@ test("the deep board is only looked at once the book has plausibly opened it", (
   assert.equal(withinExpandedBuyWindow(inHours(6), "MLB", now), true);
   // A game already under way is never worth a buy.
   assert.equal(withinExpandedBuyWindow(inHours(-1), "NFL", now), false);
+});
+
+test("basketball's window never opens before the game's own buy day", () => {
+  // 2026-10-21 Mavericks at Rockets, 20:40 ET. Bought at 00:50 ET, which is
+  // the previous buy day, so the 16:55 ET run bought the whole card again.
+  const tip = "2026-10-22T00:40:00Z";
+  const overnight = Date.parse("2026-10-21T04:50:00Z");
+  const beforeDawn = Date.parse("2026-10-21T08:55:00Z");
+  const buyDayOpens = Date.parse("2026-10-21T12:00:00Z"); // 08:00 EDT
+  assert.equal(buyDayStartAt(Date.parse(tip)), buyDayOpens);
+
+  assert.equal(withinExpandedBuyWindow(tip, "NBA", overnight), false);
+  assert.equal(withinExpandedBuyWindow(tip, "NBA", beforeDawn), false);
+  assert.equal(withinExpandedBuyWindow(tip, "NBA", buyDayOpens - 1), false);
+  assert.equal(withinExpandedBuyWindow(tip, "NBA", buyDayOpens), true);
+  assert.equal(withinExpandedBuyWindow(tip, "WNBA", beforeDawn), false);
+  // Baseball keeps its twenty-hour window.
+  assert.equal(withinExpandedBuyWindow(tip, "MLB", beforeDawn), true);
+});
+
+test("the basketball buy day opens at 08:00 ET in standard time too", () => {
+  // 2026-12-01 is EST, so 08:00 ET is 13:00Z.
+  const tip = "2026-12-02T00:30:00Z";
+  assert.equal(
+    buyDayStartAt(Date.parse(tip)),
+    Date.parse("2026-12-01T13:00:00Z"),
+  );
+  assert.equal(
+    withinExpandedBuyWindow(tip, "NBA", Date.parse("2026-12-01T12:30:00Z")),
+    false,
+  );
+  assert.equal(
+    withinExpandedBuyWindow(tip, "NBA", Date.parse("2026-12-01T13:00:00Z")),
+    true,
+  );
 });
 
 test("the one buy waits for the card to open, but never past last call", () => {
@@ -772,5 +813,35 @@ test("pulled props do not hold a game's alternate ladders", () => {
   assert.deepEqual(
     marketsToBuyNow({ priced: wanted, wanted, commenceTime, now }),
     wanted,
+  );
+});
+
+test("a partial NHL buy takes the priced props, not alt lines alone", () => {
+  // 2026-11-11: four of eight NHL prop families priced at 09:40 ET.
+  const now = Date.parse("2026-11-11T14:40:00Z");
+  const commenceTime = "2026-11-12T00:10:00Z";
+  const wanted = [
+    "alternate_spreads",
+    "alternate_totals",
+    "player_shots_on_goal",
+    "player_goals",
+    "player_points",
+    "player_assists",
+    "player_total_saves",
+    "player_blocked_shots",
+    "player_power_play_points",
+    "player_faceoffs_won",
+  ];
+  const priced = [
+    "alternate_spreads",
+    "alternate_totals",
+    "player_shots_on_goal",
+    "player_goals",
+    "player_points",
+    "player_assists",
+  ];
+  assert.deepEqual(
+    marketsToBuyNow({ priced, wanted, commenceTime, now }),
+    priced,
   );
 });

@@ -1,8 +1,11 @@
 import { isPeriodMarket, PERIOD_MARKET_LABEL } from "@/lib/period-markets";
+import { MMA_WINNING_METHOD } from "@/lib/mma-winning-method";
 import {
+  BTTS_LABEL,
   DOUBLE_CHANCE_LABEL,
   DRAW_NO_BET_LABEL,
   FIRST_HALF_RESULT_LABEL,
+  isBttsMarket,
   isDoubleChanceMarket,
   isDrawNoBetMarket,
   isFirstHalfResultMarket,
@@ -49,7 +52,9 @@ export function isGameLineMarket(market: string): boolean {
     isTeamTotalMarket(m) ||
     isDoubleChanceMarket(m) ||
     isDrawNoBetMarket(m) ||
-    isFirstHalfResultMarket(m)
+    isFirstHalfResultMarket(m) ||
+    isBttsMarket(m) ||
+    m === MMA_WINNING_METHOD
   );
 }
 
@@ -66,5 +71,7 @@ export function allGameLineLabels(): string[] {
     DOUBLE_CHANCE_LABEL,
     DRAW_NO_BET_LABEL,
     FIRST_HALF_RESULT_LABEL,
+    BTTS_LABEL,
+    MMA_WINNING_METHOD,
   ];
 }

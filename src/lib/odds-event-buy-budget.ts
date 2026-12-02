@@ -109,6 +109,21 @@ export function buyDayKey(at: number): string {
   return previous.toISOString().slice(0, 10);
 }
 
+/**
+ * The moment the buy day containing `at` began: 08:00 ET on {@link buyDayKey}.
+ *
+ * 08:00 Eastern is 12:00Z in daylight time and 13:00Z in standard time, and no
+ * DST transition falls near 08:00, so trying the daylight answer first and
+ * checking it is exact.
+ */
+export function buyDayStartAt(at: number): number {
+  const day = buyDayKey(at);
+  const daylight = Date.parse(`${day}T12:00:00.000Z`);
+  return easternParts(daylight).hour === EVENT_BUY_DAY_START_HOUR_ET
+    ? daylight
+    : daylight + 3_600_000;
+}
+
 /** The buys on this event that count against the current day's allowance. */
 export function buysInBuyDay(
   buys: readonly number[] | undefined,
@@ -227,4 +242,104 @@ export function recordTopUp(
   now: number = Date.now(),
 ): number[] {
   return [...buysInBuyDay(topUps, now), now];
+}
+
+/**
+ * Sports whose player-prop card is re-asked once before kickoff.
+ *
+ * A football board is bought once, hours before a night kickoff, and books
+ * fill the card in late: on 2026-10-19 the MNF board was bought at 11:30 ET
+ * with Receptions for eight receivers, and Austin Ekeler's receptions line —
+ * posted that afternoon — never reached the board. Market coverage cannot see
+ * that gap: Receptions was already "covered", just not for him. So the gap is
+ * closed by asking for the prop keys once more inside the last-call window and
+ * adding whatever players and books arrived, without repricing a line the
+ * board already holds.
+ *
+ * Basketball has the same shape: on 2026-10-21 the Mavericks–Rockets board
+ * was bought at 00:50 ET with fourteen players, and Marcus Smart's points,
+ * assists, combo and milestone lines — priced at DraftKings by that afternoon —
+ * never reached it. Role-player lines follow the injury report, so they post
+ * after any morning buy can see them.
+ *
+ * NHL boards can have alternate game lines hours before player props post.
+ * The pregame follow-up checks for those props once books have had more time.
+ *
+ * One ask is ~19 credits an NFL game and at most 22 (the eleven-key card plus
+ * alternates) an NBA game. MLB's prop card is wider still across more games,
+ * so it is not opted in here.
+ */
+export const LATE_PROP_TOP_UP_SPORTS: ReadonlySet<string> = new Set([
+  "NFL",
+  "NBA",
+  "WNBA",
+  "NHL",
+]);
+
+/**
+ * When this game's late prop top-up is due: the moment the last-call window
+ * opens, now if it is already open and unasked, or null once it has been asked
+ * inside the window, the game has started, or the kickoff is unknown.
+ */
+export function latePropTopUpAt(
+  propTopUps: readonly number[] | undefined,
+  now: number = Date.now(),
+  commenceTime?: string | null,
+): number | null {
+  const kickoff = commenceTime ? Date.parse(commenceTime) : Number.NaN;
+  if (!Number.isFinite(kickoff) || now >= kickoff) return null;
+  const windowStart = kickoff - TOPUP_LAST_CALL_HOURS * 3_600_000;
+  if ((propTopUps ?? []).some((at) => at >= windowStart && at < kickoff)) {
+    return null;
+  }
+  return Math.max(now, windowStart);
+}
+
+/**
+ * Sports whose prop-less boards are re-asked for props hourly, not once.
+ *
+ * NHL books hang alternate puck lines and totals overnight, hours before any
+ * player prop. On 2026-11-11 every expanded pass (01:15 and 05:30 ET) bought
+ * all six of that night's boards with alt lines only — zero props — and each
+ * of those buys spent the game's daily allowance. Coverage saw "player props"
+ * missing, but a capped board cannot be rebought, and the single late-prop
+ * ask did not open until three hours before puck drop. So the prop card sat
+ * empty from the morning through the afternoon on every NHL slate.
+ */
+export const PROPLESS_PROP_RETRY_SPORTS: ReadonlySet<string> = new Set(["NHL"]);
+
+/**
+ * How far ahead of puck drop a prop-less board is chased hourly. Tomorrow's
+ * slate is left to the regular cadence: its card has not opened anywhere.
+ */
+export const PROPLESS_PROP_RETRY_HORIZON_HOURS = 18;
+
+/**
+ * When this game's next player-prop ask is due.
+ *
+ * A board that already carries props gets the single last-call ask from
+ * {@link latePropTopUpAt}. A board with NO props, in a sport listed in
+ * {@link PROPLESS_PROP_RETRY_SPORTS} and inside the retry horizon, is asked on
+ * the hourly top-up spacing (see {@link nextTopUpAt}) until props land — each
+ * ask reads the market catalog first, so an unopened card costs one credit.
+ */
+export function propTopUpDueAt(
+  sport: string,
+  propTopUps: readonly number[] | undefined,
+  hasProps: boolean,
+  now: number = Date.now(),
+  commenceTime?: string | null,
+): number | null {
+  const late = latePropTopUpAt(propTopUps, now, commenceTime);
+  if (hasProps || !PROPLESS_PROP_RETRY_SPORTS.has(sport.trim().toUpperCase())) {
+    return late;
+  }
+  const kickoff = commenceTime ? Date.parse(commenceTime) : Number.NaN;
+  if (!Number.isFinite(kickoff) || now >= kickoff) return null;
+  const horizonStart = kickoff - PROPLESS_PROP_RETRY_HORIZON_HOURS * 3_600_000;
+  if (now < horizonStart)
+    return late == null ? null : Math.min(late, horizonStart);
+  const hourly = nextTopUpAt(propTopUps, now, commenceTime);
+  if (hourly == null) return late;
+  return late == null ? hourly : Math.min(hourly, late);
 }

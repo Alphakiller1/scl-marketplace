@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { MMA_WINNING_METHOD } from "@/lib/mma-winning-method";
 
 import {
   fetchUpcomingOdds,
@@ -63,7 +64,9 @@ import {
 import { loadLeagueBuyLimits } from "@/lib/odds-league-buy-limits";
 import {
   HARD_MAX_EVENT_BUYS_PER_DAY,
+  LATE_PROP_TOP_UP_SPORTS,
   nextTopUpAt,
+  propTopUpDueAt,
 } from "@/lib/odds-event-buy-budget";
 import { ALTERNATE_TEAM_TOTAL_MARKET_KEY } from "@/lib/team-total-markets";
 
@@ -73,11 +76,28 @@ const LADDER_TOP_UP_MARKETS = [
   "alternate_spreads",
   "alternate_totals",
 ] as const;
-import { withFeaturedGameLineCompanions } from "@/lib/odds-verify";
+import {
+  propMarketLabel,
+  withFeaturedGameLineCompanions,
+} from "@/lib/odds-verify";
+import { ESPN_PROP_FILL_LEAGUES } from "@/lib/espn-draftkings-props";
+import {
+  fillMissingPlayersFromEspn,
+  type EspnPropFillReport,
+} from "@/lib/espn-prop-fill";
 
 export const maxDuration = 300;
 
-const DEFAULT_SPORTS = ["MLB", "WNBA", "TENNIS", "SOCCER", "NFL"];
+const DEFAULT_SPORTS = [
+  "MLB",
+  "NBA",
+  "NCAAB",
+  "NHL",
+  "WNBA",
+  "TENNIS",
+  "SOCCER",
+  "NFL",
+];
 
 function authorized(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET?.trim();
@@ -109,7 +129,12 @@ function selectedValues(req: NextRequest, header: string): string[] {
   ];
 }
 
-type SurfaceRow = { events: number; source: string; stale: boolean };
+type SurfaceRow = {
+  events: number;
+  source: string;
+  stale: boolean;
+  winningMethodSelections?: number;
+};
 type ExpandedRow = {
   events: number;
   populated: number;
@@ -175,10 +200,21 @@ async function loadSurface(
   }
   const board = await updateOddsBoardSegment(sport, undefined, fresh);
   boardEvents.set(sport, board.events);
+  const winningMethodSelections =
+    sport === "MMA"
+      ? fresh.reduce(
+          (count, event) =>
+            count +
+            event.selections.filter((row) => row.market === MMA_WINNING_METHOD)
+              .length,
+          0,
+        )
+      : undefined;
   surface[sport] = {
     events: board.events.length,
     source: board.source,
     stale: board.stale,
+    winningMethodSelections,
   };
 }
 
@@ -291,12 +327,13 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
   const restSports = sports.filter((sport) => !expandedOrder.includes(sport));
   const surface: Record<string, SurfaceRow> = {};
   const expanded: Record<string, ExpandedRow> = {};
+  const espnPropFill: Record<string, EspnPropFillReport> = {};
   const boardEvents = new Map<
     string,
     Awaited<ReturnType<typeof fetchUpcomingOdds>>
   >();
 
-  // Surface MLB/WNBA first so today's event ids exist, then tennis/soccer
+  // Surface MLB/NBA/WNBA first so today's event ids exist, then tennis/soccer
   // (cheap, in-season this week), then leftover credits on the NFL board.
   // Tennis after NFL is how Cincinnati lost the last populate: NFL spent the
   // key down to 29 credits and the 1,000-credit breaker skipped the Masters.
@@ -442,6 +479,66 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         });
         const boardCapped =
           !ignoreBuyCap && !bypassBuyCap && cached.buysRemaining <= 0;
+        // Player props posted after the day's buy. Coverage is per market, so a
+        // late line for a player on a market the board already carries is
+        // invisible to it — Ekeler's receptions on the 2026-10-19 MNF board.
+        // A board that will not be rebought this pass gets the prop keys asked
+        // once more in the last-call window; anything new is added, nothing on
+        // the board is repriced. A ladder ask that is also due rides along.
+        const latePropMarkets =
+          !teamTotalTopUpOnly &&
+          cached.savedAt != null &&
+          LATE_PROP_TOP_UP_SPORTS.has(sport)
+            ? sportMarkets.filter((key) => propMarketLabel(key) !== undefined)
+            : [];
+        const propDueAt = latePropMarkets.length
+          ? propTopUpDueAt(
+              sport,
+              cached.propTopUps,
+              coverage.props > 0,
+              Date.now(),
+              event.commenceTime,
+            )
+          : null;
+        const wontRebuy =
+          boardCapped ||
+          (skipPopulated &&
+            canSkipExpandedEvent(
+              coverage.fullyCovered,
+              cached.savedAt,
+              expandedMaxAgeMinutes,
+            ));
+        if (propDueAt != null && propDueAt <= Date.now() && wontRebuy) {
+          const ladderDueAt = topUpMarkets?.length
+            ? nextTopUpAt(cached.topUps, Date.now(), event.commenceTime)
+            : null;
+          const ladderDue = ladderDueAt != null && ladderDueAt <= Date.now();
+          const markets = [
+            ...latePropMarkets,
+            ...(ladderDue ? (topUpMarkets ?? []) : []),
+          ];
+          if (
+            shouldHoldCreditsForLater(
+              getLastOddsApiRemaining(),
+              markets.length,
+              laterCredits,
+              MIN_CIRCUIT_BREAK_RESERVE,
+            )
+          ) {
+            held += 1;
+            continue;
+          }
+          const topUp = await topUpEventBoard(sport, event.id, {
+            league: event.league,
+            markets,
+            log: { ladder: ladderDue, props: true },
+          });
+          topUpAttempts += 1;
+          if (topUp.added > 0) toppedUp += 1;
+          populated += 1;
+          selections += topUp.selections;
+          continue;
+        }
         // A capped board is included deliberately: it cannot be rebought today,
         // so a top-up is the only thing that can still fill it — and without an
         // attempt logged, the catch-up scheduler would wake a pass every half
@@ -542,6 +639,12 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         }
         selections += board.selections.length;
         if (board.stale) stale += 1;
+      }
+      // Players the provider never carried, from ESPN's DraftKings feed. Free,
+      // and it only adds players with no row on the board — see
+      // `espn-draftkings-props.ts` for Marcus Smart on 2026-10-21.
+      if (ESPN_PROP_FILL_LEAGUES[sport] && !teamTotalTopUpOnly) {
+        espnPropFill[sport] = await fillMissingPlayersFromEspn(sport, events);
       }
       expanded[sport] = {
         events: events.length,
@@ -661,6 +764,37 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
           ladderRetryAt == null ? retryAt : Math.min(ladderRetryAt, retryAt);
       }
     }
+    // Boards still owed their late prop ask, so a managed schedule wakes a
+    // pass inside the last-call window instead of waiting for the next slot.
+    let propRetryAt: number | null = null;
+    if (
+      LATE_PROP_TOP_UP_SPORTS.has(sport) &&
+      sportMarkets.some((key) => propMarketLabel(key) !== undefined)
+    ) {
+      const missingIds = new Set(missing);
+      for (const event of slate) {
+        if (missingIds.has(event.id)) continue;
+        const cached = await loadCachedEventBoard(sport, event.id);
+        if (cached.savedAt == null) continue;
+        const hasProps =
+          summarizeEventMarketCoverage(
+            event,
+            cached.selections,
+            cached.source,
+            cached.stale,
+            sportMarkets,
+          ).props > 0;
+        const at = propTopUpDueAt(
+          sport,
+          cached.propTopUps,
+          hasProps,
+          Date.now(),
+          event.commenceTime,
+        );
+        if (at == null) continue;
+        propRetryAt = propRetryAt == null ? at : Math.min(propRetryAt, at);
+      }
+    }
     if (ladderGaps > 0) teamTotalLadderGaps[sport] = ladderGaps;
     if (draftKingsGaps > 0) draftKingsLadderGaps[sport] = draftKingsGaps;
 
@@ -679,14 +813,29 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
     if (missingInWindow.length > 0) {
       const at = await scheduleExpandedCatchUp(sport, missingInWindow.length);
       if (at) catchUp[sport] = at.toISOString();
-    } else if (ladderRetryAt != null) {
-      // Wakes when the soonest thin game is due another top-up, and only where
-      // the owner still has the ladder switched on.
-      const at = await scheduleExpandedCatchUp(sport, ladderGaps, new Date(), {
-        notBefore: new Date(ladderRetryAt),
-        requireMarkets: LADDER_TOP_UP_MARKETS,
-      });
-      if (at) catchUp[sport] = at.toISOString();
+    } else {
+      if (ladderRetryAt != null) {
+        // Wakes when the soonest thin game is due another top-up, and only
+        // where the owner still has the ladder switched on.
+        const at = await scheduleExpandedCatchUp(
+          sport,
+          ladderGaps,
+          new Date(),
+          {
+            notBefore: new Date(ladderRetryAt),
+            requireMarkets: LADDER_TOP_UP_MARKETS,
+          },
+        );
+        if (at) catchUp[sport] = at.toISOString();
+      }
+      if (propRetryAt != null) {
+        const at = await scheduleExpandedCatchUp(sport, 1, new Date(), {
+          notBefore: new Date(propRetryAt),
+        });
+        if (at && (!catchUp[sport] || at.toISOString() < catchUp[sport])) {
+          catchUp[sport] = at.toISOString();
+        }
+      }
     }
   }
 
@@ -739,6 +888,7 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
     creditsUsed: getLastOddsApiRunCost(),
     surface,
     expanded,
+    espnPropFill,
     uncovered,
     teamTotalLadderGaps,
     draftKingsLadderGaps,

@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import type { GradeRequestType } from "@prisma/client";
 import { ChevronDown } from "lucide-react";
 
 import { SportTag, StatusBadge } from "@/components/scl/badges";
 import { BookMark } from "@/components/scl/book-mark";
+import { GradeRequestButtons } from "@/components/scl/grade-request-buttons";
 import { PlayerHeadshot } from "@/components/scl/player-headshot";
 import { StatValue } from "@/components/scl/stat-value";
 import { VerifiedBadge } from "@/components/scl/verified-badge";
@@ -21,6 +23,7 @@ import {
   matchupLabel,
   pickContextLabel,
   pickEventDate,
+  selectionWithMarket,
   teamIdentityFromSide,
 } from "@/lib/pick-identity";
 import type { ProofReceiptState } from "@/lib/proof-receipt";
@@ -59,10 +62,16 @@ function receiptState(
 export function PlayListItem({
   play,
   dashboard = false,
+  openRequests,
 }: {
   play: PlayView;
-  /** Capper dashboard — always show notes; surface invalid-stake badge. */
+  /**
+   * Capper dashboard — always show notes; surface invalid-stake badge; offer
+   * Request Regrade / Request Injury Protection on graded picks.
+   */
   dashboard?: boolean;
+  /** Request types still open on this pick (dashboard only). */
+  openRequests?: readonly GradeRequestType[];
 }) {
   const [open, setOpen] = useState(false);
   const hasResult = play.profitUnits != null;
@@ -115,7 +124,7 @@ export function PlayListItem({
             className="focus-visible:ring-ring hover:bg-surface-2 inline-flex size-10 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
             aria-expanded={open}
             aria-controls={`owner-receipt-${play.id}`}
-            aria-label={`${open ? "Close" : "View"} bet slip for ${play.selection}`}
+            aria-label={`${open ? "Close" : "View"} bet slip for ${selectionWithMarket(play)}`}
             onClick={() => setOpen((value) => !value)}
           >
             <ChevronDown
@@ -140,7 +149,9 @@ export function PlayListItem({
           <TeamMark team={team} size="sm" className="mt-0.5" />
         ) : null}
         <div className="min-w-0 flex-1">
-          <p className="font-semibold break-words">{play.selection}</p>
+          <p className="font-semibold break-words">
+            {selectionWithMarket(play)}
+          </p>
           {/*
             The selection alone is not the pick. "Over 8.5" and a player prop
             name no game, so a record row has to carry the fixture or it cannot
@@ -180,6 +191,15 @@ export function PlayListItem({
           {showNotes}
         </p>
       ) : null}
+      {dashboard ? (
+        <GradeRequestButtons
+          kind="straight"
+          id={play.id}
+          outcome={play.outcome}
+          openRequests={openRequests}
+          pickLabel={selectionWithMarket(play)}
+        />
+      ) : null}
       {open ? (
         <div
           id={`owner-receipt-${play.id}`}
@@ -190,7 +210,7 @@ export function PlayListItem({
             share your verified record.
           </p>
           <ProofReceipt
-            selectionTitle={play.selection}
+            selectionTitle={selectionWithMarket(play)}
             leadingMark={
               <TeamRef
                 name={play.side}
@@ -251,12 +271,23 @@ export function PlayListItem({
  * repeat what the selection already says.
  */
 function legTitle(leg: ParlayView["legs"][number]): string {
-  if (teamIdentityFromSide(leg.side, leg.sport)) return leg.selection;
+  const selection = selectionWithMarket(leg);
+  if (teamIdentityFromSide(leg.side, leg.sport)) return selection;
   const matchup = matchupLabel(leg);
-  return matchup ? `${leg.selection} (${matchup})` : leg.selection;
+  return matchup ? `${selection} (${matchup})` : selection;
 }
 
-export function ParlayListItem({ parlay }: { parlay: ParlayView }) {
+export function ParlayListItem({
+  parlay,
+  dashboard = false,
+  openRequests,
+}: {
+  parlay: ParlayView;
+  /** Capper dashboard — offer Request Regrade / Injury Protection when graded. */
+  dashboard?: boolean;
+  /** Request types still open on this ticket (dashboard only). */
+  openRequests?: readonly GradeRequestType[];
+}) {
   const [open, setOpen] = useState(false);
   const hasResult = parlay.profitUnits != null;
   // A parlay is dated by its earliest leg, which is what ParlayView carries.
@@ -334,7 +365,7 @@ export function ParlayListItem({ parlay }: { parlay: ParlayView }) {
               ) : null}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium break-words">
-                  {leg.selection}
+                  {selectionWithMarket(leg)}
                   <StatValue tone="data" className="ml-1.5">
                     {formatOdds(leg.oddsAmerican)}
                   </StatValue>
@@ -380,6 +411,15 @@ export function ParlayListItem({ parlay }: { parlay: ParlayView }) {
           </StatValue>
         ) : null}
       </div>
+      {dashboard ? (
+        <GradeRequestButtons
+          kind="parlay"
+          id={parlay.id}
+          outcome={parlay.outcome}
+          openRequests={openRequests}
+          pickLabel={`${parlay.legs.length}-leg parlay`}
+        />
+      ) : null}
       {open ? (
         <div
           id={`owner-receipt-${parlay.id}`}

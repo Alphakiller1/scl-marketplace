@@ -1,4 +1,5 @@
 import { resolveExpandedEventLimit } from "@/lib/manual-odds-population";
+import { MMA_WINNING_METHOD } from "@/lib/mma-winning-method";
 import { DEFAULT_EVENT_BUYS_PER_DAY } from "@/lib/odds-event-buy-budget";
 import {
   defaultExpandedBoardMarkets,
@@ -34,10 +35,13 @@ export type OddsControlTier = "surface" | "expanded";
  */
 export const LEGACY_SCHEDULED_SPORTS: ReadonlySet<OddsControlSport> = new Set([
   "MLB",
+  "NBA",
   "WNBA",
   "TENNIS",
   "SOCCER",
   "NFL",
+  "NCAAB",
+  "NHL",
 ]);
 
 export const SURFACE_MARKETS = [
@@ -105,7 +109,9 @@ export function expandedMarketGroups(sport: string): OddsMarketGroup[] {
       description:
         normalizedSport === "NFL"
           ? "Passing, rushing, receiving, kicking, and touchdown markets."
-          : "Supported basketball player markets and alternates.",
+          : normalizedSport === "NHL"
+            ? "Skater and goalie statistics with alternate ladders."
+            : "Supported basketball player markets and alternates.",
       markets: take(markets, (key) => key.startsWith("player_")),
     },
     {
@@ -135,6 +141,12 @@ export function expandedMarketGroups(sport: string): OddsMarketGroup[] {
       label: "Draw no bet",
       description: "Soccer match winner with the stake returned on a draw.",
       markets: take(markets, (key) => key === "draw_no_bet"),
+    },
+    {
+      id: "btts",
+      label: "Both teams to score",
+      description: "Yes/No on whether both soccer sides score.",
+      markets: take(markets, (key) => key === "btts"),
     },
   ];
 
@@ -173,6 +185,7 @@ export function expandedMarketLabel(marketKey: string): string {
     double_chance: "Double chance",
     draw_no_bet: "Draw no bet",
     h2h_3_way_h1: "1st Half Result (3-way)",
+    btts: "Both teams to score",
   };
   return (
     labels[marketKey] ??
@@ -212,7 +225,12 @@ export function defaultSportControl(sport: OddsControlSport) {
     leagues: [] as string[],
     surfaceCadenceMinutes: 240,
     expandedCadenceMinutes: 360,
-    maxEventsPerRun: sport === "SOCCER" ? 80 : sport === "NCAAF" ? 200 : 20,
+    maxEventsPerRun:
+      sport === "SOCCER"
+        ? 80
+        : sport === "NCAAF" || sport === "NCAAB"
+          ? 200
+          : 20,
     dailyVerificationLimit: DEFAULT_EVENT_BUYS_PER_DAY,
     nextSurfaceRunAt: null as string | null,
     nextExpandedRunAt: null as string | null,
@@ -301,21 +319,6 @@ export function clampToPlanStart(start: Date): Date {
 }
 
 /**
- * Credits the provider does not report on the key that served a response.
- *
- * `x-requests-remaining` describes ONE key. Credits bought as a top-up, or
- * sitting on another key in the `ODDS_API_KEYS` rollover list, are real and
- * spendable but never appear in it, so the screen would under-report what is
- * available and the runway would look shorter than it is.
- *
- * Retained at the owners' instruction. `accountRemainingCredits` reconstructs
- * the per-key balances from observed usage and this rides on top of that, so
- * the two compose: raising the figure by a known top-up the readings cannot
- * see. Set to 0 only when the owners confirm the top-up is spent.
- */
-export const ODDS_CREDIT_BALANCE_ADJUSTMENT = 10_000;
-
-/**
  * The account's spendable balance across every rollover key.
  *
  * `x-requests-remaining` describes ONE key, and the usage table records no key
@@ -383,14 +386,6 @@ export function accountRemainingCredits(
   }
 
   return keys.reduce((total, key) => total + key.current.remaining, 0);
-}
-
-/** The account's spendable balance: the observed key figure plus any top-up. */
-export function adjustedOddsRemaining(
-  keyRemaining: number | null | undefined,
-): number | null {
-  if (keyRemaining == null) return null;
-  return keyRemaining + ODDS_CREDIT_BALANCE_ADJUSTMENT;
 }
 
 export const DEFAULT_ODDS_CONTROL_CONFIG = {
@@ -603,6 +598,7 @@ export function selectionAllowedForMarkets(
   markets: readonly string[],
 ): boolean {
   const allowed = new Set(markets);
+  if (selection.market === MMA_WINNING_METHOD) return allowed.has("h2h");
   if (selection.market === "Spread") {
     return selection.featured === false
       ? allowed.has("alternate_spreads")
