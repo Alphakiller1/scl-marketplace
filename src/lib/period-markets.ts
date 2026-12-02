@@ -129,8 +129,11 @@ export function halfMarketLabel(
 export function segmentShortLabel(market: string): string {
   const parsed = parsePeriodMarket(market);
   if (!parsed) return market;
-  const kind =
-    parsed.kind === "moneyline"
+  // A soccer three-way half ("1st Half Result") carries no moneyline/spread/
+  // total kind; without this it fell to the final branch and read "H1 Total".
+  const kind = /\bresult\b/i.test(market)
+    ? "Result"
+    : parsed.kind === "moneyline"
       ? "ML"
       : parsed.kind === "spread"
         ? "Spread"

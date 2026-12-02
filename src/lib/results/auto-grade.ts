@@ -15,6 +15,7 @@ import {
 } from "@/lib/results/cached-fixture";
 import { clvPtsForGrade } from "@/lib/results/closing-snapshot";
 import { parsePeriodMarket } from "@/lib/period-markets";
+import { isFirstHalfResultMarket } from "@/lib/soccer-markets";
 import {
   isDeferredProp,
   parseSpreadFromSelection,
@@ -33,6 +34,7 @@ import {
   parsePeriodTotal,
   periodScores,
   resolvePeriodMoneyline,
+  resolvePeriodThreeWay,
   resolvePeriodSpread,
   resolvePeriodTotal,
   halfBox,
@@ -476,6 +478,11 @@ async function resolvePeriodPlay(
   }
   if (period.kind === "moneyline") {
     return resolvePeriodMoneyline(box, segmentPeriods, side);
+  }
+  // Soccer's 1st Half Result parses as a half with no kind. It is three-way, so
+  // a level half-time is the Draw outcome, never a push.
+  if (isFirstHalfResultMarket(play.market)) {
+    return resolvePeriodThreeWay(box, segmentPeriods, side);
   }
   // Segment known but not the market kind (carried-over "First Five Innings"
   // rows) — only the total form is safe to infer, from the selection text.

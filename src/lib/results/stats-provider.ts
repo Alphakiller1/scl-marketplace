@@ -42,12 +42,25 @@ type EspnCompetitor = {
   linescores?: { value?: number | string; displayValue?: number | string }[];
 };
 
+/**
+ * Soccer's per-half goals, for 1st Half markets. ESPN's soccer SCOREBOARD carries
+ * no line-scores, but the summary does — one entry per half — and the summary
+ * resolves an event id under any league slug, so one path serves every league.
+ *
+ * Period box scores only: the player-stat mapper has never been checked against
+ * soccer, so `fetchPlayerBoxScore` must keep deferring soccer props.
+ */
+const ESPN_PERIOD_SUMMARY_PATH: Record<string, string> = {
+  ...ESPN_SUMMARY_PATH,
+  SOCCER: "soccer/all",
+};
+
 export async function fetchPeriodBoxScore(
   sport: string,
   eventId: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<BoxScore | null> {
-  const path = ESPN_SUMMARY_PATH[sport.toUpperCase()];
+  const path = ESPN_PERIOD_SUMMARY_PATH[sport.toUpperCase()];
   if (!path || !eventId) return null;
 
   try {
