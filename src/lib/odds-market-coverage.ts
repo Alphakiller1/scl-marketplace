@@ -8,6 +8,12 @@ import {
   propMarketLabel,
 } from "@/lib/odds-verify";
 import {
+  BTTS_MARKET_KEY,
+  DOUBLE_CHANCE_MARKET_KEY,
+  DRAW_NO_BET_MARKET_KEY,
+  FIRST_HALF_RESULT_MARKET_KEY,
+  FIRST_HALF_TOTAL_MARKET_KEYS,
+  isBttsMarket,
   isDoubleChanceMarket,
   isDrawNoBetMarket,
   isFirstHalfResultMarket,
@@ -48,6 +54,23 @@ export const TEAM_TOTALS_GAP = "team totals";
 export const ALTERNATE_TEAM_TOTALS_GAP = "alternate team totals";
 export const DRAFTKINGS_ALTERNATE_SPREADS_GAP = "DraftKings alternate spreads";
 export const DRAFTKINGS_ALTERNATE_TOTALS_GAP = "DraftKings alternate totals";
+
+/**
+ * Per-market soccer gaps, each closed by a targeted top-up of its own keys.
+ *
+ * Soccer used to count a board complete once ANY extra was on it, so a fixture
+ * bought before a book posted its Draw No Bet or half lines kept only Double
+ * Chance and BTTS until the next day's buy. Each market is now its own gap, and
+ * the gap maps to the keys that fill it: an ask that adds rows to a capped
+ * board without repricing the ones already there (see `topUpEventBoard`).
+ */
+export const SOCCER_MARKET_GAPS: Record<string, readonly string[]> = {
+  "soccer Double Chance": [DOUBLE_CHANCE_MARKET_KEY],
+  "soccer Both Teams To Score": [BTTS_MARKET_KEY],
+  "soccer Draw No Bet": [DRAW_NO_BET_MARKET_KEY],
+  "soccer 1st Half Result": [FIRST_HALF_RESULT_MARKET_KEY],
+  "soccer 1st Half Total": [...FIRST_HALF_TOTAL_MARKET_KEYS],
+};
 
 function requestsHalves(markets: readonly string[]): boolean {
   return markets.some((key) => /_h[12]$/.test(key));
@@ -117,6 +140,10 @@ export function summarizeEventMarketCoverage(
   const teamTotalLinesByClub = new Map<string, Set<number>>();
   let doubleChance = 0;
   let soccerExtras = 0;
+  let btts = 0;
+  let drawNoBet = 0;
+  let firstHalfResult = 0;
+  let firstHalfTotal = 0;
   let f3 = 0;
   let f5 = 0;
   let f7 = 0;
@@ -162,11 +189,16 @@ export function summarizeEventMarketCoverage(
       }
     }
     if (isDoubleChanceMarket(selection.market)) doubleChance++;
+    if (isBttsMarket(selection.market)) btts++;
+    if (isDrawNoBetMarket(selection.market)) drawNoBet++;
+    if (isFirstHalfResultMarket(selection.market)) firstHalfResult++;
     if (
       isDrawNoBetMarket(selection.market) ||
       isFirstHalfResultMarket(selection.market)
     ) {
       soccerExtras++;
+    } else if (period?.innings === 0 && period.kind === "total") {
+      firstHalfTotal++;
     }
     if (period?.innings === 3) f3++;
     if (period?.innings === 5) f5++;
@@ -195,6 +227,22 @@ export function summarizeEventMarketCoverage(
     // smaller competitions — so any one of them counts as a populated board.
     if (doubleChance + soccerExtras + halves === 0) {
       missing.push("soccer markets");
+    } else {
+      // A populated board still names each requested market it lacks. These
+      // are top-up gaps, not rebuy reasons: the board is never rebought for
+      // them, only asked for the missing keys on the hourly top-up cadence.
+      const counts: Record<string, number> = {
+        "soccer Double Chance": doubleChance,
+        "soccer Both Teams To Score": btts,
+        "soccer Draw No Bet": drawNoBet,
+        "soccer 1st Half Result": firstHalfResult,
+        "soccer 1st Half Total": firstHalfTotal,
+      };
+      for (const [gap, keys] of Object.entries(SOCCER_MARKET_GAPS)) {
+        if (counts[gap] === 0 && keys.some((key) => wanted.includes(key))) {
+          missing.push(gap);
+        }
+      }
     }
   } else {
     // Only demand markets this sport's expanded board actually fetches.
@@ -298,7 +346,9 @@ export function summarizeEventMarketCoverage(
       missing.push("F7");
     }
   }
-  if (requestsHalves(wanted) && halves === 0) {
+  // Soccer's half markets are judged per market above; "1st Half Result" alone
+  // would satisfy this count and hide a missing half total.
+  if (sport !== "SOCCER" && requestsHalves(wanted) && halves === 0) {
     missing.push("halves");
   }
 
@@ -386,6 +436,7 @@ export function teamTotalGapMarkets(
 }
 
 const TOP_UP_GAPS = new Set([
+  ...Object.keys(SOCCER_MARKET_GAPS),
   TEAM_TOTALS_GAP,
   ALTERNATE_TEAM_TOTALS_GAP,
   DRAFTKINGS_ALTERNATE_SPREADS_GAP,
@@ -399,6 +450,16 @@ const TOP_UP_GAPS = new Set([
  */
 export function onlyTopUpGaps(missing: readonly string[]): boolean {
   return missing.length > 0 && missing.every((gap) => TOP_UP_GAPS.has(gap));
+}
+
+/**
+ * The soccer keys a top-up should ask for, or null when no soccer market gap
+ * is open. Like the DK companion top-up it is charged per returned key, so it
+ * may run on a board whose daily buy is spent.
+ */
+export function soccerGapMarkets(missing: readonly string[]): string[] | null {
+  const markets = missing.flatMap((gap) => SOCCER_MARKET_GAPS[gap] ?? []);
+  return markets.length > 0 ? [...new Set(markets)] : null;
 }
 
 /**
