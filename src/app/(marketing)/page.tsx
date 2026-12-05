@@ -58,8 +58,9 @@ export async function generateMetadata(): Promise<Metadata> {
   // This pointed at `/api/og/capper/demo_capper` to keep the unfurl off the
   // leaderboard — but that seed handle is disabled in production, so every
   // share of the main URL rendered the capper route's "Capper not found"
-  // fallback. `/api/og/home` is data-free, so it costs no query AND cannot 404.
-  const ogImage = `${base}/api/og/home`;
+  // fallback. The owner's artwork is a static file: no query, and it cannot
+  // 404 the way a route keyed on a handle can.
+  const ogImage = `${base}/assets/scl/share-card.png`;
 
   return {
     title: HOME_TITLE,
