@@ -53,8 +53,13 @@ const LeagueActionReport = dynamic(
 
 export async function generateMetadata(): Promise<Metadata> {
   const base = appUrl();
-  // Static OG — avoid a second full leaderboard scan on every home request.
-  const ogImage = `${base}/api/og/capper/demo_capper`;
+  // The brand card, not a capper's.
+  //
+  // This pointed at `/api/og/capper/demo_capper` to keep the unfurl off the
+  // leaderboard — but that seed handle is disabled in production, so every
+  // share of the main URL rendered the capper route's "Capper not found"
+  // fallback. `/api/og/home` is data-free, so it costs no query AND cannot 404.
+  const ogImage = `${base}/api/og/home`;
 
   return {
     title: HOME_TITLE,

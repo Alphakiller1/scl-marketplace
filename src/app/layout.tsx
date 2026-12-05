@@ -7,7 +7,7 @@ import { SiteVisitTracker } from "@/components/providers/site-visit-tracker";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { appUrl } from "@/lib/app-url";
-import { SCL_TITLE } from "@/lib/brand";
+import { SCL_BRAND_NAME, SCL_TITLE } from "@/lib/brand";
 
 const barlow = Barlow({
   variable: "--font-barlow",
@@ -28,14 +28,48 @@ const interData = Inter({
   weight: ["500", "600", "700"],
 });
 
+const SCL_DESCRIPTION =
+  "Inspect verified sports capper records, public picks, and transparent leaderboard history. SCL tracks inspectable records — it does not process payments or guarantee outcomes.";
+
+/**
+ * The default share card for the whole site.
+ *
+ * Declared at the root so EVERY route inherits it. Only the home page, a capper
+ * profile and an honor set their own; until now every other page — the
+ * leaderboard, packages, picks, a storefront — shared with no image at all, and
+ * the home page pointed at a seed capper that does not exist in production, so
+ * the main URL unfurled as "Capper not found".
+ *
+ * `metadataBase` above is what turns this relative path into the absolute URL
+ * that iMessage and Slack require.
+ */
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: {
     default: SCL_TITLE,
     template: "%s · SCL",
   },
-  description:
-    "Inspect verified sports capper records, public picks, and transparent leaderboard history. SCL tracks inspectable records — it does not process payments or guarantee outcomes.",
+  description: SCL_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "SCL",
+    title: SCL_TITLE,
+    description: SCL_DESCRIPTION,
+    images: [
+      {
+        url: "/api/og/home",
+        width: 1200,
+        height: 630,
+        alt: `${SCL_BRAND_NAME} — Follow the Leaderboard, Win More Bets`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SCL_TITLE,
+    description: SCL_DESCRIPTION,
+    images: ["/api/og/home"],
+  },
 };
 
 export default function RootLayout({
