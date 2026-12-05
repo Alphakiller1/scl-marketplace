@@ -43,6 +43,15 @@ const SCL_DESCRIPTION =
  * `metadataBase` above is what turns this relative path into the absolute URL
  * that iMessage and Slack require.
  */
+/**
+ * The owner's share artwork, served as a static file.
+ *
+ * It was a generated `next/og` card; the owner supplied the real brand artwork,
+ * so the card is the artwork now. A file under `public/` is CDN-served, costs
+ * no function invocation per unfurl, and cannot fail to render.
+ */
+const SCL_SHARE_CARD = "/assets/scl/share-card.png";
+
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: {
@@ -57,7 +66,7 @@ export const metadata: Metadata = {
     description: SCL_DESCRIPTION,
     images: [
       {
-        url: "/api/og/home",
+        url: SCL_SHARE_CARD,
         width: 1200,
         height: 630,
         alt: `${SCL_BRAND_NAME} — Follow the Leaderboard, Win More Bets`,
@@ -68,7 +77,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SCL_TITLE,
     description: SCL_DESCRIPTION,
-    images: ["/api/og/home"],
+    images: [SCL_SHARE_CARD],
   },
 };
 

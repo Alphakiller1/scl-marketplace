@@ -12,6 +12,10 @@ const read = (relative: string) =>
 const rootLayout = read("src/app/layout.tsx");
 const homePage = read("src/app/(marketing)/page.tsx");
 
+/** Where the owner's artwork lives, and the path every unfurl resolves. */
+const SHARE_CARD = "/assets/scl/share-card.png";
+const SHARE_CARD_FILE = path.join(root, "public", SHARE_CARD);
+
 /**
  * The share card for the main URL.
  *
@@ -19,6 +23,10 @@ const homePage = read("src/app/(marketing)/page.tsx");
  * handle. `ensure-owner-admin` disables `@scl.local` accounts in production, so
  * the capper route found nothing and rendered its "Capper not found" fallback.
  * Every share of sportscappersleaderboard.com unfurled as a broken page.
+ *
+ * The replacement was a generated `next/og` card; the owner then supplied the
+ * real brand artwork, so the card IS the artwork — a static file, which costs
+ * no function invocation per unfurl and has nothing to fail at render time.
  */
 
 test("the home page shares the brand card, never a capper's", () => {
@@ -27,14 +35,14 @@ test("the home page shares the brand card, never a capper's", () => {
   // of the bug rather than the bug.
   const assigned = homePage.match(/const ogImage = `\$\{base\}([^`]*)`/);
   assert.ok(assigned, "home page no longer assigns an OG image");
-  assert.equal(assigned[1], "/api/og/home");
+  assert.equal(assigned[1], SHARE_CARD);
 });
 
 test("every route without its own card inherits the brand card", () => {
   // Declared at the ROOT layout, so /leaderboard, /packages and /picks stop
   // sharing with no image at all.
   assert.match(rootLayout, /openGraph:/);
-  assert.match(rootLayout, /"\/api\/og\/home"/);
+  assert.match(rootLayout, new RegExp(`"${SHARE_CARD}"`));
   assert.match(rootLayout, /card: "summary_large_image"/);
   // metadataBase is what makes the relative path absolute; iMessage and Slack
   // drop a relative og:image outright.
@@ -51,31 +59,38 @@ test("a capper profile still overrides with its own card", () => {
   assert.match(url, /\/api\/og\/capper\/someone$/);
 });
 
-test("the brand card route is static and cached", () => {
-  const route = read("src/app/api/og/home/route.tsx");
-  // No params, no fetch of site data: a card that cannot 404 is the whole fix.
-  assert.doesNotMatch(route, /prisma|payload|params/i);
-  assert.match(route, /s-maxage=\d+/);
-  // satori does not synthesise obliques — the italic tagline needs the real
-  // font file or it renders upright.
-  assert.match(route, /style: "italic"/);
-  // Fonts come off disk. A share card that reaches a third-party font host at
-  // render time fails exactly when somebody is sharing the link.
-  assert.doesNotMatch(route, /https?:\/\//);
-  for (const file of [
-    "data/og/fonts/barlow-condensed-latin-700.ttf",
-    "data/og/fonts/barlow-condensed-latin-700-italic.ttf",
-  ]) {
-    assert.match(route, new RegExp(file.replace(/[/.]/g, "\$&")));
-    assert.ok(fs.existsSync(path.join(root, file)), `${file} is not bundled`);
-  }
+test("the artwork ships, and is the size every unfurl reads", () => {
+  assert.ok(
+    fs.existsSync(SHARE_CARD_FILE),
+    "public/assets/scl/share-card.png is not in the repo — the unfurl 404s",
+  );
+  const file = fs.readFileSync(SHARE_CARD_FILE);
+
+  // A real PNG, not a renamed file: the 8-byte signature, then IHDR.
+  assert.deepEqual(
+    [...file.subarray(0, 8)],
+    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    "share card is not a PNG",
+  );
+  assert.equal(file.subarray(12, 16).toString("ascii"), "IHDR");
+
+  // 1200x630 is the ratio Slack, X and iMessage crop to. Anything else gets
+  // letterboxed or cut, which is what a share card must never be.
+  assert.equal(file.readUInt32BE(16), 1200, "share card width");
+  assert.equal(file.readUInt32BE(20), 630, "share card height");
+
+  // Every platform caps the fetch; well inside X's 5MB and Facebook's 8MB.
+  assert.ok(
+    file.length < 2_000_000,
+    `share card is ${file.length} bytes — too heavy to unfurl reliably`,
+  );
 });
 
-test("the card is the size every unfurl reads", () => {
-  const card = read("src/lib/og/home-og-card.tsx");
-  assert.match(card, /width: 1200/);
-  assert.match(card, /height: 630/);
-  // Self-contained: `honor-neon-trophy` was deleted when the honors card moved
-  // to the owner's raster plate, so this card owns its artwork.
-  assert.doesNotMatch(card, /honor-neon-trophy/);
+test("nothing still points at the generated card that was removed", () => {
+  // The route and its satori card are gone. A stale reference would 404 the
+  // unfurl again — the exact failure this whole change exists to end.
+  assert.doesNotMatch(rootLayout, /api\/og\/home/);
+  assert.doesNotMatch(homePage, /api\/og\/home/);
+  assert.ok(!fs.existsSync(path.join(root, "src/app/api/og/home")));
+  assert.ok(!fs.existsSync(path.join(root, "src/lib/og/home-og-card.tsx")));
 });
