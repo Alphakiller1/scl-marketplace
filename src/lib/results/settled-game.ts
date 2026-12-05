@@ -14,6 +14,20 @@ export type SettledGame = {
   voided?: boolean;
   /** Official MMA finish method, when confirmed by ESPN's final bout status. */
   mmaFinish?: MmaFinish;
+  /**
+   * WHEN an MMA bout ended: the round, and the seconds elapsed into it.
+   *
+   * Separate from `mmaFinish`, which says how. The rounds markets (total
+   * rounds, reach round N, round betting) cannot be settled from the method
+   * alone, and a bout has no score to read instead — the feed reports a winner
+   * flag, rendered 1-0.
+   *
+   * Both numbers ride on the ESPN payloads the grader already reads: the
+   * scoreboard stamps them per bout, and the bout-status endpoint carries
+   * `clock` in seconds outright.
+   */
+  mmaFinishRound?: number;
+  mmaFinishClockSeconds?: number;
   /** Odds API event id when available — preferred join key for grading. */
   eventId?: string;
   /**
@@ -356,6 +370,12 @@ export function mergeSettledGames(
     const regulationPeriods =
       g.regulationPeriods ?? secondaryCopy?.regulationPeriods;
     const mmaFinish = g.mmaFinish ?? secondaryCopy?.mmaFinish;
+    // Carried for the same reason as the ESPN id: the Odds API copy wins the
+    // merge because it holds the hash an event-bound play is matched on, and
+    // it has no finish time at all.
+    const mmaFinishRound = g.mmaFinishRound ?? secondaryCopy?.mmaFinishRound;
+    const mmaFinishClockSeconds =
+      g.mmaFinishClockSeconds ?? secondaryCopy?.mmaFinishClockSeconds;
     const reports = secondaryCopy
       ? [...reportsOf(secondaryCopy), ...reportsOf(g)]
       : g.reports;
@@ -370,6 +390,8 @@ export function mergeSettledGames(
       ...(awayPeriods ? { awayPeriods } : {}),
       ...(regulationPeriods ? { regulationPeriods } : {}),
       ...(mmaFinish ? { mmaFinish } : {}),
+      ...(mmaFinishRound != null ? { mmaFinishRound } : {}),
+      ...(mmaFinishClockSeconds != null ? { mmaFinishClockSeconds } : {}),
     });
   });
   return [...byKey.values()];

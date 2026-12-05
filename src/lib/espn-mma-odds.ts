@@ -1,3 +1,4 @@
+import { MAX_FIGHT_ROUNDS, TOTAL_ROUNDS_LABEL } from "@/lib/mma-round-markets";
 import {
   MMA_METHOD_LABELS,
   MMA_WINNING_METHOD,
@@ -43,7 +44,56 @@ export type EspnMmaOdds = {
   provider?: { id?: string };
   homeAthleteOdds?: FighterOdds;
   awayAthleteOdds?: FighterOdds;
+  /** The total-rounds line, in rounds. DraftKings posts one per bout. */
+  overUnder?: number;
+  overOdds?: number;
+  underOdds?: number;
 };
+
+/**
+ * The total-rounds line for a bout.
+ *
+ * It arrives on the SAME response as the winning-method prices, which SCL has
+ * been fetching per bout all along and reading only `victoryMethod` from — so
+ * this market costs no extra request and no Odds API credit. The Odds API does
+ * not document fight props for MMA at all, which is why the board carried a
+ * fight winner and nothing else.
+ */
+export function espnMmaTotalRoundsRows(odds: EspnMmaOdds): OddsSelection[] {
+  if (odds.provider?.id !== "100") return [];
+  const line = odds.overUnder;
+  if (
+    typeof line !== "number" ||
+    !Number.isFinite(line) ||
+    line <= 0 ||
+    line > MAX_FIGHT_ROUNDS
+  ) {
+    return [];
+  }
+  const rows: OddsSelection[] = [];
+  for (const [side, price] of [
+    ["Over", odds.overOdds],
+    ["Under", odds.underOdds],
+  ] as const) {
+    // ESPN reports these as floats (-120.0). A price inside ±100 is not a real
+    // American line and means the field was empty or mid-update.
+    const american = Math.round(Number(price));
+    if (!Number.isSafeInteger(american) || Math.abs(american) < 100) continue;
+    const selection = `${side} ${line}`;
+    rows.push({
+      market: TOTAL_ROUNDS_LABEL,
+      label: selection,
+      selection,
+      side,
+      line,
+      featured: true,
+      oddsAmerican: american,
+      book: "draftkings",
+      bookPrices: { draftkings: american },
+    });
+  }
+  return rows;
+}
 
 /** Match by ESPN athlete ID because its odds corners can reverse scoreboard order. */
 export function espnMmaWinningMethodRows(
@@ -154,13 +204,18 @@ export async function addEspnMmaWinningMethods(
           );
           if (!response.ok) return event;
           const odds = (await response.json()) as EspnMmaOdds;
-          const rows = espnMmaWinningMethodRows(
-            odds,
-            new Map([
-              [bout.firstId, bout.home],
-              [bout.secondId, bout.away],
-            ]),
-          );
+          const rows = [
+            ...espnMmaWinningMethodRows(
+              odds,
+              new Map([
+                [bout.firstId, bout.home],
+                [bout.secondId, bout.away],
+              ]),
+            ),
+            // Same response, no extra request: the total-rounds line sits
+            // beside the victory-method prices and was being discarded.
+            ...espnMmaTotalRoundsRows(odds),
+          ];
           return rows.length
             ? { ...event, selections: [...event.selections, ...rows] }
             : event;

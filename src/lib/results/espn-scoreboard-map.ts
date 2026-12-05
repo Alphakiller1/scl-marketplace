@@ -1,5 +1,9 @@
 import type { MmaFinish } from "@/lib/mma-winning-method";
 import { canonicalMmaFighterName } from "@/lib/results/mma-fighter-aliases";
+import {
+  parseFinishClock,
+  parseFinishRound,
+} from "@/lib/results/mma-round-result";
 import { canonicalSoccerClubName } from "@/lib/results/soccer-club-aliases";
 import type { SettledGame } from "@/lib/results/settled-game";
 
@@ -36,8 +40,21 @@ type EspnEvent = {
     id?: string;
     competitors?: EspnCompetitor[];
     date?: string;
-    status?: { type?: { completed?: boolean; name?: string } };
+    status?: {
+      type?: { completed?: boolean; name?: string };
+      /** MMA: the round a bout ended in. */
+      period?: number;
+      /** MMA: time ELAPSED into that round at the finish, e.g. "3:23". */
+      displayClock?: string;
+    };
     mmaFinish?: MmaFinish;
+    /**
+     * Set by the grader from ESPN's per-bout status endpoint, which reports the
+     * clock in seconds outright — more precise than the scoreboard's display
+     * string, and the same payload the finish method already comes from.
+     */
+    mmaFinishRound?: number;
+    mmaFinishClockSeconds?: number;
     /** Tennis reports the best-of here; the games markets need it. */
     format?: { regulation?: { periods?: number } };
   }>;
@@ -157,6 +174,26 @@ function competitionVoided(
   return VOID_STATUS.test(event.status?.type?.name ?? "");
 }
 
+/**
+ * Round and clock at the finish, when both read cleanly.
+ *
+ * Returned as a partial rather than a required pair: a bout the feed has not
+ * stamped yet simply contributes nothing, and the markets that need it defer.
+ */
+function finishTime(
+  comp: NonNullable<EspnEvent["competitions"]>[number] | undefined,
+): { mmaFinishRound?: number; mmaFinishClockSeconds?: number } {
+  const round =
+    parseFinishRound(comp?.mmaFinishRound) ??
+    parseFinishRound(comp?.status?.period);
+  if (round == null) return {};
+  const elapsed =
+    comp?.mmaFinishClockSeconds ??
+    parseFinishClock(comp?.status?.displayClock ?? "");
+  if (elapsed == null) return { mmaFinishRound: round };
+  return { mmaFinishRound: round, mmaFinishClockSeconds: elapsed };
+}
+
 export type EspnScoreboardPayload = { events?: EspnEvent[] };
 
 export function mapEspnScoreboard(
@@ -216,6 +253,10 @@ export function mapEspnScoreboard(
         ...(sclSport === "MMA" && comp?.mmaFinish
           ? { mmaFinish: comp.mmaFinish }
           : {}),
+        // The round and clock the rounds markets settle from. The scoreboard
+        // stamps both per bout, so they cost nothing to keep — and without
+        // them a total-rounds pick has only the 1-0 winner flag to read.
+        ...(sclSport === "MMA" && !voided ? finishTime(comp) : {}),
         ...(voided ? { voided: true } : {}),
         eventId: providerId ? `espn:${providerId}` : undefined,
         // The bare id box-score grading needs, kept where the merge can carry it
