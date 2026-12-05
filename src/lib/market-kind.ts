@@ -1,3 +1,4 @@
+import { allMmaFightMarketLabels, isMmaFightMarket } from "@/lib/mma-markets";
 import { isPeriodMarket, PERIOD_MARKET_LABEL } from "@/lib/period-markets";
 import {
   DOUBLE_CHANCE_LABEL,
@@ -43,7 +44,12 @@ export function isGameLineMarket(market: string): boolean {
     (CORE_GAME_MARKETS as readonly string[]).includes(m) ||
     isPeriodMarket(m) ||
     isTeamTotalMarket(m) ||
-    isDoubleChanceMarket(m)
+    isDoubleChanceMarket(m) ||
+    // A fight market is a game line, not a player prop. The fighter named in
+    // "Gane by KO" is a competitor, not a prop subject, and filing it under the
+    // prop bucket would drop it: that bucket groups by `s.player` and discards
+    // anything without one, so the market would render nothing at all.
+    isMmaFightMarket(m)
   );
 }
 
@@ -58,5 +64,6 @@ export function allGameLineLabels(): string[] {
     ...new Set(Object.values(PERIOD_MARKET_LABEL)),
     TEAM_TOTAL_LABEL,
     DOUBLE_CHANCE_LABEL,
+    ...allMmaFightMarketLabels(),
   ];
 }

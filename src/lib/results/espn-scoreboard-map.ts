@@ -1,4 +1,9 @@
 import { canonicalMmaFighterName } from "@/lib/results/mma-fighter-aliases";
+import {
+  type FightOutcome,
+  parseClockSeconds,
+  parseFightMethod,
+} from "@/lib/results/mma-fight-result";
 import { canonicalSoccerClubName } from "@/lib/results/soccer-club-aliases";
 import type { SettledGame } from "@/lib/results/settled-game";
 
@@ -35,9 +40,20 @@ type EspnEvent = {
     id?: string;
     competitors?: EspnCompetitor[];
     date?: string;
-    status?: { type?: { completed?: boolean; name?: string } };
+    status?: {
+      type?: { completed?: boolean; name?: string };
+      /** MMA: the round the bout ended in. */
+      period?: number;
+      /** MMA: time ELAPSED into that round at the finish, e.g. "3:23". */
+      displayClock?: string;
+    };
     /** Tennis reports the best-of here; the games markets need it. */
     format?: { regulation?: { periods?: number } };
+    /**
+     * Play-by-play markers. MMA states the method here and nowhere else:
+     * `Unofficial Winner Submission` / `... Kotko` / `... Decision`.
+     */
+    details?: Array<{ type?: { text?: string } }>;
   }>;
   status?: { type?: { completed?: boolean; name?: string } };
 };
@@ -140,6 +156,45 @@ function competitionVoided(
   return VOID_STATUS.test(event.status?.type?.name ?? "");
 }
 
+/**
+ * Method, round and finish clock for a completed bout.
+ *
+ * Returns undefined unless ALL THREE read cleanly. A half-read fight is worse
+ * than none: a round with no method would settle a total-rounds line while
+ * leaving "by KO" to guess, and the resolvers are built to defer, not guess.
+ * The method is deliberately allowed to be null — an unmodelled finish (a DQ,
+ * a no-contest) still carries a real round and clock, so the rounds markets can
+ * settle while the method markets defer.
+ */
+function fightOutcome(
+  comp: NonNullable<EspnEvent["competitions"]>[number] | undefined,
+): FightOutcome | undefined {
+  const round = comp?.status?.period;
+  if (typeof round !== "number" || !Number.isInteger(round) || round < 1) {
+    return undefined;
+  }
+  const elapsedSeconds = parseClockSeconds(comp?.status?.displayClock ?? "");
+  if (elapsedSeconds == null) return undefined;
+
+  let method: FightOutcome["method"] = null;
+  for (const detail of comp?.details ?? []) {
+    const text = detail?.type?.text;
+    if (!text || !/unofficial\s+winner/i.test(text)) continue;
+    method = parseFightMethod(text);
+    break;
+  }
+
+  const scheduledRounds = comp?.format?.regulation?.periods;
+  return {
+    method,
+    round,
+    elapsedSeconds,
+    ...(typeof scheduledRounds === "number" && Number.isFinite(scheduledRounds)
+      ? { scheduledRounds }
+      : {}),
+  };
+}
+
 export type EspnScoreboardPayload = { events?: EspnEvent[] };
 
 export function mapEspnScoreboard(
@@ -176,6 +231,12 @@ export function mapEspnScoreboard(
       }
 
       const regulationPeriods = comp?.format?.regulation?.periods;
+      // A voided bout has no finish to describe, and every market on it is
+      // VOID anyway — reading a round off a cancelled fight would be noise.
+      const fight =
+        !voided && sclSport.trim().toUpperCase() === "MMA"
+          ? fightOutcome(comp)
+          : undefined;
       const providerId = comp?.id ?? event.id;
       const rawDate = comp?.date ?? event.date;
       const startsAt = rawDate ? new Date(rawDate) : undefined;
@@ -200,6 +261,7 @@ export function mapEspnScoreboard(
         Number.isFinite(regulationPeriods)
           ? { regulationPeriods }
           : {}),
+        ...(fight ? { fight } : {}),
       });
     }
   }

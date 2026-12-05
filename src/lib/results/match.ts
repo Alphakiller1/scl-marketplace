@@ -1,4 +1,16 @@
 import { isMoneylineMarket } from "@/lib/market-kind";
+import {
+  isDistanceMarket,
+  isMethodMarket,
+  isMmaFightMarket,
+  isRoundBettingMarket,
+  isTotalRoundsMarket,
+  parseMethodSelection,
+  parseReachRoundMarket,
+  parseRoundBettingSelection,
+  parseTotalRoundsSelection,
+  parseYesNoSelection,
+} from "@/lib/mma-markets";
 import { PROP_MARKET_LABEL } from "@/lib/odds-verify";
 import { isPeriodMarket } from "@/lib/period-markets";
 import { resolveKnownTeam } from "@/lib/teams";
@@ -11,9 +23,17 @@ import {
   parseTeamTotalSelection,
 } from "@/lib/team-total-markets";
 import { mmaFighterAliases } from "@/lib/results/mma-fighter-aliases";
+import {
+  resolveDistance,
+  resolveMethod,
+  resolveReachRound,
+  resolveRoundBetting,
+  resolveTotalRounds,
+} from "@/lib/results/mma-fight-result";
 import { soccerClubAliases } from "@/lib/results/soccer-club-aliases";
 import { tennisGamesWon } from "@/lib/results/tennis-games";
 import {
+  fightForFixture,
   lineScoresForFixture,
   type SettledGame,
 } from "@/lib/results/settled-game";
@@ -667,6 +687,79 @@ function resolveTennisGamesMarket(
   );
 }
 
+/**
+ * An MMA fight market, settled from the method, round and clock at the finish.
+ *
+ * None of these can be read off a score. A fight's score is its winner flag
+ * rendered as 1-0, so the generic branches below would settle "Over 2.5 rounds"
+ * against a total of 1 — a guaranteed LOSS on every Over and a free WIN on
+ * every Under — and would read "Gane by KO" as a plain Gane moneyline, paying
+ * out on a decision.
+ *
+ * Anything this cannot read confidently returns null and waits for the manual
+ * queue: the fighter is not on the card we matched, the selection is free text,
+ * or the feed reported a finish we do not model (a DQ, a no-contest). Deferring
+ * is the whole point — a wrong fight result is written to a public record.
+ */
+function resolveMmaFightMarket(
+  play: GradablePlay,
+  game: SettledGame,
+  pool: SettledGame[],
+): "WIN" | "LOSS" | "PUSH" | null {
+  // The matched copy is usually the Odds API one — it carries the hash the play
+  // is bound to and no fight detail at all. Read it off whichever copy of the
+  // same bout has it, exactly as the tennis games markets read line scores.
+  const fight = fightForFixture(game, pool);
+  if (!fight) return null;
+
+  if (isDistanceMarket(play.market)) {
+    const pick = parseYesNoSelection(play.selection);
+    return pick ? resolveDistance(fight, pick) : null;
+  }
+
+  const reachRound = parseReachRoundMarket(play.market);
+  if (reachRound !== null) {
+    const pick = parseYesNoSelection(play.selection);
+    return pick ? resolveReachRound(fight, reachRound, pick) : null;
+  }
+
+  if (isTotalRoundsMarket(play.market)) {
+    const parsed = parseTotalRoundsSelection(play.selection);
+    return parsed ? resolveTotalRounds(fight, parsed.side, parsed.line) : null;
+  }
+
+  // Which fighter the ticket names. A bout is scored 1-0 off the winner flag,
+  // so the side that matched is the winner exactly when its score is higher.
+  const pickedWon = (fighter: string): boolean | null => {
+    const pickedHome = teamSide(fighter, game);
+    if (pickedHome === undefined) return null;
+    return pickedHome
+      ? game.homeScore > game.awayScore
+      : game.awayScore > game.homeScore;
+  };
+
+  if (isRoundBettingMarket(play.market)) {
+    const parsed = parseRoundBettingSelection(play.selection);
+    if (!parsed) return null;
+    const won = pickedWon(parsed.fighter);
+    if (won === null) return null;
+    return resolveRoundBetting(fight, won, parsed.round);
+  }
+
+  if (isMethodMarket(play.market)) {
+    const parsed = parseMethodSelection(play.selection);
+    if (!parsed) return null;
+    if (parsed.fighter === null) {
+      return resolveMethod(fight, null, parsed.method);
+    }
+    const won = pickedWon(parsed.fighter);
+    if (won === null) return null;
+    return resolveMethod(fight, won, parsed.method);
+  }
+
+  return null;
+}
+
 export function resolveOutcome(
   play: GradablePlay,
   games: SettledGame[],
@@ -693,6 +786,19 @@ export function resolveOutcome(
   // not report them — never graded on an assumption about the unit.
   if (isAutoGradeBlocked(play)) {
     return resolveTennisGamesMarket(play, game, games);
+  }
+
+  // ---- MMA fight markets (distance, rounds, round betting, method) ----
+  //
+  // MUST precede every branch below. "Total Rounds" contains the word "total"
+  // and the total branch would settle it against the two fighters' scores —
+  // 1-0 off the winner flag — so every Over loses and every Under wins for
+  // free. "Gane by KO" and "Gane Round 2" both name a fighter, so the moneyline
+  // branch at the bottom would read them as a straight pick and pay out on a
+  // decision. Resolving here, from the method and the clock, is the point of
+  // the market being separate.
+  if (isMmaFightMarket(play.market)) {
+    return resolveMmaFightMarket(play, game, games);
   }
 
   // ---- soccer double chance ("Palace or Draw") ----

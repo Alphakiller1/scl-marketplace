@@ -26,6 +26,7 @@ import {
   DOUBLE_CHANCE_MARKET_KEY,
   isDoubleChanceMarket,
 } from "@/lib/soccer-markets";
+import { isMmaFightMarket } from "@/lib/mma-markets";
 import {
   isTeamTotalMarket,
   parseTeamTotalSelection,
@@ -613,6 +614,8 @@ const MARKET_SORT = { Moneyline: 0, Spread: 1, Total: 2 } as const;
 const TEAM_TOTAL_RANK = 3;
 /** Double Chance is a full-match soccer line; it sorts with the game block. */
 const DOUBLE_CHANCE_RANK = 4;
+/** Fight markets sort with the game lines, never among player props. */
+const MMA_FIGHT_RANK = 4.5;
 /** Period lines sit between the full-game block and props. */
 const PERIOD_RANK = 5;
 const PROP_RANK = 10;
@@ -644,6 +647,7 @@ function marketRank(market: string): number {
   // game line, and landing in PROP_RANK would sort it among player props.
   if (isTeamTotalMarket(market)) return TEAM_TOTAL_RANK;
   if (isDoubleChanceMarket(market)) return DOUBLE_CHANCE_RANK;
+  if (isMmaFightMarket(market)) return MMA_FIGHT_RANK;
   const period = parsePeriodMarket(market);
   if (!period) return PROP_RANK;
   // F3 before F5 before F7, moneyline/spread/total within each.

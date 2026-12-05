@@ -20,6 +20,7 @@ import {
   periodMarketKeysForLabel,
   periodMarketKeysForSport,
 } from "@/lib/period-markets";
+import { mmaMarketKeysForLabel } from "@/lib/mma-markets";
 import {
   DOUBLE_CHANCE_MARKET_KEY,
   isDoubleChanceMarket,
@@ -420,6 +421,10 @@ export function marketKeysForMarket(market: string): string[] {
   // Also a game line. Double Chance has no alternate ladder — the three
   // combinations are the whole market.
   if (isDoubleChanceMarket(m)) return [DOUBLE_CHANCE_MARKET_KEY];
+  // Also a game line. A rounds line taken off the alternate ladder has to be
+  // priced against both keys, exactly like a team total.
+  const mmaKeys = mmaMarketKeysForLabel(m);
+  if (mmaKeys) return mmaKeys;
   // A pick logged at a milestone line (6+ strikeouts) lives in the alternate
   // market, so verification has to look in both or it would fail to price it.
   const propKey = PROP_LABEL_TO_KEY[m];

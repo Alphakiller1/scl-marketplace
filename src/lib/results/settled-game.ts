@@ -1,3 +1,5 @@
+import type { FightOutcome } from "@/lib/results/mma-fight-result";
+
 /** Settled final-score row from a results provider (pure type, no I/O). */
 export type SettledGame = {
   sport: string;
@@ -44,6 +46,17 @@ export type SettledGame = {
    * and the two have very different game scores. See `tennisGamesWon`.
    */
   regulationPeriods?: number;
+  /**
+   * How an MMA bout ended — method, round and the clock at the finish.
+   *
+   * Only the free UFC scoreboard reports this; the Odds API copy of the same
+   * fight carries a winner and nothing else, and it is the copy that WINS the
+   * merge because it holds the hash an event-bound play is matched on. The
+   * merge therefore carries this field across exactly as it carries the ESPN
+   * id, or every fight market would defer forever with the answer sitting on
+   * the discarded copy.
+   */
+  fight?: FightOutcome;
   /**
    * Every feed's copy of this final that the merge collapsed into this row.
    *
@@ -294,6 +307,42 @@ export function lineScoresForFixture(
   };
 }
 
+/**
+ * The fight detail for a bout, looking past the merge when it did not collapse
+ * — the same problem `espnIdForFixture` and `lineScoresForFixture` solve.
+ *
+ * An event-bound play matches the Odds API copy, which carries the hash and no
+ * method, round or clock. A card whose two feeds time the bouts differently
+ * would otherwise defer every fight market with the answer on the other copy.
+ *
+ * Two candidates settle nothing: the wrong bout's method would write a
+ * confident, wrong result.
+ */
+export function fightForFixture(
+  game: SettledGame,
+  pool: readonly SettledGame[],
+): FightOutcome | null {
+  if (game.fight) return game.fight;
+
+  const key = clubsKey(game);
+  const candidates = pool.filter(
+    (candidate) =>
+      candidate !== game &&
+      clubsKey(candidate) === key &&
+      candidate.fight != null,
+  );
+  const near =
+    game.startsAt == null
+      ? candidates
+      : candidates.filter(
+          (candidate) =>
+            candidate.startsAt != null &&
+            Math.abs(candidate.startsAt.getTime() - game.startsAt!.getTime()) <=
+              SAME_GAME_HOURS * 3_600_000,
+        );
+  return near.length === 1 ? (near[0]!.fight ?? null) : null;
+}
+
 export function mergeSettledGames(
   primary: SettledGame[],
   secondary: SettledGame[],
@@ -324,6 +373,7 @@ export function mergeSettledGames(
     const awayPeriods = g.awayPeriods ?? secondaryCopy?.awayPeriods;
     const regulationPeriods =
       g.regulationPeriods ?? secondaryCopy?.regulationPeriods;
+    const fight = g.fight ?? secondaryCopy?.fight;
     const reports = secondaryCopy
       ? [...reportsOf(secondaryCopy), ...reportsOf(g)]
       : g.reports;
@@ -337,6 +387,7 @@ export function mergeSettledGames(
       ...(homePeriods ? { homePeriods } : {}),
       ...(awayPeriods ? { awayPeriods } : {}),
       ...(regulationPeriods ? { regulationPeriods } : {}),
+      ...(fight ? { fight } : {}),
     });
   });
   return [...byKey.values()];
