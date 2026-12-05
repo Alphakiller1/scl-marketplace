@@ -28,6 +28,7 @@ import {
 } from "@/lib/odds-event-board-cache";
 import {
   draftKingsCompanionGapMarkets,
+  soccerGapMarkets,
   onlyTopUpGaps,
   summarizeEventMarketCoverage,
   teamTotalGapMarkets,
@@ -453,7 +454,12 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         const draftKingsGap = draftKingsCompanionGapMarkets(coverage.missing);
         // Both at once. Picking one let a DK gap that never closes (DK prices
         // the featured line only) starve the ladder for the whole day.
-        const combinedGap = [...(draftKingsGap ?? []), ...(teamTotalGap ?? [])];
+        const soccerGap = soccerGapMarkets(coverage.missing);
+        const combinedGap = [
+          ...(draftKingsGap ?? []),
+          ...(teamTotalGap ?? []),
+          ...(soccerGap ?? []),
+        ];
         const targetedGap = teamTotalTopUpOnly
           ? teamTotalGap
           : combinedGap.length

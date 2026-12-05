@@ -9,6 +9,7 @@ import {
   DRAFTKINGS_ALTERNATE_TOTALS_GAP,
   summarizeEventMarketCoverage,
   onlyTopUpGaps,
+  soccerGapMarkets,
   teamTotalGapMarkets,
 } from "@/lib/odds-market-coverage";
 
@@ -579,4 +580,90 @@ test("NFL coverage does not demand the game ladder unless those keys were reques
   );
   assert.ok(ladderOn.missing.includes("alternate spreads"));
   assert.ok(ladderOn.missing.includes("team totals"));
+});
+
+const soccerEvent: OddsEvent = {
+  id: "soc-1",
+  sport: "SOCCER",
+  commenceTime: "2026-12-03T20:00:00Z",
+  home: "Arsenal",
+  away: "Chelsea",
+  selections: [],
+};
+
+const SOCCER_WANTED = [
+  "double_chance",
+  "btts",
+  "draw_no_bet",
+  "h2h_3_way_h1",
+  "totals_h1",
+  "alternate_totals_h1",
+];
+
+test("soccer names each requested market a populated board lacks, as top-up gaps", () => {
+  const coverage = summarizeEventMarketCoverage(
+    soccerEvent,
+    [
+      selection("Double Chance", { selection: "Arsenal or Draw" }),
+      selection("Both Teams To Score", { selection: "BTTS Yes" }),
+      // A half RESULT must not satisfy the half TOTAL.
+      selection("1st Half Result", { selection: "Draw (H1 Result)" }),
+    ],
+    "event-cache",
+    false,
+    SOCCER_WANTED,
+  );
+  assert.deepEqual(coverage.missing, [
+    "soccer Draw No Bet",
+    "soccer 1st Half Total",
+  ]);
+  assert.equal(coverage.fullyCovered, false);
+  assert.equal(onlyTopUpGaps(coverage.missing), true);
+  assert.deepEqual(soccerGapMarkets(coverage.missing), [
+    "draw_no_bet",
+    "totals_h1",
+    "alternate_totals_h1",
+  ]);
+});
+
+test("soccer board with every requested market is fully covered", () => {
+  const coverage = summarizeEventMarketCoverage(
+    soccerEvent,
+    [
+      selection("Double Chance"),
+      selection("Both Teams To Score"),
+      selection("Draw No Bet"),
+      selection("1st Half Result"),
+      selection("1st Half Total", { line: 1.5 }),
+    ],
+    "event-cache",
+    false,
+    SOCCER_WANTED,
+  );
+  assert.deepEqual(coverage.missing, []);
+  assert.equal(soccerGapMarkets(coverage.missing), null);
+});
+
+test("soccer only demands markets the owner has switched on", () => {
+  const coverage = summarizeEventMarketCoverage(
+    soccerEvent,
+    [selection("Double Chance"), selection("Both Teams To Score")],
+    "event-cache",
+    false,
+    ["double_chance", "btts"],
+  );
+  assert.deepEqual(coverage.missing, []);
+});
+
+test("an empty soccer board is a rebuy, not a top-up", () => {
+  const coverage = summarizeEventMarketCoverage(
+    soccerEvent,
+    [],
+    "event-cache",
+    false,
+    SOCCER_WANTED,
+  );
+  assert.ok(coverage.missing.includes("soccer markets"));
+  assert.equal(onlyTopUpGaps(coverage.missing), false);
+  assert.equal(soccerGapMarkets(coverage.missing), null);
 });
