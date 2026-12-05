@@ -26,7 +26,7 @@ import {
   DOUBLE_CHANCE_MARKET_KEY,
   isDoubleChanceMarket,
 } from "@/lib/soccer-markets";
-import { isMmaFightMarket } from "@/lib/mma-markets";
+import { isMmaFightMarket, TOTAL_ROUNDS_LABEL } from "@/lib/mma-markets";
 import {
   isTeamTotalMarket,
   parseTeamTotalSelection,
@@ -607,6 +607,29 @@ const BOARD_MARKETS: Record<string, "Moneyline" | "Spread" | "Total"> = {
   alternate_totals: "Total",
 };
 
+/**
+ * The board label for a provider game-line key, for THIS sport.
+ *
+ * `totals` does not mean the same thing in every sport. In MMA it is the total
+ * ROUNDS market — the provider's featured bundle carries it and SCL has been
+ * requesting it for MMA all along — but it was labelled "Total" and stored as
+ * a game total. A bout has no score to total: the feed reports a winner flag,
+ * rendered 1-0, so every "Over 2.5" was compared to 1 and lost while every
+ * "Under" won for free. Labelling it here is what makes the line selectable
+ * AND gradable; the resolver lives in `mma-markets.ts`.
+ */
+export function boardMarketLabel(
+  key: string,
+  sclSport?: string,
+): string | undefined {
+  const base = BOARD_MARKETS[key];
+  if (!base) return undefined;
+  if (base === "Total" && sclSport?.trim().toUpperCase() === "MMA") {
+    return TOTAL_ROUNDS_LABEL;
+  }
+  return base;
+}
+
 const TEAM_TOTAL_KEY_SET = new Set<string>(TEAM_TOTAL_MARKET_KEYS);
 
 const MARKET_SORT = { Moneyline: 0, Spread: 1, Total: 2 } as const;
@@ -712,7 +735,7 @@ export function normalizeEventBoard(
     const lastUpdate =
       typeof bm.last_update === "string" ? bm.last_update : undefined;
     for (const m of bm.markets ?? []) {
-      const gameMarket = BOARD_MARKETS[m.key];
+      const gameMarket = boardMarketLabel(m.key, opts?.sport);
       const periodLabel = PERIOD_MARKET_LABEL[m.key];
       const isTeamTotal = TEAM_TOTAL_KEY_SET.has(m.key);
       const isDoubleChance = m.key === DOUBLE_CHANCE_MARKET_KEY;
@@ -950,7 +973,10 @@ export function normalizeEventBoard(
     } else {
       selections.push({
         label: `${g.side} ${g.line}`,
-        market: "Total",
+        // `g.market`, never a hard-coded "Total": in MMA this group is the
+        // Total Rounds market, and storing it as a game total is exactly what
+        // made the line ungradable.
+        market: g.market,
         selection: `${g.side} ${g.line}`,
         side: g.side,
         line: g.line,
@@ -1015,7 +1041,9 @@ export function normalizeUpcomingEvent(
   const groups = new Map<
     string,
     {
-      market: "Moneyline" | "Spread" | "Total";
+      // Widened from the three core labels: in MMA the totals key is the Total
+      // Rounds market, which is a different bet with a different resolver.
+      market: string;
       side: string;
       line?: number;
       byBook: Map<string, number>;
@@ -1026,7 +1054,7 @@ export function normalizeUpcomingEvent(
   const touch = (
     id: string,
     seed: {
-      market: "Moneyline" | "Spread" | "Total";
+      market: string;
       side: string;
       line?: number;
     },
@@ -1079,7 +1107,11 @@ export function normalizeUpcomingEvent(
         } else if (m.key === "totals" && typeof o.point === "number") {
           touch(
             `tot|${o.name.toLowerCase()}|${o.point}`,
-            { market: "Total", side: o.name, line: o.point },
+            {
+              market: boardMarketLabel(m.key, sclSport) ?? "Total",
+              side: o.name,
+              line: o.point,
+            },
             bookKey,
             price,
             lastUpdate,
@@ -1129,7 +1161,10 @@ export function normalizeUpcomingEvent(
     } else {
       selections.push({
         label: `${g.side} ${g.line}`,
-        market: "Total",
+        // `g.market`, never a hard-coded "Total": in MMA this group is the
+        // Total Rounds market, and storing it as a game total is exactly what
+        // made the line ungradable.
+        market: g.market,
         selection: `${g.side} ${g.line}`,
         side: g.side,
         line: g.line,

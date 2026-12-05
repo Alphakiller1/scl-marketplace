@@ -112,8 +112,15 @@ test("expanded order includes NCAAF and ignores sports without event markets", (
     ["MLB", "NFL", "WNBA", "SOCCER"],
   );
   // NCAAF now has its two alternate game-line markets; a sport with no
-  // expanded markets at all is still dropped.
-  assert.deepEqual(parseExpandedSportOrder(null, ["NCAAF", "MMA"]), ["NCAAF"]);
+  // expanded markets at all is still dropped. (MMA used to be the example
+  // here — it now buys the alternate total-rounds ladder, so NHL stands in.)
+  assert.deepEqual(parseExpandedSportOrder(null, ["NCAAF", "NHL"]), ["NCAAF"]);
+  // MMA is last in the default order: a weekly card takes what is left rather
+  // than competing with a full MLB slate.
+  assert.deepEqual(parseExpandedSportOrder(null, ["MMA", "MLB"]), [
+    "MLB",
+    "MMA",
+  ]);
   assert.deepEqual(parseExpandedSportOrder("WNBA,MLB", ["MLB", "WNBA"]), [
     "WNBA",
     "MLB",

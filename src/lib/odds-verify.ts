@@ -259,6 +259,19 @@ export function expandedBoardMarkets(sclSport: string): string[] {
   if (sclSport === "NCAAF") {
     return ["alternate_spreads", "alternate_totals"];
   }
+  // MMA's featured bundle already carries ONE total-rounds line on the shared
+  // slate, which is why cappers only ever saw a single number. The alternate
+  // ladder (1.5 / 2.5 / 3.5) is served only from the per-event endpoint, so
+  // the rungs a fight is actually bet at need this call.
+  //
+  // There is no fight spread to ask for, and the companion rule adds featured
+  // `totals` back at fetch time because DraftKings files some rungs there.
+  // Every other fight market — distance, round betting, method of victory — is
+  // registered in `mma-markets.ts` but NOT requested here: the provider does
+  // not document them for MMA, and the catalog read in `pricedExpandedMarkets`
+  // would drop them unpriced anyway. Confirm with the catalog before adding a
+  // key, or the board pays for a market no book returns.
+  if (sclSport === "MMA") return ["alternate_totals"];
   if (sclSport !== "MLB" && sclSport !== "WNBA") return [];
   const props = PROP_MARKETS_BY_SPORT[sclSport] ?? [];
   return [

@@ -32,6 +32,11 @@ export const DEFAULT_EXPANDED_SPORT_ORDER = [
   "WNBA",
   "TENNIS",
   "SOCCER",
+  // Last on purpose. A UFC card is one night a week and about a dozen bouts,
+  // so it asks for very little — and taking what is left after the daily
+  // sports keeps the alternate rounds ladder from competing with a full MLB
+  // slate for the same credits.
+  "MMA",
 ] as const;
 
 export type ExpandedSlateDay = "today" | "tomorrow";
