@@ -1,7 +1,9 @@
 import "server-only";
 
 import { espnMmaBoutUrl } from "@/lib/espn-mma-odds";
+import { ROUND_SECONDS } from "@/lib/mma-round-markets";
 import { espnMmaFinish, sameMmaBout } from "@/lib/mma-winning-method";
+import { parseFinishRound } from "@/lib/results/mma-round-result";
 import {
   competitorName,
   mapEspnScoreboard,
@@ -91,9 +93,27 @@ async function loadMmaFinishMethods(
             const status = (await response.json()) as {
               type?: { completed?: boolean };
               result?: { name?: string };
+              period?: number;
+              clock?: number;
             };
-            if (status.type?.completed)
+            if (status.type?.completed) {
               bout.mmaFinish = espnMmaFinish(status.result?.name);
+              // The same payload carries WHEN it ended, and this endpoint
+              // reports the clock in seconds outright — no parsing, and more
+              // precise than the scoreboard's display string.
+              const round = parseFinishRound(status.period);
+              if (round != null) {
+                bout.mmaFinishRound = round;
+                if (
+                  typeof status.clock === "number" &&
+                  Number.isFinite(status.clock) &&
+                  status.clock >= 0 &&
+                  status.clock <= ROUND_SECONDS
+                ) {
+                  bout.mmaFinishClockSeconds = status.clock;
+                }
+              }
+            }
           } catch {
             // Leave the method pending when ESPN cannot confirm it.
           }

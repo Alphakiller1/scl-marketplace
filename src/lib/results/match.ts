@@ -1,5 +1,22 @@
 import { isMoneylineMarket } from "@/lib/market-kind";
 import {
+  isDistanceMarket,
+  isMmaRoundMarket,
+  isRoundBettingMarket,
+  isTotalRoundsMarket,
+  parseReachRoundMarket,
+  parseRoundBettingSelection,
+  parseTotalRoundsSelection,
+  parseYesNoSelection,
+  ROUND_SECONDS,
+} from "@/lib/mma-round-markets";
+import {
+  resolveDistance,
+  resolveReachRound,
+  resolveRoundBetting,
+  resolveTotalRounds,
+} from "@/lib/results/mma-round-result";
+import {
   MMA_WINNING_METHOD,
   mmaFighterKey,
   parseMmaWinningMethod,
@@ -693,6 +710,123 @@ function resolveTennisGamesMarket(
   );
 }
 
+/**
+ * The copy of this bout that carries ESPN's official result.
+ *
+ * The odds provider can reverse the corners or date the bout after midnight.
+ * Its copy then retains the exact event ID but has no official finish — so the
+ * bout has to be found again across the pool, by fighters and start time.
+ *
+ * Shared by the Winning Method and the rounds markets: both read the same
+ * official record, and splitting the lookup would let them disagree about
+ * which bout they are settling.
+ */
+function officialMmaBout(
+  play: GradablePlay,
+  game: SettledGame,
+  games: readonly SettledGame[],
+): SettledGame | null {
+  if (game.mmaFinish) return game;
+  return sole(
+    games.filter(
+      (candidate) =>
+        candidate.sport === "MMA" &&
+        candidate.completed &&
+        candidate.mmaFinish &&
+        sameMmaBout(
+          {
+            ...game,
+            startsAt: (game.startsAt ?? play.eventStartsAt)?.getTime() ?? NaN,
+          },
+          { ...candidate, startsAt: candidate.startsAt?.getTime() ?? NaN },
+        ),
+    ),
+  );
+}
+
+/**
+ * An MMA rounds market, settled from WHEN the bout ended.
+ *
+ * None of these can be read off a score. A bout's score is its winner flag
+ * rendered 1-0, so the generic branches below would settle "Over 2.5 rounds"
+ * against a total of 1 — a guaranteed LOSS on every Over and a free WIN on
+ * every Under — and would read "Gane Round 2" as a plain Gane moneyline.
+ *
+ * Anything this cannot read confidently returns null and waits for the manual
+ * queue: no finish time on any copy of the bout (every promotion the free UFC
+ * feed does not cover), a fighter who is not in it, or free-text selections.
+ */
+function resolveMmaRoundMarket(
+  play: GradablePlay,
+  game: SettledGame,
+  games: readonly SettledGame[],
+): "WIN" | "LOSS" | "PUSH" | "VOID" | null {
+  if (!game.completed) return null;
+  const official = officialMmaBout(play, game, games);
+  if (!official?.mmaFinish) return null;
+  if (official.mmaFinish === "noContest") return "VOID";
+
+  // The distance is the METHOD, so it settles without a clock.
+  if (isDistanceMarket(play.market)) {
+    const pick = parseYesNoSelection(play.selection);
+    return pick ? resolveDistance(official.mmaFinish, pick) : null;
+  }
+
+  const round = official.mmaFinishRound;
+  if (round == null) return null;
+  // A decision ran the full scheduled distance, so the clock is the horn even
+  // when the feed omits it. A stoppage without a clock cannot be timed, and a
+  // total-rounds line must not be guessed at.
+  const elapsedSeconds =
+    official.mmaFinishClockSeconds ??
+    (official.mmaFinish === "points" || official.mmaFinish === "draw"
+      ? ROUND_SECONDS
+      : null);
+
+  const reachRound = parseReachRoundMarket(play.market);
+  if (reachRound !== null) {
+    const pick = parseYesNoSelection(play.selection);
+    if (!pick) return null;
+    return resolveReachRound({ round, elapsedSeconds: 0 }, reachRound, pick);
+  }
+
+  if (isTotalRoundsMarket(play.market)) {
+    if (elapsedSeconds == null) return null;
+    const parsed = parseTotalRoundsSelection(play.selection);
+    return parsed
+      ? resolveTotalRounds({ round, elapsedSeconds }, parsed.side, parsed.line)
+      : null;
+  }
+
+  if (isRoundBettingMarket(play.market)) {
+    const parsed = parseRoundBettingSelection(play.selection);
+    if (!parsed) return null;
+    const fighter = mmaFighterKey(parsed.fighter);
+    const isHome = fighter === mmaFighterKey(game.home);
+    const isAway = fighter === mmaFighterKey(game.away);
+    if (!fighter || isHome === isAway) return null;
+    if (game.homeScore === game.awayScore) {
+      // No winner to compare against: a draw loses every round-betting
+      // ticket, which `resolveRoundBetting` decides from the finish.
+      return resolveRoundBetting(
+        official.mmaFinish,
+        { round, elapsedSeconds: 0 },
+        false,
+        parsed.round,
+      );
+    }
+    const won = isHome === game.homeScore > game.awayScore;
+    return resolveRoundBetting(
+      official.mmaFinish,
+      { round, elapsedSeconds: 0 },
+      won,
+      parsed.round,
+    );
+  }
+
+  return null;
+}
+
 function resolveMmaWinningMethod(
   play: GradablePlay,
   game: SettledGame,
@@ -705,26 +839,7 @@ function resolveMmaWinningMethod(
   const away = fighter === mmaFighterKey(game.away);
   if (!fighter || home === away) return null;
 
-  // The odds provider can reverse the corners or date the bout after midnight.
-  // Its copy then retains the exact event ID but has no official finish method.
-  const official = game.mmaFinish
-    ? game
-    : sole(
-        games.filter(
-          (candidate) =>
-            candidate.sport === "MMA" &&
-            candidate.completed &&
-            candidate.mmaFinish &&
-            sameMmaBout(
-              {
-                ...game,
-                startsAt:
-                  (game.startsAt ?? play.eventStartsAt)?.getTime() ?? NaN,
-              },
-              { ...candidate, startsAt: candidate.startsAt?.getTime() ?? NaN },
-            ),
-        ),
-      );
+  const official = officialMmaBout(play, game, games);
   if (!official?.mmaFinish) return null;
   if (official.mmaFinish === "noContest") return "VOID";
   if (official.mmaFinish === "draw") {
@@ -751,6 +866,16 @@ export function resolveOutcome(
   if (game.voided) return "VOID";
   if (play.sport === "MMA" && play.market === MMA_WINNING_METHOD) {
     return resolveMmaWinningMethod(play, game, games);
+  }
+  // ---- MMA rounds markets (total rounds, distance, reach round, round betting)
+  //
+  // MUST precede every branch below. "Total Rounds" contains the word "total"
+  // and the total branch would settle it against the two fighters' scores —
+  // 1-0 off the winner flag — so every Over loses and every Under wins for
+  // free. "Gane Round 2" names a fighter, so the moneyline branch would read
+  // it as a straight pick and pay out on a decision.
+  if (play.sport === "MMA" && isMmaRoundMarket(play.market)) {
+    return resolveMmaRoundMarket(play, game, games);
   }
   if (isDeferredProp(play)) return null;
 

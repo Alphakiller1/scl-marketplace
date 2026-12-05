@@ -1,4 +1,5 @@
 import { resolveExpandedEventLimit } from "@/lib/manual-odds-population";
+import { isMmaRoundMarket } from "@/lib/mma-round-markets";
 import { MMA_WINNING_METHOD } from "@/lib/mma-winning-method";
 import { DEFAULT_EVENT_BUYS_PER_DAY } from "@/lib/odds-event-buy-budget";
 import {
@@ -599,6 +600,9 @@ export function selectionAllowedForMarkets(
 ): boolean {
   const allowed = new Set(markets);
   if (selection.market === MMA_WINNING_METHOD) return allowed.has("h2h");
+  // Sourced from the same free ESPN bout response as the winning method, so it
+  // rides the same gate: if the fight winner is publishable, so is this.
+  if (isMmaRoundMarket(selection.market)) return allowed.has("h2h");
   if (selection.market === "Spread") {
     return selection.featured === false
       ? allowed.has("alternate_spreads")
