@@ -28,6 +28,7 @@ import {
 } from "@/lib/odds-event-board-cache";
 import {
   draftKingsCompanionGapMarkets,
+  halfGapMarkets,
   onlyTopUpGaps,
   summarizeEventMarketCoverage,
   teamTotalGapMarkets,
@@ -451,9 +452,17 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         // own and added to the board without moving a price it already holds.
         const teamTotalGap = teamTotalGapMarkets(coverage.missing);
         const draftKingsGap = draftKingsCompanionGapMarkets(coverage.missing);
-        // Both at once. Picking one let a DK gap that never closes (DK prices
+        // Half lines are chased the same way, and for the same reason: books
+        // post a college first half after the full-game line, so a board bought
+        // early carries the gap all day unless something asks again.
+        const halfGap = halfGapMarkets(coverage.missing, sport, sportMarkets);
+        // All at once. Picking one let a DK gap that never closes (DK prices
         // the featured line only) starve the ladder for the whole day.
-        const combinedGap = [...(draftKingsGap ?? []), ...(teamTotalGap ?? [])];
+        const combinedGap = [
+          ...(draftKingsGap ?? []),
+          ...(teamTotalGap ?? []),
+          ...(halfGap ?? []),
+        ];
         const targetedGap = teamTotalTopUpOnly
           ? teamTotalGap
           : combinedGap.length
@@ -749,7 +758,15 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         // cadence happened to come round — often after first pitch.
         const draftKingsGap = draftKingsCompanionGapMarkets(gaps);
         if (draftKingsGap?.length) draftKingsGaps += 1;
-        if (!teamTotalGapMarkets(gaps)?.length && !draftKingsGap?.length) {
+        // A half gap has to wake a retry too, or the top-up added above would
+        // only ever run when the ordinary cadence happened to come round —
+        // which for a late-posted first half is usually after tip-off.
+        const halfGap = halfGapMarkets(gaps, sport, sportMarkets);
+        if (
+          !teamTotalGapMarkets(gaps)?.length &&
+          !draftKingsGap?.length &&
+          !halfGap?.length
+        ) {
           continue;
         }
         ladderGaps += 1;

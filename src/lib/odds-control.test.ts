@@ -77,6 +77,7 @@ test("NCAAF dashboard exposes only the requested alternate spreads and totals", 
   const defaults = defaultSportControl("NCAAF");
   assert.equal(defaults.expandedEnabled, false);
   assert.equal(defaults.maxEventsPerRun, 200);
+  // NCAAF has no half lines on its request list, so none reach the defaults.
   assert.deepEqual(defaults.expandedMarkets, [
     "alternate_spreads",
     "alternate_totals",
@@ -91,6 +92,18 @@ test("NCAAB launches with standard lines and the two expanded ladders", () => {
       description: "Alternate spreads and totals for the full game.",
       markets: ["alternate_spreads", "alternate_totals"],
     },
+    {
+      id: "period-lines",
+      label: "Period and half lines",
+      description: "First innings, first half, and other supported segments.",
+      markets: [
+        "h2h_h1",
+        "spreads_h1",
+        "alternate_spreads_h1",
+        "totals_h1",
+        "alternate_totals_h1",
+      ],
+    },
   ]);
 
   const defaults = defaultSportControl("NCAAB");
@@ -98,9 +111,15 @@ test("NCAAB launches with standard lines and the two expanded ladders", () => {
   assert.equal(defaults.surfaceEnabled, true);
   assert.equal(defaults.expandedEnabled, true);
   assert.equal(defaults.maxEventsPerRun, 200);
+  // The featured first-half lines ship ON: a capper opening a college game
+  // should find the half priced without an owner first toggling anything.
+  // The alternate half rungs are offered above but stay off.
   assert.deepEqual(defaults.expandedMarkets, [
     "alternate_spreads",
     "alternate_totals",
+    "h2h_h1",
+    "spreads_h1",
+    "totals_h1",
   ]);
 });
 

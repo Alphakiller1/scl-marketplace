@@ -48,6 +48,8 @@ export const TEAM_TOTALS_GAP = "team totals";
 export const ALTERNATE_TEAM_TOTALS_GAP = "alternate team totals";
 export const DRAFTKINGS_ALTERNATE_SPREADS_GAP = "DraftKings alternate spreads";
 export const DRAFTKINGS_ALTERNATE_TOTALS_GAP = "DraftKings alternate totals";
+/** Gap label for half lines the board asked for but does not carry. */
+export const HALVES_GAP = "halves";
 
 function requestsHalves(markets: readonly string[]): boolean {
   return markets.some((key) => /_h[12]$/.test(key));
@@ -299,7 +301,7 @@ export function summarizeEventMarketCoverage(
     }
   }
   if (requestsHalves(wanted) && halves === 0) {
-    missing.push("halves");
+    missing.push(HALVES_GAP);
   }
 
   return {
@@ -385,11 +387,40 @@ export function teamTotalGapMarkets(
   return null;
 }
 
+/**
+ * The half keys this sport asks for, when its board is missing them.
+ *
+ * Derived from the request list, never a second sport set, so the top-up cannot
+ * ask for a half the board never wanted — NCAAB buys the first half only, the
+ * football sports buy both, and this follows whichever it is.
+ *
+ * Books post a college first-half line AFTER the full-game line, the same way
+ * Caesars posts the MLB team-total ladder late. Without this, a board bought
+ * before the half went up carried a permanent "halves" gap: not a top-up gap,
+ * so `onlyTopUpGaps` was false and the only repair was a full rebuy — which the
+ * one-buy-a-day cap had usually already spent. The lines then arrived the next
+ * day, long after the capper needed them.
+ */
+export function halfGapMarkets(
+  missing: readonly string[],
+  sport: string,
+  wantedMarkets?: readonly string[],
+): string[] | null {
+  if (!missing.includes(HALVES_GAP)) return null;
+  const keys = requestedMarketsForSport(sport, wantedMarkets).filter((key) =>
+    /_h[12]$/.test(key),
+  );
+  return keys.length > 0 ? keys : null;
+}
+
 const TOP_UP_GAPS = new Set([
   TEAM_TOTALS_GAP,
   ALTERNATE_TEAM_TOTALS_GAP,
   DRAFTKINGS_ALTERNATE_SPREADS_GAP,
   DRAFTKINGS_ALTERNATE_TOTALS_GAP,
+  // A half line is a few keys on a board that already exists — exactly the
+  // shape a top-up is for, and far cheaper than rebuying the card to get it.
+  HALVES_GAP,
 ]);
 
 /**

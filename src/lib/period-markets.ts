@@ -194,6 +194,29 @@ export function periodMarketKeysForSport(sclSport: string): string[] {
 }
 
 /**
+ * Every FIRST-half key for a sport that has halves ([] when it has none).
+ *
+ * Separate from {@link periodMarketKeysForSport} because the two halves are not
+ * equally worth buying. US books post a first-half line with the rest of the
+ * card; a second-half line is an in-game market that mostly does not exist
+ * pre-tip. Asking for both on a slate the size of college basketball's pays the
+ * catalog read for a key no book is pricing, on every fixture of the day.
+ *
+ * A sport that genuinely wants both (NFL does) keeps using the full helper.
+ */
+export function firstHalfMarketKeysForSport(sclSport: string): string[] {
+  const sport = sclSport.trim().toUpperCase();
+  if (!HALF_SPORTS.has(sport)) return [];
+  const keys: string[] = [];
+  for (const kind of Object.keys(KIND_LABEL) as PeriodMarketKind[]) {
+    keys.push(halfMarketKey(1, kind));
+    const alternate = alternatePeriodMarketKey("h1", kind);
+    if (alternate) keys.push(alternate);
+  }
+  return keys;
+}
+
+/**
  * Read a stored `market` label back into its segment + kind.
  *
  * Accepts SCL's own labels and the shapes legacy imports produced ("First Five

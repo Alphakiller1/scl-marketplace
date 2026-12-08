@@ -7,6 +7,8 @@ import {
   draftKingsCompanionGapMarkets,
   DRAFTKINGS_ALTERNATE_SPREADS_GAP,
   DRAFTKINGS_ALTERNATE_TOTALS_GAP,
+  halfGapMarkets,
+  HALVES_GAP,
   summarizeEventMarketCoverage,
   onlyTopUpGaps,
   teamTotalGapMarkets,
@@ -579,4 +581,78 @@ test("NFL coverage does not demand the game ladder unless those keys were reques
   );
   assert.ok(ladderOn.missing.includes("alternate spreads"));
   assert.ok(ladderOn.missing.includes("team totals"));
+});
+
+/**
+ * Books post a college first-half line after the full-game line. Before this,
+ * "halves" was not a top-up gap, so the only repair was a full rebuy — and the
+ * one-buy-a-day cap had usually already been spent on the thin early board.
+ * The half then arrived the next day, long after a capper could log it.
+ */
+
+test("a missing half is topped up, not left for a rebuy that cannot happen", () => {
+  assert.ok(
+    onlyTopUpGaps([HALVES_GAP]),
+    "a half gap must be closable without rebuying the whole board",
+  );
+  assert.ok(onlyTopUpGaps([HALVES_GAP, DRAFTKINGS_ALTERNATE_SPREADS_GAP]));
+});
+
+test("the half top-up asks for the halves that sport actually buys", () => {
+  // NCAAB buys the first half only, so the ask must not include an h2 key:
+  // every key is billed whether or not a book prices it.
+  const ncaab = halfGapMarkets([HALVES_GAP], "NCAAB");
+  assert.deepEqual(ncaab, [
+    "h2h_h1",
+    "spreads_h1",
+    "alternate_spreads_h1",
+    "totals_h1",
+    "alternate_totals_h1",
+  ]);
+  assert.ok(
+    !ncaab.some((key) => key.endsWith("_h2")),
+    "NCAAB does not buy a second half, so it must never be topped up with one",
+  );
+
+  // NFL buys both, and the ask follows the request list rather than a second
+  // hardcoded sport set that could disagree with it.
+  const nfl = halfGapMarkets([HALVES_GAP], "NFL");
+  assert.ok(nfl?.some((key) => key.endsWith("_h1")));
+  assert.ok(nfl?.some((key) => key.endsWith("_h2")));
+
+  // An owner who has not enabled the half keys gets no ask for them.
+  assert.equal(
+    halfGapMarkets([HALVES_GAP], "NCAAB", ["alternate_spreads"]),
+    null,
+  );
+  // No gap, no spend.
+  assert.equal(halfGapMarkets([], "NCAAB"), null);
+  assert.equal(
+    halfGapMarkets([DRAFTKINGS_ALTERNATE_TOTALS_GAP], "NCAAB"),
+    null,
+  );
+});
+
+test("an NCAAB board without a first half reports the gap", () => {
+  const ncaabEvent: OddsEvent = {
+    ...event,
+    id: "ncaab-1",
+    sport: "NCAAB",
+  };
+  const withoutHalf = summarizeEventMarketCoverage(
+    ncaabEvent,
+    [selection("Spread"), selection("Total")],
+    "runtime_cache",
+    false,
+  );
+  assert.ok(withoutHalf.missing.includes(HALVES_GAP));
+
+  const withHalf = summarizeEventMarketCoverage(
+    ncaabEvent,
+    [selection("Spread"), selection("Total"), selection("1st Half Spread")],
+    "runtime_cache",
+    false,
+  );
+  assert.ok(!withHalf.missing.includes(HALVES_GAP));
+  assert.equal(withHalf.halves, 1);
 });
