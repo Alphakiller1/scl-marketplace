@@ -2,15 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  firstHalfMarketKeysForSport,
   isPeriodMarket,
   parsePeriodMarket,
   periodMarketKey,
   periodMarketKeysForLabel,
   periodMarketKeysForSport,
   periodMarketLabel,
+  PERIOD_MARKET_LABEL,
   segmentShortLabel,
 } from "@/lib/period-markets";
-import { marketKeysForMarket, verificationMarkets } from "@/lib/odds-verify";
+import {
+  expandedBoardMarkets,
+  marketKeysForMarket,
+  verificationMarkets,
+} from "@/lib/odds-verify";
 
 test("period market keys match the Odds API naming", () => {
   assert.equal(periodMarketKey(5, "moneyline"), "h2h_1st_5_innings");
@@ -168,4 +174,59 @@ test("CFL first-half keys round-trip to a priceable market key", () => {
     "alternate_totals_h2",
   ]);
   assert.deepEqual(marketKeysForMarket("1st Half Moneyline"), ["h2h_h1"]);
+});
+
+test("the first-half helper returns one half, and only for half sports", () => {
+  assert.deepEqual(firstHalfMarketKeysForSport("NCAAB"), [
+    "h2h_h1",
+    "spreads_h1",
+    "alternate_spreads_h1",
+    "totals_h1",
+    "alternate_totals_h1",
+  ]);
+  // Case and padding come from stored sport strings, not from us.
+  assert.deepEqual(
+    firstHalfMarketKeysForSport(" ncaab "),
+    firstHalfMarketKeysForSport("NCAAB"),
+  );
+  // Baseball has innings, not halves.
+  assert.deepEqual(firstHalfMarketKeysForSport("MLB"), []);
+  assert.deepEqual(firstHalfMarketKeysForSport("TENNIS"), []);
+  // The full helper still offers both halves to the sports that buy them.
+  assert.ok(
+    periodMarketKeysForSport("NFL").some((key) => key.endsWith("_h2")),
+    "NFL must keep its second half",
+  );
+});
+
+/**
+ * The rule from AGENTS.md: never cache a market the deployed build cannot
+ * grade. An unrecognised label falls through to the FULL-GAME resolver, so a
+ * first-half spread would be settled against the final score — a wrong W/L on
+ * a public, verified record.
+ */
+test("every half line NCAAB buys is recognised as a period market", () => {
+  const halfKeys = expandedBoardMarkets("NCAAB").filter((key) =>
+    /_h[12]$/.test(key),
+  );
+  assert.ok(halfKeys.length > 0, "NCAAB should request half lines");
+
+  for (const key of halfKeys) {
+    const label = PERIOD_MARKET_LABEL[key];
+    assert.ok(label, `${key} has no stored label`);
+    // Recognised as a period market => never settled on the full-game score.
+    assert.ok(
+      isPeriodMarket(label),
+      `${label} would be graded against the full game`,
+    );
+    // `innings: 0` is how a half is marked: a segment that is not an innings
+    // count. A positive value here would send it to the innings resolver.
+    assert.equal(parsePeriodMarket(label)?.innings, 0);
+    // And it must price back to the key it came from, or verification cannot
+    // find the line the pick was logged at and silently self-reports it.
+    assert.ok(
+      marketKeysForMarket(label).includes(key),
+      `${label} does not price against ${key}`,
+    );
+  }
 });

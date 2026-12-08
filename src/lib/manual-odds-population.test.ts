@@ -321,7 +321,11 @@ test("college expanded runs cover their full slates, not twenty games", () => {
   assert.equal(resolveExpandedEventLimit("NCAAF", 0), 0);
   assert.equal(resolveExpandedEventLimit("NCAAB", 0), 0);
   assert.equal(expandedEventCreditCost("NCAAF"), 4);
-  assert.equal(expandedEventCreditCost("NCAAB"), 2);
+  // Two ladders plus the five first-half keys. The estimate counts every
+  // registered key, the owner-toggled ones included, the same way it does for
+  // NFL — a planning number that may overshoot what a default run spends, but
+  // never undershoots it.
+  assert.equal(expandedEventCreditCost("NCAAB"), 7);
 });
 
 test("an expanded NCAAF pass refreshes the cached surface board", () => {

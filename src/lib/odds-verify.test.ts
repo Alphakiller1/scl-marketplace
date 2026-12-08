@@ -246,9 +246,29 @@ test("expanded football boards carry props plus an owner-toggled game ladder", (
     withFeaturedGameLineCompanions("NCAAF", expandedBoardMarkets("NCAAF")),
     ["spreads", "alternate_spreads", "totals", "alternate_totals"],
   );
+  // College basketball adds the FIRST half — a headline college market — on
+  // top of the two ladders. Not the second: books do not post it pre-tip.
   assert.deepEqual(expandedBoardMarkets("NCAAB"), [
     "alternate_spreads",
     "alternate_totals",
+    "h2h_h1",
+    "spreads_h1",
+    "alternate_spreads_h1",
+    "totals_h1",
+    "alternate_totals_h1",
+  ]);
+  assert.ok(
+    !expandedBoardMarkets("NCAAB").some((key) => key.endsWith("_h2")),
+    "a second-half key would be billed on every fixture and priced on none",
+  );
+  // The featured half lines are bought; the alternate half rungs are
+  // registered for the dashboard toggle but stay off the default request.
+  assert.deepEqual(defaultExpandedBoardMarkets("NCAAB"), [
+    "alternate_spreads",
+    "alternate_totals",
+    "h2h_h1",
+    "spreads_h1",
+    "totals_h1",
   ]);
   assert.deepEqual(
     withFeaturedGameLineCompanions("MLB", ["alternate_spreads"]),

@@ -17,6 +17,7 @@
  */
 
 import {
+  firstHalfMarketKeysForSport,
   periodMarketKeysForLabel,
   periodMarketKeysForSport,
 } from "@/lib/period-markets";
@@ -303,11 +304,22 @@ export function expandedBoardMarkets(sclSport: string): string[] {
     return ["alternate_spreads", "alternate_totals"];
   }
   // College basketball has a much wider daily slate than the pro leagues, so
-  // keep the scheduled card focused on the two owner-requested game ladders.
-  // Player points remain available to on-demand verification, but are not
-  // pre-bought for every NCAAB fixture.
+  // the scheduled card stays focused: the two owner-requested game ladders plus
+  // the FIRST-half lines, which are a headline college market rather than an
+  // extra. Player points remain available to on-demand verification, but are
+  // not pre-bought for every NCAAB fixture.
+  //
+  // First half only. The second half is an in-game market that books do not
+  // post pre-tip, and on a slate this wide asking for it would pay the catalog
+  // read for a key nothing is pricing, every fixture of the day. Both halves
+  // already GRADE (`halfBox` treats NCAAB halves as single line-score periods),
+  // so this is a buying decision, not a grading limit.
   if (sclSport === "NCAAB") {
-    return ["alternate_spreads", "alternate_totals"];
+    return [
+      "alternate_spreads",
+      "alternate_totals",
+      ...firstHalfMarketKeysForSport(sclSport),
+    ];
   }
   if (sclSport === "NHL") {
     return [
@@ -366,11 +378,34 @@ export function withFeaturedGameLineCompanions(
  * so owners can turn it on, but a run that has not been told to buy it
  * still spends only halves and player props.
  */
+/**
+ * NCAAB alternate first-half ladders owners can switch on from Admin → API
+ * Credits.
+ *
+ * The featured first-half spread, total and moneyline ARE bought by default —
+ * they are what a capper logs. The alternate rungs are not: college basketball
+ * runs to two hundred fixtures a day, the request list stays under
+ * `CATALOG_WORTH_READING_MARKETS` so every key is billed whether a book prices
+ * it or not, and US books rarely post an alternate first-half ladder outside
+ * the majors. Two keys a game across that slate buys very little.
+ */
+export const NCAAB_OPT_IN_HALF_LADDER_MARKETS = [
+  "alternate_spreads_h1",
+  "alternate_totals_h1",
+] as const;
+
+/** Keys registered for the dashboard toggle but kept off the default buy. */
+const OPT_IN_EXPANDED_MARKETS: Record<string, readonly string[]> = {
+  NFL: NFL_OPT_IN_GAME_LADDER_MARKETS,
+  NCAAB: NCAAB_OPT_IN_HALF_LADDER_MARKETS,
+};
+
 export function defaultExpandedBoardMarkets(sclSport: string): string[] {
   const markets = expandedBoardMarkets(sclSport);
-  if (sclSport !== "NFL") return markets;
-  const optIn = new Set<string>(NFL_OPT_IN_GAME_LADDER_MARKETS);
-  return markets.filter((key) => !optIn.has(key));
+  const optIn = OPT_IN_EXPANDED_MARKETS[sclSport.trim().toUpperCase()];
+  if (!optIn) return markets;
+  const skip = new Set<string>(optIn);
+  return markets.filter((key) => !skip.has(key));
 }
 
 /**
