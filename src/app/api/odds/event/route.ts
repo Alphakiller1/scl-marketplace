@@ -51,6 +51,7 @@ export async function GET(request: Request) {
           selections: [],
           source: "provider_empty" as const,
           stale: false,
+          savedAt: null,
         };
   const coalesced = coalesceBoardSelections(board.selections, sport);
   const selections = policy
@@ -78,7 +79,15 @@ export async function GET(request: Request) {
     {
       selections,
       configured: Boolean(oddsApiKey()),
-      meta: { source: board.source, stale: board.stale },
+      // `savedAt` is the only capture time that is always known: a cached board
+      // predates this request by however long, and the client cannot work that
+      // out from the rows. Props had no per-row timestamp at all, so the board
+      // read as live however old it was.
+      meta: {
+        source: board.source,
+        stale: board.stale,
+        savedAt: board.savedAt ?? null,
+      },
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );

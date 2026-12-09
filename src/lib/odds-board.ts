@@ -775,9 +775,14 @@ export function normalizeEventBoard(
 
   for (const bm of event.bookmakers ?? []) {
     const bookKey = bm.key?.trim() || undefined;
-    const lastUpdate =
+    const bookLastUpdate =
       typeof bm.last_update === "string" ? bm.last_update : undefined;
     for (const m of bm.markets ?? []) {
+      // Per-market first: the per-event endpoint stamps the market, not the
+      // bookmaker, so reading only the bookmaker left every prop, alternate
+      // rung and period row with no capture time at all. See `RawMarket`.
+      const lastUpdate =
+        typeof m.last_update === "string" ? m.last_update : bookLastUpdate;
       const gameMarket = BOARD_MARKETS[m.key];
       const periodLabel = PERIOD_MARKET_LABEL[m.key];
       const isTeamTotal = TEAM_TOTAL_KEY_SET.has(m.key);
