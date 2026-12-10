@@ -673,7 +673,24 @@ export type RawOutcome = {
   point?: number;
   description?: string;
 };
-export type RawMarket = { key: string; outcomes: RawOutcome[] };
+export type RawMarket = {
+  key: string;
+  /**
+   * Odds API ISO timestamp for when this market was last updated.
+   *
+   * The per-event odds endpoint — the only source of props, alternate ladders
+   * and period markets — carries the timestamp here and not on the bookmaker.
+   * `normalizeEventBoard` read `bookmakers[].last_update` alone, so every row
+   * it ever produced landed with no capture time: 0 of 2,620 rows on an NBA
+   * event board, against 20 of 20 on the surface board built from the slate
+   * endpoint, and the same 0% back through the August snapshot archive for
+   * MLB, WNBA, tennis and soccer. With no timestamp nothing downstream can
+   * tell that a prop price is hours old, which is how an 09:50 ET alternate
+   * rung was still being offered, and verified, at 17:42 ET.
+   */
+  last_update?: string;
+  outcomes: RawOutcome[];
+};
 export type RawBookmaker = {
   /** Odds API bookmaker key (e.g. draftkings). Required for per-book attribution. */
   key?: string;

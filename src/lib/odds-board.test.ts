@@ -981,3 +981,62 @@ test("surface DK extras union into expanded FanDuel alts instead of replacing th
   assert.equal(getOddsForBook(alt!, "fanduel"), -102);
   assert.equal(selectionAllowedForMarkets(alt!, ["alternate_spreads"]), true);
 });
+
+test("normalizeEventBoard stamps props from the market's last_update", () => {
+  // The per-event endpoint carries the timestamp on the market, not on the
+  // bookmaker. Reading only the bookmaker left every prop row unstamped, so
+  // nothing downstream could tell an hours-old prop price from a live one.
+  const board = normalizeEventBoard({
+    id: "evt-stamp",
+    bookmakers: [
+      {
+        key: "fanatics",
+        markets: [
+          {
+            key: "player_assists",
+            last_update: "2026-12-08T14:50:00Z",
+            outcomes: [
+              {
+                name: "Over",
+                price: 150,
+                point: 6.5,
+                description: "Cam Spencer",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const row = board.find((s) => s.player === "Cam Spencer" && s.line === 6.5);
+  assert.ok(row);
+  assert.equal(row!.oddsCapturedAt, "2026-12-08T14:50:00Z");
+  assert.equal(row!.bookCapturedAt?.fanatics, "2026-12-08T14:50:00Z");
+});
+
+test("normalizeEventBoard falls back to the bookmaker last_update", () => {
+  const board = normalizeEventBoard({
+    id: "evt-fallback",
+    bookmakers: [
+      {
+        key: "draftkings",
+        last_update: "2026-12-08T15:00:00Z",
+        markets: [
+          {
+            key: "player_points",
+            outcomes: [
+              {
+                name: "Over",
+                price: -120,
+                point: 13.5,
+                description: "Cam Spencer",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const row = board.find((s) => s.market === "Points" && s.line === 13.5);
+  assert.equal(row?.oddsCapturedAt, "2026-12-08T15:00:00Z");
+});

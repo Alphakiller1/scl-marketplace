@@ -35,7 +35,14 @@ import type { OddsEvent, OddsSelection } from "@/lib/odds-board";
 export type { OddsPick };
 
 type EventDetailData =
-  | { status: "ready"; selections: OddsSelection[] }
+  | {
+      status: "ready";
+      selections: OddsSelection[];
+      /** When the board these prices came from was captured, epoch ms. */
+      savedAt: number | null;
+      /** Server's verdict: older than the freshness window. */
+      stale: boolean;
+    }
   | { status: "error" };
 
 type SlateState = {
@@ -178,6 +185,9 @@ export function GamePicker({
             selections: Array.isArray(d.selections)
               ? (d.selections as OddsSelection[])
               : [],
+            savedAt:
+              typeof d.meta?.savedAt === "number" ? d.meta.savedAt : null,
+            stale: d.meta?.stale === true,
           },
         }));
       })
