@@ -5,7 +5,6 @@ import { Camera, Download, Share2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { SclLogo } from "@/components/scl-logo";
 import { EmptyState } from "@/components/scl/states";
 import { SectionHeader } from "@/components/scl/section";
 import { RecapLibrary } from "@/components/scl/recap-library";
@@ -55,8 +54,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
     [customCaption, setCustomCaption] = useState<string | null>(null),
     [share, setShare] = useState<RecapShare | null>(null),
     [saving, setSaving] = useState(false);
-  const canvas = useRef<HTMLCanvasElement>(null),
-    logo = useRef<HTMLSpanElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const result = useMemo(() => {
     try {
       return { summary: summarizeRecap(data, options), error: "" };
@@ -101,18 +99,11 @@ export function RecapStudio({ data }: { data: RecapData }) {
       setCustomCaption(null);
   }
   useEffect(() => {
-    if (!summary || !logo.current || tab !== "studio") return;
+    if (!summary || tab !== "studio") return;
     let active = true;
-    const svg = logo.current.querySelector("svg");
-    if (!svg) return;
-    const styles = getComputedStyle(logo.current),
-      markup = new XMLSerializer()
-        .serializeToString(svg)
-        .replace(/var\((--[\w-]+)\)/g, (_, name: string) =>
-          styles.getPropertyValue(name).trim(),
-        );
     // next/font hashes each family name, so resolve the real stacks from the
     // design tokens and let the graphic draw in the product's own faces.
+    const styles = getComputedStyle(document.documentElement);
     const face = (token: string, fallback: string) => {
       const resolved = styles.getPropertyValue(token).trim();
       return resolved && !resolved.includes("var(") ? resolved : fallback;
@@ -123,7 +114,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
       data: face("--scl-font-data", RECAP_FONTS.data),
     };
     const offscreen = document.createElement("canvas");
-    renderRecap(offscreen, data, options, summary, label, markup, fonts)
+    renderRecap(offscreen, data, options, summary, label, fonts)
       .then(({ usedFallback, artworkFallback }) => {
         if (!active || !canvas.current) return;
         canvas.current.width = offscreen.width;
@@ -239,9 +230,6 @@ export function RecapStudio({ data }: { data: RecapData }) {
           Turn your SCL results into a performance card or monthly calendar.
         </p>
       </div>
-      <span ref={logo} className="sr-only" aria-hidden>
-        <SclLogo className="size-8" />
-      </span>
       <Tabs
         value={tab}
         onValueChange={(v) => {
@@ -472,7 +460,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 {(
                   Object.entries({
                     date: "Date",
-                    sport: "Sport",
+                    sport: "Sport & win rate",
                     units: "Net units",
                     record: "W–L record",
                     roi: "ROI",
@@ -517,8 +505,8 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 </select>
               </div>
               <p className="text-muted-foreground text-sm">
-                Your profile logo is used automatically. Missing or unavailable
-                logos use the SCL trophy.{" "}
+                Your profile logo is used automatically, shaped to its own
+                proportions. Without one the graphic uses your initials.{" "}
                 <Link
                   href="/dashboard/profile"
                   className="text-primary underline"
@@ -563,7 +551,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 <p role="status" className="text-muted-foreground mt-3 text-sm">
                   {ready
                     ? rendered.fallback
-                      ? "SCL fallback logo applied."
+                      ? "Initials used \u2014 no profile logo on this account."
                       : "Capper profile logo applied."
                     : result.error
                       ? "Fix the selected dates to generate a graphic."

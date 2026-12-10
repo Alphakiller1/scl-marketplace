@@ -105,24 +105,32 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           options,
           summarizeRecap(data, options),
           "All sports",
-          "<svg/>",
         );
         assert.equal(result.usedFallback, true);
         assert.deepEqual(
           [canvas.width, canvas.height],
           RECAP_DIMENSIONS[format],
         );
-        // Two photo halves plus the logo; the gold plaque tiles are gone,
-        // the stat plates are drawn from tokens now.
-        assert.equal(images.length, kind === "calendar" ? 1 : 3);
-        const logo = images[kind === "calendar" ? 0 : 2];
-        assert(logo[2] >= 96);
-        assert.equal(logo[2], 2 * logo[3]);
+        // Two photo halves and nothing else: the gold plaque tiles are gone,
+        // and with no profile logo the identity plate is drawn, not imaged.
+        assert.equal(images.length, kind === "calendar" ? 0 : 2);
+        assert(
+          texts.some((t) => t.value === "S"),
+          `${format}: initials should stand in for a missing logo`,
+        );
         const watermark = texts.find(
           (t) => t.value === "SCL · www.sportscappersleaderboard.com",
         )!;
-        assert(watermark.y > canvas.height * 0.2);
-        assert(watermark.y < canvas.height * 0.5);
+        // The watermark's job is to be unccroppable: it sits in the body,
+        // below the identity and above the results, not at an edge.
+        assert(
+          watermark.y > texts.find((t) => t.value === "@sample")!.y,
+          `${format}: watermark should sit under the identity block`,
+        );
+        assert(
+          watermark.y < canvas.height * 0.5,
+          `${format}: watermark drifted into the footer half`,
+        );
         const verification = texts.find(
           (t) => t.value === "Independently verified at",
         )!;
@@ -191,7 +199,6 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           options,
           summarizeRecap(data, options),
           "All sports",
-          "<svg/>",
         )
       ).usedFallback,
       true,
@@ -204,7 +211,6 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           options,
           summarizeRecap(data, options),
           "All sports",
-          "<svg/>",
         )
       ).usedFallback,
       false,
@@ -217,7 +223,6 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
       basketball,
       summarizeRecap(data, basketball),
       "NBA",
-      "<svg/>",
     );
     assert.equal(fallback.artworkFallback, true);
     assert(requested.includes("/assets/scl/recaps/neutral.webp"));
@@ -300,62 +305,105 @@ const sampleData = (positions: RecapData["positions"]): RecapData => ({
 
 test("an oversized panel value shrinks to fit instead of being condensed", async () => {
   await withStubbedImage(async () => {
-    const data = sampleData([
-      {
+    // Records are the widest value a panel carries, and a long-running capper
+    // produces a four-digit one that cannot be drawn at the base size.
+    const sizes: Record<string, number> = {};
+    for (const [tag, wins, losses, pushes] of [
+      ["short", 7, 3, 1],
+      ["long", 1248, 924, 118],
+    ] as const) {
+      const positions = [
+        ...Array.from({ length: wins }, () => "WIN" as const),
+        ...Array.from({ length: losses }, () => "LOSS" as const),
+        ...Array.from({ length: pushes }, () => "PUSH" as const),
+      ].map((outcome, i) => ({
         date: "2026-12-01",
-        sport: "NCAAB",
-        outcome: "WIN",
+        sport: "NBA",
+        outcome,
         verified: true,
         units: 1,
-        profitUnits: 0.91,
-      },
-    ]);
-    const sizes: Record<string, number> = {};
-    for (const [sport, label, shown] of [
-      ["NBA", "NBA", "NBA"],
-      ["NCAAB", "NCAA Basketball", "NCAAB"],
-      ["ALL", "All sports", "ALL"],
-      ["MMA", "MMA / UFC", "MMA / UFC"],
-    ] as const) {
+        profitUnits: outcome === "WIN" ? 0.91 : outcome === "LOSS" ? -1 : 0,
+        key: i,
+      }));
+      const data = sampleData(positions);
       const { canvas, texts } = probe();
       const base = defaultRecapOptions(data.today);
-      // Date off, so the headline does not name the sport and the SPORT
-      // panel is the one that renders.
-      const options = {
-        ...base,
-        sport,
-        visible: { ...base.visible, date: false },
-      };
+      const options = { ...base, sport: "NBA" };
+      await renderRecap(
+        canvas,
+        data,
+        options,
+        summarizeRecap(data, options),
+        "NBA",
+      );
+      const shown = `${wins}\u2013${losses}\u2013${pushes}`;
+      const rendered = texts.find((t) => t.value === shown);
+      assert(rendered, `${tag}: the record should reach a panel as ${shown}`);
+      sizes[tag] = rendered.size;
+      // 376px is the panel's text box; the drawn string must land inside it.
+      assert(
+        shown.length * rendered.size * 0.56 <= 376,
+        `${tag}: ${shown} still overflows the panel at ${rendered.size}px`,
+      );
+      assert(
+        rendered.size >= 48,
+        `${tag}: ${shown} shrank past the legibility floor at ${rendered.size}px`,
+      );
+      assert(canvas.width === 1080);
+    }
+    assert(
+      sizes.long < sizes.short,
+      "a record too wide for the panel should render smaller, not condensed",
+    );
+  });
+});
+
+test("the sport never takes a panel, because the headline already carries it", async () => {
+  await withStubbedImage(async () => {
+    const data = sampleData(
+      ["WIN", "WIN", "LOSS"].map((outcome, i) => ({
+        date: `2026-12-0${i + 1}`,
+        sport: "NBA",
+        outcome: outcome as "WIN" | "LOSS",
+        verified: true,
+        units: 1,
+        profitUnits: outcome === "WIN" ? 0.91 : -1,
+      })),
+    );
+    const base = defaultRecapOptions(data.today);
+    for (const [sport, label, headline] of [
+      ["NBA", "NBA", "NBA LAST 30 DAYS RECAP"],
+      ["ALL", "All sports", "LAST 30 DAYS RECAP"],
+    ] as const) {
+      const { canvas, texts } = probe();
+      const options = { ...base, sport };
       await renderRecap(
         canvas,
         data,
         options,
         summarizeRecap(data, options),
         label,
-        "<svg/>",
-      );
-      assert.equal(
-        texts.some((t) => t.value === shown),
-        true,
-        `${label} should reach the panel as ${shown}`,
-      );
-      const rendered = texts.find((t) => t.value === shown)!;
-      sizes[shown] = rendered.size;
-      // 376px is the panel's text box; the drawn string must land inside it.
-      assert(
-        shown.length * rendered.size * 0.78 <= 376,
-        `${shown} still overflows the panel at ${rendered.size}px`,
       );
       assert(
-        rendered.size >= 35,
-        `${shown} shrank past the legibility floor at ${rendered.size}px`,
+        texts.some((t) => t.value === headline),
+        `${sport}: the headline should read "${headline}"`,
       );
+      assert(
+        texts.some((t) => t.value === "WIN RATE"),
+        `${sport}: the fourth panel should be win rate`,
+      );
+      assert(
+        texts.some((t) => t.value === "66.7%"),
+        `${sport}: win rate should be wins over decided picks`,
+      );
+      // Neither the sport key nor "ALL" may spend a panel repeating itself.
+      for (const dead of ["SPORT", "NBA", "ALL", "All sports"])
+        assert(
+          !texts.some((t) => t.value === dead),
+          `${sport}: "${dead}" should not occupy a panel`,
+        );
+      assert(canvas.height === 1350);
     }
-    assert(
-      sizes["MMA / UFC"] < sizes["NBA"],
-      "a label too wide for the panel should render smaller, not condensed",
-    );
-    assert.equal(sizes["NCAAB"], sizes["NBA"], "short keys keep the base size");
   });
 });
 
@@ -387,7 +435,6 @@ test("every calendar month length clears the footer and fills its canvas", async
           options,
           summarizeRecap(data, options),
           "All sports",
-          "<svg/>",
         );
         const where = `${month}/${format}`;
         const value = texts.find((t) => t.value === "1–0–0")!;
@@ -417,59 +464,226 @@ test("every calendar month length clears the footer and fills its canvas", async
   });
 });
 
-test("a sport already named in the headline gives its panel to win rate", async () => {
-  await withStubbedImage(async () => {
-    const data = sampleData(
-      ["WIN", "WIN", "LOSS"].map((outcome, i) => ({
-        date: `2026-12-0${i + 1}`,
-        sport: "NBA",
-        outcome: outcome as "WIN" | "LOSS",
-        verified: true,
-        units: 1,
-        profitUnits: outcome === "WIN" ? 0.91 : -1,
-      })),
-    );
-    const base = defaultRecapOptions(data.today);
+test("the identity plate takes the logo's shape instead of letterboxing it", async () => {
+  const data = sampleData([
+    {
+      date: "2026-12-01",
+      sport: "NBA",
+      outcome: "WIN",
+      verified: true,
+      units: 1,
+      profitUnits: 0.91,
+    },
+  ]);
+  const options = defaultRecapOptions(data.today);
 
-    const named = probe();
-    const withDate = { ...base, sport: "NBA" };
-    await renderRecap(
-      named.canvas,
-      data,
-      withDate,
-      summarizeRecap(data, withDate),
-      "NBA",
-      "<svg/>",
-    );
+  async function plate(naturalWidth: number, naturalHeight: number) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, "Image");
+    class Shaped {
+      naturalWidth = naturalWidth;
+      naturalHeight = naturalHeight;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    Object.defineProperty(globalThis, "Image", {
+      value: Shaped,
+      configurable: true,
+    });
+    try {
+      const boxes: number[][] = [];
+      const drawn: number[][] = [];
+      const context = new Proxy(
+        {
+          roundRect: (...args: number[]) => boxes.push(args),
+          drawImage: (_i: unknown, ...args: number[]) => drawn.push(args),
+          measureText: (value: string) => ({ width: value.length * 20 }),
+        },
+        {
+          get: (t, k) => Reflect.get(t, k) ?? (() => ({ addColorStop() {} })),
+          set: (t, k, v) => Reflect.set(t, k, v),
+        },
+      ) as unknown as CanvasRenderingContext2D;
+      const canvas = {
+        width: 0,
+        height: 0,
+        getContext: () => context,
+      } as unknown as HTMLCanvasElement;
+      const result = await renderRecap(
+        canvas,
+        { ...data, avatarUrl: naturalWidth ? "/logo.png" : null },
+        options,
+        summarizeRecap(data, options),
+        "All sports",
+      );
+      // The identity plate is the first roundRect of the render.
+      const [left, top, boxWidth, boxHeight] = boxes[0];
+      return { left, top, boxWidth, boxHeight, drawn, result };
+    } finally {
+      if (original) Object.defineProperty(globalThis, "Image", original);
+      else Reflect.deleteProperty(globalThis, "Image");
+    }
+  }
+
+  const square = await plate(512, 512);
+  const wide = await plate(400, 200); // 2:1, inside the cap
+  const banner = await plate(1600, 200); // 8:1, beyond it
+  const tall = await plate(400, 900); // portrait logos get a square plate
+
+  assert.equal(square.boxWidth, square.boxHeight, "square logo, square plate");
+  assert.equal(square.result.usedFallback, false);
+  assert.equal(tall.boxWidth, tall.boxHeight, "a tall logo is not narrowed");
+
+  const ratio = (p: { boxWidth: number; boxHeight: number }) =>
+    p.boxWidth / p.boxHeight;
+  assert(
+    Math.abs(ratio(wide) - 2) < 0.02,
+    `a 2:1 logo gets a 2:1 plate, so nothing is letterboxed (got ${ratio(wide)})`,
+  );
+  assert(
+    Math.abs(ratio(banner) - 2.4) < 0.02,
+    `an 8:1 logo is capped at 2.4:1 (got ${ratio(banner)})`,
+  );
+
+  // Equal area: a banner must not outweigh a square avatar on the card.
+  const area = (p: { boxWidth: number; boxHeight: number }) =>
+    p.boxWidth * p.boxHeight;
+  for (const [name, shape] of [
+    ["2:1", wide],
+    ["2.4:1", banner],
+  ] as const)
     assert(
-      named.texts.some((t) => t.value === "WIN RATE"),
-      "a named sport should surface win rate instead of repeating itself",
+      Math.abs(area(shape) / area(square) - 1) < 0.02,
+      `the ${name} plate should hold the square plate's area (got ${
+        area(shape) / area(square)
+      }x)`,
     );
+
+  // Fixed baseline: the plate hangs from one line, so nothing below it moves.
+  const bottom = (p: { top: number; boxHeight: number }) => p.top + p.boxHeight;
+  for (const shape of [wide, banner, tall])
     assert.equal(
-      named.texts.filter((t) => t.value === "NBA").length,
-      0,
-      "the sport belongs in the headline, not also in a panel",
-    );
-    assert(
-      named.texts.some((t) => t.value === "66.7%"),
-      "win rate should be wins over decided picks",
+      bottom(shape),
+      bottom(square),
+      "every plate shares one baseline",
     );
 
-    // All-sports keeps the SPORT panel, where the value still carries meaning.
-    const all = probe();
-    const everySport = { ...base, sport: "ALL" };
-    await renderRecap(
-      all.canvas,
-      data,
-      everySport,
-      summarizeRecap(data, everySport),
-      "All sports",
-      "<svg/>",
+  // Cover, and only ever the logo's own aspect ratio.
+  for (const [shape, source] of [
+    [square, 512 / 512],
+    [wide, 400 / 200],
+    [banner, 1600 / 200],
+    [tall, 400 / 900],
+  ] as const) {
+    const [, , imageWidth, imageHeight] = shape.drawn.at(-1)!;
+    assert(
+      imageWidth >= shape.boxWidth - 1 && imageHeight >= shape.boxHeight - 1,
+      "the logo must cover its plate, leaving no empty band",
     );
     assert(
-      all.texts.some((t) => t.value === "ALL"),
-      "all-sports recaps keep the SPORT panel",
+      Math.abs(imageWidth / imageHeight - source) < 0.01,
+      "the logo keeps its own aspect ratio",
     );
-    assert(!all.texts.some((t) => t.value === "WIN RATE"));
+  }
+
+  const initials = await plate(0, 0);
+  assert.equal(initials.result.usedFallback, true);
+  // The two photo halves and nothing else: the plate is drawn, not imaged.
+  assert.equal(initials.drawn.length, 2, "no logo, no logo image drawn");
+  assert.equal(square.drawn.length, 3, "a logo adds exactly one draw");
+  assert.equal(
+    initials.boxWidth,
+    initials.boxHeight,
+    "the initials tile is square, like the site's avatar",
+  );
+});
+
+test("the initials tile is the same colour the site's avatar would paint", async () => {
+  // CapperAvatar derives both the glyphs and the hue from `name`. Copied here
+  // on purpose: if either side changes, this fails rather than letting a
+  // capper see one colour on their profile and another on what they post.
+  const siteInitials = (name: string) =>
+    name
+      .replace(/^@/, "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase() || "SCL";
+
+  async function tile(name: string, handle: string) {
+    const data = {
+      ...sampleData([
+        {
+          date: "2026-12-01",
+          sport: "NBA",
+          outcome: "WIN" as const,
+          verified: true,
+          units: 1,
+          profitUnits: 0.91,
+        },
+      ]),
+      name,
+      handle,
+    };
+    const fills: string[] = [];
+    const texts: string[] = [];
+    const context = new Proxy(
+      {
+        fillText: (value: string) => texts.push(value),
+        measureText: (value: string) => ({ width: value.length * 12 }),
+      },
+      {
+        get: (t, k) => Reflect.get(t, k) ?? (() => ({ addColorStop() {} })),
+        set: (t, k, v) => {
+          if (k === "fillStyle" && typeof v === "string") fills.push(v);
+          return Reflect.set(t, k, v);
+        },
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => context,
+    } as unknown as HTMLCanvasElement;
+    const options = defaultRecapOptions(data.today);
+    await renderRecap(
+      canvas,
+      data,
+      options,
+      summarizeRecap(data, options),
+      "All sports",
+    );
+    // oklch(0.38 0.06 hue) resolved to sRGB, as globals.css paints it dark.
+    // It is the only rgb() fill in the render; every token is a hex string.
+    const colour = fills.find((f) => f.startsWith("rgb("));
+    assert(colour, `${name}: the tile should be a resolved sRGB colour`);
+    return { colour, texts };
+  }
+
+  await withStubbedImage(async () => {
+    for (const name of ["Jordan Mercer", "cash", ""]) {
+      const { texts } = await tile(name, "anything");
+      assert(
+        texts.includes(siteInitials(name)),
+        `${name || "(no name)"}: expected the site's initials "${siteInitials(name)}"`,
+      );
+    }
+    // The hue is seeded from the name, as on the site. Seeding it from the
+    // handle gave a capper two different colours for the same account.
+    const a = await tile("Jordan Mercer", "jmercer");
+    const b = await tile("Jordan Mercer", "a-totally-different-handle");
+    // Not any two names: the site's hash collides readily (both "Jordan
+    // Mercer" and "Devonte Williamson" land on hue 90). These two differ.
+    const c = await tile("cash", "jmercer");
+    assert.equal(
+      a.colour,
+      b.colour,
+      "the handle must not change the tile colour",
+    );
+    assert.notEqual(a.colour, c.colour, "a different name must look different");
   });
 });

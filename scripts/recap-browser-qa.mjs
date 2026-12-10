@@ -18,7 +18,11 @@ export async function verifyCapperRecaps(
   baseURL = process.env.RECAP_QA_BASE ?? "http://localhost:3000",
 ) {
   await page.goto(`${baseURL}/qa/capper-recaps`);
-  await page.getByText("SCL fallback logo applied.", { exact: true }).waitFor();
+  await page
+    .getByText("Initials used — no profile logo on this account.", {
+      exact: true,
+    })
+    .waitFor();
 
   // Last month, so the fixture's synthetic results actually fill the grid.
   const now = new Date();
@@ -40,7 +44,11 @@ export async function verifyCapperRecaps(
   await page.getByLabel("Calendar month", { exact: true }).fill(month);
   await page.getByLabel("Graphic size", { exact: true }).selectOption("square");
   await page.getByRole("img", { name: graphic, exact: true }).waitFor();
-  await page.getByText("SCL fallback logo applied.", { exact: true }).waitFor();
+  await page
+    .getByText("Initials used — no profile logo on this account.", {
+      exact: true,
+    })
+    .waitFor();
   const download = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download graphic", exact: true })
@@ -55,7 +63,9 @@ export async function verifyCapperRecaps(
     await page.getByLabel("Graphic size", { exact: true }).selectOption(size);
     await page.getByRole("img", { name: graphic, exact: true }).waitFor();
     await page
-      .getByText("SCL fallback logo applied.", { exact: true })
+      .getByText("Initials used — no profile logo on this account.", {
+        exact: true,
+      })
       .waitFor();
   }
 

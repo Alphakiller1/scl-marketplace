@@ -57,18 +57,46 @@ async function loadRecapFonts(fonts: RecapFonts) {
 }
 
 /**
- * The SPORT panel is a 376px box beside 88px numerals. A friendly label like
- * "NCAA Basketball" only fits there by shrinking to a third of its
- * neighbours, so long names fall back to the key the headline already spells
- * out in full.
+ * The capper identity plate, mirroring `CapperAvatar` on the site: a
+ * rounded square with object-cover, and initials on a hue-seeded tile when
+ * there is no logo. The first pass fitted the whole image inside a circle,
+ * so any banner-shaped logo - which is most of them - sat letterboxed in a
+ * round frame with its own background showing as a box.
  */
-const PANEL_SPORT: Record<string, string> = {
-  ALL: "ALL",
-  CROSS_SPORTS: "MULTI",
-};
-export function panelSportValue(sport: string, label: string): string {
-  const key = sport.trim().toUpperCase();
-  return PANEL_SPORT[key] ?? (label.length > 9 ? key : label);
+function avatarInitials(name: string): string {
+  return (
+    name
+      .replace(/^@/, "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0])
+      .join("")
+      .toUpperCase() || "SCL"
+  );
+}
+function avatarHue(seed: string): number {
+  let hash = 0;
+  for (const character of seed.trim().toLowerCase() || "scl")
+    hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  return hash % 360;
+}
+/** oklch() is resolved here so the tile matches CSS in every canvas. */
+function oklch(lightness: number, chroma: number, hueDeg: number): string {
+  const hue = (hueDeg * Math.PI) / 180;
+  const a = chroma * Math.cos(hue);
+  const b = chroma * Math.sin(hue);
+  const long = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const medium = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const short = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const channel = (value: number) => {
+    const encoded =
+      value <= 0.0031308
+        ? 12.92 * value
+        : 1.055 * Math.pow(Math.max(value, 0), 1 / 2.4) - 0.055;
+    return Math.round(Math.min(1, Math.max(0, encoded)) * 255);
+  };
+  return `rgb(${channel(4.0767416621 * long - 3.3077115913 * medium + 0.2309699292 * short)}, ${channel(-1.2684380046 * long + 2.6097574011 * medium - 0.3413193965 * short)}, ${channel(-0.0041960863 * long - 0.7034186147 * medium + 1.707614701 * short)})`;
 }
 
 /**
@@ -172,7 +200,6 @@ export async function renderRecap(
   o: RecapOptions,
   s: RecapSummary,
   sportLabel: string,
-  fallbackSvg: string,
   fonts: RecapFonts = RECAP_FONTS,
 ) {
   const calendar = o.kind === "calendar";
@@ -188,20 +215,16 @@ export async function renderRecap(
           ? null
           : loadImage(neutralUrl).catch(() => null);
       });
-  let logo: HTMLImageElement,
-    usedFallback = !data.avatarUrl;
-  const fallback =
-    "data:image/svg+xml;charset=utf-8," + encodeURIComponent(fallbackSvg);
-  try {
-    logo = await loadImage(
-      data.avatarUrl
-        ? `/_next/image?url=${encodeURIComponent(data.avatarUrl)}&w=256&q=75`
-        : fallback,
-    );
-  } catch {
-    usedFallback = true;
-    logo = await loadImage(fallback);
-  }
+  let logo: HTMLImageElement | null = null;
+  let usedFallback = !data.avatarUrl;
+  if (data.avatarUrl)
+    try {
+      logo = await loadImage(
+        `/_next/image?url=${encodeURIComponent(data.avatarUrl)}&w=256&q=75`,
+      );
+    } catch {
+      usedFallback = true;
+    }
   const [width, height] = RECAP_DIMENSIONS[o.format];
   canvas.width = width;
   canvas.height = height;
@@ -290,7 +313,7 @@ export async function renderRecap(
     x!.textAlign = align;
     if (tracked) x!.letterSpacing = "3px";
     x!.font = fontFor(fittedSize(value, size, weight, max, face), weight, face);
-    if (face === "display" || tracked) {
+    if (!calendar && (face === "display" || tracked)) {
       x!.shadowColor = "#03050dec";
       x!.shadowBlur = 14;
       x!.shadowOffsetY = 4;
@@ -363,27 +386,85 @@ export async function renderRecap(
         "data",
       );
   }
-  const logoY = calendar ? (compact ? 125 : 190) : Math.round(height * 0.225);
-  const radius = calendar ? 60 : compact ? 93 : 123;
-  x.beginPath();
-  x.arc(540, logoY, radius, 0, Math.PI * 2);
-  x.fillStyle = OG.bg;
+  /**
+   * A square canvas has the least room between the identity block and the
+   * stats, and at 0.225 the watermark chip came within 5px of the handle.
+   */
+  const logoY = calendar
+    ? compact
+      ? 125
+      : 190
+    : Math.round(height * (compact ? 0.21 : 0.225));
+  /**
+   * The plate takes the logo's own shape, capped at 2.4:1 — a square logo gets
+   * a square plate, a banner logo a wider one — so neither is letterboxed into
+   * a frame it does not fit nor cropped to fit one. Only a logo wider than the
+   * cap is cropped, and then from a shape it already overflows.
+   *
+   * Two rules keep a wide logo from wrecking the card. The plate holds its AREA
+   * (side / √aspect by side × √aspect), so a banner reads at the same weight as
+   * a square avatar instead of 2.4x it. And it hangs from a FIXED baseline, so
+   * the name, handle, and everything below them sit in the same place whatever
+   * shape the capper uploaded.
+   */
+  const plateSide = (calendar ? 60 : compact ? 93 : 123) * 2;
+  const plateAspect = logo
+    ? Math.min(2.4, Math.max(1, logo.naturalWidth / logo.naturalHeight))
+    : 1;
+  const plateScale = Math.sqrt(plateAspect);
+  const badgeHeight = Math.round(plateSide / plateScale);
+  const badgeWidth = Math.round(plateSide * plateScale);
+  const badgeLeft = 540 - badgeWidth / 2;
+  const badgeTop = logoY + plateSide / 2 - badgeHeight;
+  const badgeMiddle = badgeTop + badgeHeight / 2;
+  const badgeRadius = Math.round(Math.min(badgeHeight, badgeWidth) * 0.18);
+  const badgePath = () => {
+    x!.beginPath();
+    x!.roundRect(badgeLeft, badgeTop, badgeWidth, badgeHeight, badgeRadius);
+  };
+  badgePath();
+  x.fillStyle = logo
+    ? OG.bg
+    : // Seeded from the name, exactly as CapperAvatar does, so a capper's
+      // tile is the same colour here as on their profile. Lightness and
+      // chroma track --avatar-start-lightness / --avatar-chroma (dark).
+      oklch(0.38, 0.06, avatarHue(data.name));
   x.fill();
-  x.strokeStyle = calendar ? OG.line : OG.text;
-  x.lineWidth = calendar ? 2 : 5;
+  if (logo) {
+    // object-cover against the shaped plate, so nothing is letterboxed.
+    x.save();
+    x.clip();
+    const cover = Math.max(
+      badgeWidth / logo.naturalWidth,
+      badgeHeight / logo.naturalHeight,
+    );
+    const drawWidth = logo.naturalWidth * cover;
+    const drawHeight = logo.naturalHeight * cover;
+    x.drawImage(
+      logo,
+      540 - drawWidth / 2,
+      badgeMiddle - drawHeight / 2,
+      drawWidth,
+      drawHeight,
+    );
+    x.restore();
+  } else {
+    text(
+      avatarInitials(data.name),
+      Math.round(badgeHeight * 0.4),
+      badgeMiddle + Math.round(badgeHeight * 0.145),
+      "#ffffff",
+      700,
+      "center",
+      540,
+      badgeWidth - 24,
+      "display",
+    );
+  }
+  badgePath();
+  x.strokeStyle = calendar ? OG.line : "#ffffff59";
+  x.lineWidth = calendar ? 2 : 3;
   x.stroke();
-  const logoSize = Math.floor(radius * (calendar ? 1.6 : 1.42));
-  const scale = Math.min(
-    logoSize / logo.naturalWidth,
-    logoSize / logo.naturalHeight,
-  );
-  x.drawImage(
-    logo,
-    540 - (logo.naturalWidth * scale) / 2,
-    logoY - (logo.naturalHeight * scale) / 2,
-    logo.naturalWidth * scale,
-    logo.naturalHeight * scale,
-  );
   if (calendar) {
     text(
       data.name,
@@ -411,7 +492,7 @@ export async function renderRecap(
     text(
       data.name.toUpperCase(),
       compact ? 27 : 33,
-      logoY + radius + 37,
+      logoY + plateSide / 2 + 37,
       OG.text,
       700,
       "center",
@@ -423,7 +504,7 @@ export async function renderRecap(
       text(
         "@" + data.handle.replace(/^@/, ""),
         21,
-        logoY + radius + 66,
+        logoY + plateSide / 2 + 66,
         OG.mutedData,
         500,
         "center",
@@ -432,11 +513,14 @@ export async function renderRecap(
       );
   }
   function watermark(y: number) {
-    if (!calendar) {
-      x!.fillStyle = "#07090fe0";
-      x!.beginPath();
-      x!.roundRect(358, y - 20, 364, 28, 14);
-      x!.fill();
+    x!.beginPath();
+    x!.roundRect(358, y - 20, 364, 28, 14);
+    x!.fillStyle = "#07090fe0";
+    x!.fill();
+    if (calendar) {
+      x!.lineWidth = 1;
+      x!.strokeStyle = OG.line;
+      x!.stroke();
     }
     text(
       `SCL · www.${SCL_PUBLIC_DOMAIN}`,
@@ -494,42 +578,43 @@ export async function renderRecap(
       });
     if (o.visible.sport) {
       /**
-       * When the headline already reads "NBA LAST 30 DAYS RECAP" a SPORT
-       * panel spends one of four premium slots repeating it. In that case
-       * give the slot to win rate, which nothing else on the card carries.
+       * A SPORT panel spends one of four premium slots on a word the card
+       * already carries: the headline reads "NBA LAST 30 DAYS RECAP" whenever
+       * a sport is chosen, and reads "ALL" otherwise, which is not a result.
+       * The slot goes to win rate, the one figure nothing else here shows.
        */
-      const named = o.sport !== "ALL" && o.visible.date;
       const winPct = displayValue(s.stats.winPct, 1);
-      items.push(
-        named
-          ? {
-              label: "WIN RATE",
-              value: s.stats.wins + s.stats.losses ? formatPct(winPct) : "--",
-              tone: OG.text,
-              order: 2,
-              size: compact ? 66 : 80,
-              face: "data" as const,
-            }
-          : {
-              label: "SPORT",
-              value: panelSportValue(o.sport, sportLabel),
-              tone: OG.text,
-              order: 2,
-              size: compact ? 54 : 68,
-              face: "display" as const,
-            },
-      );
+      items.push({
+        label: "WIN RATE",
+        value: s.stats.wins + s.stats.losses ? formatPct(winPct) : "--",
+        tone: OG.text,
+        order: 2,
+        size: compact ? 66 : 80,
+        face: "data" as const,
+      });
     }
     const start = Math.round(height * 0.415),
       step = Math.round(height * 0.164);
     watermark(start - 15);
     items.sort((a, b) => a.order - b.order);
+    /**
+     * A row of the grid is a share of the canvas, which on a 1920 story left
+     * each panel 295px tall around two short lines of type - a hollow box.
+     * Cap the panel and spend the surplus on the gap between rows instead,
+     * then recentre the block so it still sits where the artwork expects it.
+     * Portrait and square have no surplus, so for them this changes nothing.
+     */
+    const rows = Math.ceil(items.length / 2),
+      panelHeight = Math.min(step - 20, compact ? 176 : 212),
+      rowGap = Math.min(step - panelHeight, compact ? 24 : 32),
+      rowStep = panelHeight + rowGap,
+      blockTop =
+        start + Math.round((step * rows - 20 - (rowStep * rows - rowGap)) / 2);
     items.forEach((item, i) => {
       const cx =
           items.length % 2 && i === items.length - 1 ? 540 : i % 2 ? 780 : 300,
-        yy = start + Math.floor(i / 2) * step;
+        yy = blockTop + Math.floor(i / 2) * rowStep;
       const panelTop = yy + 4;
-      const panelHeight = step - 20;
       drawPanel(
         x,
         cx - 214,
@@ -538,10 +623,21 @@ export async function renderRecap(
         panelHeight,
         brandRamp(cx - 214, panelTop, cx + 214, panelTop + panelHeight),
       );
+      /**
+       * Centre the label and value as one block. Fractions of the row drifted
+       * them 100px apart on a 1920 story canvas, so the panel read as two
+       * stranded lines instead of a stat with its caption.
+       */
+      const labelCap = 14,
+        pairGap = 20,
+        valueCap = Math.round(item.size * 0.72),
+        pairTop =
+          panelTop +
+          Math.round((panelHeight - (labelCap + pairGap + valueCap)) / 2);
       text(
         item.label,
         20,
-        yy + Math.round(step * 0.265),
+        pairTop + labelCap,
         OG.pinkText,
         600,
         "center",
@@ -553,7 +649,7 @@ export async function renderRecap(
       text(
         item.value,
         item.size,
-        yy + Math.round(step * 0.74),
+        pairTop + labelCap + pairGap + valueCap,
         item.tone,
         700,
         "center",
@@ -570,11 +666,12 @@ export async function renderRecap(
         OG.mutedData,
       );
   } else {
+    watermark(logoY + 188);
     if (o.visible.sport)
       text(
         sportLabel,
         22,
-        logoY + 190,
+        logoY + 232,
         OG.pinkText,
         600,
         "center",
@@ -598,7 +695,7 @@ export async function renderRecap(
       gridGap = compact ? 40 : 50,
       valueGap = compact ? 42 : 52,
       footerGap = compact ? 44 : 56,
-      headRoom = o.visible.sport ? 232 : 198,
+      headRoom = o.visible.sport ? 274 : 230,
       limit = height - 119 - footerGap,
       headTop = logoY + headRoom,
       room = limit - valueGap - gridGap - (headTop + 27),
@@ -610,7 +707,6 @@ export async function renderRecap(
         limit - (headTop + 27 + gridHeight + gridGap + valueGap),
       ),
       start = headTop + Math.round(slack / 2);
-    watermark(start - 26);
     ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach((day, i) =>
       text(
         day,
@@ -657,7 +753,7 @@ export async function renderRecap(
           formatUnits(n),
           compact ? 19 : 21,
           yy + Math.round(cellH * 0.74),
-          n > 0 ? OG.win : n < 0 ? OG.loss : OG.text,
+          n > 0 ? OG.win : n < 0 ? OG.lossOnTint : OG.text,
           700,
           "center",
           cx,
@@ -717,6 +813,24 @@ export async function renderRecap(
           "data",
         );
       });
+  }
+  if (!calendar) {
+    /**
+     * A scrim under the footer. Contrast was already passing here (the artwork
+     * bottoms out near black, so the 16px disclaimer measured 5.7:1), so this
+     * is composition, not a legibility fix: the ramp lands the photograph on
+     * brand ink and gives the trust badge, wordmark, URL, and disclaimer one
+     * band to sit in, instead of four lines floating over turf.
+     */
+    const scrimTop = height - 268;
+    const scrim = x.createLinearGradient(0, scrimTop, 0, height - 112);
+    scrim.addColorStop(0, "#07090F00");
+    scrim.addColorStop(0.55, "#07090Fbf");
+    scrim.addColorStop(1, "#07090Fef");
+    x.fillStyle = scrim;
+    x.fillRect(0, scrimTop, 1080, height - 112 - scrimTop);
+    x.fillStyle = "#07090Fef";
+    x.fillRect(0, height - 112, 1080, 112);
   }
   const footerSmallTextSize = 19;
   const includesImportedTotals =
