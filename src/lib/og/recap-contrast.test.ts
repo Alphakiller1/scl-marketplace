@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { OG } from "@/lib/og/tokens";
+
+/**
+ * Recap graphics are published to social feeds, where nobody can zoom, pick a
+ * theme, or ask the page for a better colour. Every pair the canvas renderer
+ * draws is checked here against WCAG 2.1 AA so a palette change cannot quietly
+ * make a stat unreadable. Ratios were confirmed against rendered PNGs, not
+ * only against the tokens.
+ */
+
+const channel = (value: number) => {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const rgb = (hex: string) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex).map(channel);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+export const contrast = (fg: string, bg: string) => {
+  const a = luminance(fg),
+    b = luminance(bg);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+/** Flatten an 8-digit hex over an opaque base, the way the canvas composites. */
+const over = (fg: string, base: string) => {
+  const alpha = parseInt(fg.slice(7, 9), 16) / 255;
+  return (
+    "#" +
+    rgb(fg)
+      .map((v, i) =>
+        Math.round(v * alpha + rgb(base)[i] * (1 - alpha))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+};
+
+const CARD = OG.card;
+const INK = OG.bg;
+// 4.5:1 for body text, 3:1 for the oversized display values (WCAG 1.4.3).
+const PAIRS: [string, string, string, number][] = [
+  ["calendar weekday", OG.muted, CARD, 4.5],
+  [
+    "calendar day number on a win",
+    OG.mutedData,
+    over(OG.win + "33", CARD),
+    4.5,
+  ],
+  [
+    "calendar day number on a loss",
+    OG.mutedData,
+    over(OG.loss + "33", CARD),
+    4.5,
+  ],
+  ["calendar win units", OG.win, over(OG.win + "33", CARD), 4.5],
+  ["calendar loss units", OG.lossOnTint, over(OG.loss + "33", CARD), 4.5],
+  ["calendar push units", OG.text, OG.line, 4.5],
+  ["calendar summary label", OG.pinkText, CARD, 4.5],
+  ["calendar month heading", OG.text, CARD, 3],
+  ["calendar handle", OG.mutedData, CARD, 4.5],
+  ["calendar sport label", OG.pinkText, CARD, 4.5],
+  ["calendar watermark", OG.mutedData, over(INK + "e0", CARD), 4.5],
+  ["calendar disclaimer", OG.muted, CARD, 4.5],
+  ["calendar url", OG.text, CARD, 4.5],
+  // The tinted pill is gone, so the trust label now sits on the bare surface.
+  ["calendar trust label", OG.win, CARD, 4.5],
+  ["panel label", OG.pinkText, over(CARD + "e6", INK), 4.5],
+  ["panel value", OG.text, over(CARD + "e6", INK), 3],
+  ["panel value, winning", OG.win, over(CARD + "e6", INK), 3],
+  ["panel value, losing", OG.loss, over(CARD + "e6", INK), 3],
+  // The footer scrim is what makes these two safe over photographic artwork.
+  ["footer disclaimer", OG.muted, INK, 4.5],
+  ["footer url", OG.text, INK, 4.5],
+  ["footer trust label", OG.win, INK, 4.5],
+  // A record that is not wholly SCL-verified says so in muted grey, with
+  // no check, and an all-time recap discloses imported totals the same way.
+  ["footer trust label, unverified", OG.mutedData, INK, 4.5],
+  ["footer coverage note", OG.mutedData, INK, 4.5],
+];
+
+test("every recap text pair clears WCAG 2.1 AA", () => {
+  const failures = PAIRS.filter(
+    ([, fg, bg, need]) => contrast(fg, bg) < need,
+  ).map(
+    ([what, fg, bg, need]) =>
+      `${what}: ${fg} on ${bg} is ${contrast(fg, bg).toFixed(2)}:1, needs ${need}:1`,
+  );
+  assert.deepEqual(failures, []);
+});
+
+test("losing days read as clearly as winning days", () => {
+  const win = contrast(OG.win, over(OG.win + "33", CARD));
+  const loss = contrast(OG.lossOnTint, over(OG.loss + "33", CARD));
+  assert(
+    Math.abs(win - loss) < 0.75,
+    `a loss cell at ${loss.toFixed(2)}:1 should read like a win cell at ${win.toFixed(2)}:1`,
+  );
+  // The brand red itself is why the tinted cell needs its own value.
+  assert(
+    contrast(OG.loss, over(OG.loss + "33", CARD)) < 4.5,
+    "if brand red now passes on its own tint, drop lossOnTint",
+  );
+});

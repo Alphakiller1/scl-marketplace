@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
+import { inlineNavClass, navIsCompact } from "@/lib/app-nav-breakpoint";
 
 /**
  * App-workspace primary nav (Capper / Admin) with an active-page indicator so a
@@ -11,9 +12,13 @@ import { cn } from "@/lib/utils";
  * a persistent underline). Longest-prefix match: the deepest owning route wins,
  * so /dashboard/picks/new lights the New Pick CTA — not My Picks — and
  * /dashboard stays active only on the dashboard itself.
+ *
+ * A six-label nav holds the sheet until `lg` and spends less on padding below
+ * `xl`; see `app-nav-breakpoint.ts` for the measurements.
  */
 export function AppNav({ nav }: { nav: { href: string; label: string }[] }) {
   const pathname = usePathname();
+  const compact = navIsCompact(nav);
 
   const activeHref = nav.reduce<string | null>((best, n) => {
     const match = pathname === n.href || pathname.startsWith(`${n.href}/`);
@@ -23,7 +28,11 @@ export function AppNav({ nav }: { nav: { href: string; label: string }[] }) {
 
   return (
     <nav
-      className="hidden items-center gap-1 text-sm sm:flex"
+      className={cn(
+        "hidden items-center text-sm",
+        compact ? "gap-0.5 xl:gap-1" : "gap-1",
+        inlineNavClass(nav),
+      )}
       aria-label="Primary"
     >
       {nav.map((n) => {
@@ -41,7 +50,10 @@ export function AppNav({ nav }: { nav: { href: string; label: string }[] }) {
                 event.preventDefault();
                 window.location.assign(n.href);
               }}
-              className="scl-cta-brand inline-flex h-9 items-center px-3.5"
+              className={cn(
+                "scl-cta-brand inline-flex h-9 items-center whitespace-nowrap",
+                compact ? "px-3 xl:px-3.5" : "px-3.5",
+              )}
             >
               {n.label}
             </Link>
@@ -54,7 +66,8 @@ export function AppNav({ nav }: { nav: { href: string; label: string }[] }) {
             href={n.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-10 items-center border-b-2 px-3 transition-colors",
+              "inline-flex min-h-10 items-center border-b-2 whitespace-nowrap transition-colors",
+              compact ? "px-2.5 xl:px-3" : "px-3",
               active
                 ? "border-[color:var(--scl-blue)] font-semibold text-[color:var(--scl-text)]"
                 : "border-transparent text-[color:var(--scl-muted-data)] hover:text-[color:var(--scl-text)]",

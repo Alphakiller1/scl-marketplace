@@ -10,6 +10,19 @@ export const OG = {
   blueInk: "#F1F9FF",
   win: "#2FBF7B",
   loss: "#E5484D",
+  /* Loss red on its own 20%-tint cell measures 3.67:1 - below AA, and well
+     under the 5.21:1 the win pairing gets, so losing days read fainter than
+     winning ones. This lighter red restores the balance at 5.31:1. */
+  lossOnTint: "#F4777A",
+  /* Brand identity. Pink is conviction, blue is chrome, and the pink->blue
+     ramp is the wordmark/trophy gradient - the only gradient the design
+     contract allows. Values track the dark theme in globals.css. */
+  pink: "#BA008E",
+  pinkText: "#FF74C8",
+  pinkInk: "#FFF3FC",
+  ink900: "#0C111B",
+  ink700: "#1B2536",
+  push: "#8B97AB",
 } as const;
 
 export type CapperOgPayload = {
