@@ -101,6 +101,28 @@ test("sport and timeframe filters drive shared unit, record and ROI math", () =>
   assert.equal(s.stats.roi, (1.82 / 3) * 100);
   assert.match(s.coverage, /undated legacy totals excluded/);
 });
+test("only a recap that leaves something out carries a coverage note", () => {
+  const o = defaultRecapOptions(data.today);
+  // The owner removed "Settled SCL positions - pending and void excluded":
+  // every recap is settled positions, so it disclosed nothing. It must not
+  // come back through the graphic, the caption, or the studio's preview line.
+  const clean: RecapData = { ...data, hasLegacy: false };
+  assert.equal(summarizeRecap(clean, o).coverage, "");
+  assert.equal(
+    summarizeRecap(clean, { ...o, period: "all" }).coverage,
+    "",
+    "an all-time recap with no imported totals leaves nothing out either",
+  );
+  // A recap that really does exclude data still says so.
+  assert.match(
+    summarizeRecap(data, o).coverage,
+    /undated legacy totals excluded/,
+  );
+  assert.equal(
+    summarizeRecap(data, { ...o, period: "all" }).coverage,
+    "Includes imported career totals",
+  );
+});
 test("independent verification applies only to a complete verified recap", () => {
   const o = defaultRecapOptions(data.today);
   assert.equal(

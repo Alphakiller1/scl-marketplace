@@ -570,7 +570,8 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 ) : null}
                 {summary ? (
                   <p className="text-muted-foreground mt-2 text-sm">
-                    {summary.stats.settled} settled picks · {summary.coverage}
+                    {summary.stats.settled} settled picks
+                    {summary.coverage ? ` · ${summary.coverage}` : ""}
                   </p>
                 ) : null}
               </section>

@@ -159,12 +159,19 @@ export function summarizeRecap(
       rows.length === stats.settled &&
       !(career && data.hasLegacy) &&
       rows.every((position) => position.verified),
+    /**
+     * Only a recap that leaves something out says so. The owner removed
+     * "Settled SCL positions - pending and void excluded": every recap is
+     * settled positions, so it disclosed nothing, and the footer now carries
+     * the standing "Historical SCL-tracked results" line. The two legacy
+     * cases still exclude real data, so they keep their note.
+     */
     coverage:
       career && data.hasLegacy
         ? "Includes imported career totals"
         : data.hasLegacy
           ? "Dated settled picks only; undated legacy totals excluded"
-          : "Settled SCL positions · pending and void excluded",
+          : "",
   };
 }
 export function bestRecap(
