@@ -77,6 +77,10 @@ const PAIRS: [string, string, string, number][] = [
   ["footer disclaimer", OG.muted, INK, 4.5],
   ["footer url", OG.text, INK, 4.5],
   ["footer trust label", OG.win, INK, 4.5],
+  // A record that is not wholly SCL-verified says so in muted grey, with
+  // no check, and an all-time recap discloses imported totals the same way.
+  ["footer trust label, unverified", OG.mutedData, INK, 4.5],
+  ["footer coverage note", OG.mutedData, INK, 4.5],
 ];
 
 test("every recap text pair clears WCAG 2.1 AA", () => {

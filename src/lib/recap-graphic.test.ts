@@ -155,6 +155,19 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           `${format}: the URL should follow "verified at", not precede it`,
         );
         assert(url.y < disclaimer.y, `${format}: fine print is not last`);
+        // The claim and the site read as one line, so the pair - not either
+        // half - has to fit the canvas. The stub measures the way the shrink
+        // loop does, so this exercises the guard rather than restating it.
+        const spans = (t: { value: string; size: number }) =>
+          t.value.length * t.size * 0.56;
+        assert(
+          verification.x >= 60,
+          `${format}: trust line starts ${Math.round(verification.x)}px from the edge`,
+        );
+        assert(
+          url.x + spans(url) <= 1020,
+          `${format}: trust line overruns the canvas by ${Math.round(url.x + spans(url) - 1020)}px`,
+        );
         assert(
           !texts.some((t) => t.value === "SPORTS CAPPERS LEADERBOARD"),
           `${format}: the footer wordmark is gone; the URL carries the brand`,

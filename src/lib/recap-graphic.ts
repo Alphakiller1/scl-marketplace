@@ -799,26 +799,6 @@ export async function renderRecap(
         );
       });
   }
-  if (!calendar) {
-    /**
-     * A band under the footer. Contrast was already passing here (the artwork
-     * bottoms out near black, so the fine print measured 5.7:1), so this is
-     * composition, not a legibility fix: the ramp lands the photograph on
-     * brand ink and gives the trust line and the fine print one base to sit
-     * on. It is 72px shallower than it was, because the footer is now two
-     * lines rather than four and a taller band only ate artwork.
-     */
-    const scrimTop = height - 196;
-    const scrim = x.createLinearGradient(0, scrimTop, 0, height - 96);
-    scrim.addColorStop(0, "#07090F00");
-    scrim.addColorStop(0.55, "#07090Fbf");
-    scrim.addColorStop(1, "#07090Fef");
-    x.fillStyle = scrim;
-    x.fillRect(0, scrimTop, 1080, height - 96 - scrimTop);
-    x.fillStyle = "#07090Fef";
-    x.fillRect(0, height - 96, 1080, 96);
-  }
-  const footerSmallTextSize = 22;
   const includesImportedTotals =
     !calendar && o.period === "all" && data.hasLegacy;
   const trustLabel = includesImportedTotals
@@ -829,6 +809,31 @@ export async function renderRecap(
   const url = `www.${SCL_PUBLIC_DOMAIN}`;
   const trustY = height - (calendar ? 78 : 62);
   /**
+   * An all-time recap carrying imported totals discloses that on a line of
+   * its own, so its band has to start higher - otherwise the note lands on
+   * the ramp, where the ink is still translucent over the photograph.
+   */
+  const bandTop = height - (includesImportedTotals ? 126 : 96);
+  if (!calendar) {
+    /**
+     * A band under the footer. Contrast was already passing here (the artwork
+     * bottoms out near black, so the fine print measured 5.7:1), so this is
+     * composition, not a legibility fix: the ramp lands the photograph on
+     * brand ink and gives the trust line and the fine print one base to sit
+     * on. The band is shallower than it was, because the footer is now two
+     * lines rather than four and a taller one only ate artwork.
+     */
+    const scrimTop = bandTop - 100;
+    const scrim = x.createLinearGradient(0, scrimTop, 0, bandTop);
+    scrim.addColorStop(0, "#07090F00");
+    scrim.addColorStop(0.55, "#07090Fbf");
+    scrim.addColorStop(1, "#07090Fef");
+    x.fillStyle = scrim;
+    x.fillRect(0, scrimTop, 1080, bandTop - scrimTop);
+    x.fillStyle = "#07090Fef";
+    x.fillRect(0, bandTop, 1080, height - bandTop);
+  }
+  /**
    * One centred line, not four. The wordmark used to sit between the trust
    * label and the URL, which broke a single sentence - "Independently
    * verified at <site>" - across three type sizes, a tinted pill and a
@@ -838,30 +843,44 @@ export async function renderRecap(
    */
   if (includesImportedTotals) {
     // The coverage note is a sentence, not a prefix, so it keeps its own line.
-    text(trustLabel, 17, trustY - 29, OG.mutedData, 500);
-    text(url, footerSmallTextSize, trustY, OG.text, 600, "center", 540, 920);
+    text(trustLabel, 17, trustY - 32, OG.mutedData, 500);
+    text(url, 22, trustY, OG.text, 600, "center", 540, 920);
   } else {
-    const measure = (value: string, face: Face, weight: number) => {
-      x!.font = fontFor(footerSmallTextSize, weight, face);
+    const measure = (value: string, size: number) => {
+      x!.font = fontFor(size, 600, "ui");
       const measured = x!.measureText?.(value)?.width;
       return typeof measured === "number" && Number.isFinite(measured)
         ? measured
-        : value.length * footerSmallTextSize * 0.5;
+        : value.length * size * 0.5;
     };
+    /**
+     * The claim and the site read as one line, so it is their combined width
+     * that has to fit, not either half alone. Step the pair down together;
+     * handing canvas a maxWidth would condense one half against the other.
+     */
     const gap = 11;
-    const labelWidth = measure(trustLabel, "ui", 600);
-    const urlWidth = measure(url, "ui", 600);
-    const tickWidth = s.independentlyVerified ? 19 + gap : 0;
+    const tickFor = (size: number) =>
+      s.independentlyVerified ? Math.round(size * 0.86) + gap : 0;
+    let size = 22;
+    let labelWidth = measure(trustLabel, size);
+    let urlWidth = measure(url, size);
+    while (size > 15 && tickFor(size) + labelWidth + gap + urlWidth > 940) {
+      size -= 1;
+      labelWidth = measure(trustLabel, size);
+      urlWidth = measure(url, size);
+    }
+    const tickWidth = tickFor(size);
     let cursor = 540 - (tickWidth + labelWidth + gap + urlWidth) / 2;
     if (s.independentlyVerified) {
       // A drawn check, so the mark never depends on a font's glyph coverage.
+      const k = size / 22;
       x.shadowBlur = 0;
       x.shadowOffsetY = 0;
       x.beginPath();
-      x.moveTo(cursor + 1, trustY - 9);
-      x.lineTo(cursor + 6, trustY - 4);
-      x.lineTo(cursor + 17, trustY - 17);
-      x.lineWidth = 2.6;
+      x.moveTo(cursor + k, trustY - 9 * k);
+      x.lineTo(cursor + 6 * k, trustY - 4 * k);
+      x.lineTo(cursor + 17 * k, trustY - 17 * k);
+      x.lineWidth = 2.6 * k;
       x.lineCap = "round";
       x.lineJoin = "round";
       x.strokeStyle = OG.win;
@@ -870,7 +889,7 @@ export async function renderRecap(
     }
     text(
       trustLabel,
-      footerSmallTextSize,
+      size,
       trustY,
       s.independentlyVerified ? OG.win : OG.mutedData,
       600,
@@ -880,7 +899,7 @@ export async function renderRecap(
     );
     text(
       url,
-      footerSmallTextSize,
+      size,
       trustY,
       OG.text,
       600,
