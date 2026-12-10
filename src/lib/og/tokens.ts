@@ -10,6 +10,15 @@ export const OG = {
   blueInk: "#F1F9FF",
   win: "#2FBF7B",
   loss: "#E5484D",
+  /* Brand identity. Pink is conviction, blue is chrome, and the pink->blue
+     ramp is the wordmark/trophy gradient - the only gradient the design
+     contract allows. Values track the dark theme in globals.css. */
+  pink: "#BA008E",
+  pinkText: "#FF74C8",
+  pinkInk: "#FFF3FC",
+  ink900: "#0C111B",
+  ink700: "#1B2536",
+  push: "#8B97AB",
 } as const;
 
 export type CapperOgPayload = {

@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  readRecapSettings,
+  recapExportName,
+} from "@/lib/recap-export-settings";
+import { defaultRecapOptions, recapRange } from "@/lib/recaps";
+
+test("saved settings preserve graphic options while relative dates roll forward", () => {
+  const settings = defaultRecapOptions("2026-12-09");
+  settings.sport = "NBA";
+  settings.format = "story";
+  settings.period = "7";
+  settings.visible.roi = false;
+  const restored = readRecapSettings(JSON.stringify(settings), "2026-12-09");
+  assert.deepEqual(restored, settings);
+  assert(restored);
+  const [start, end] = recapRange(restored, "2026-12-16");
+  assert.equal(
+    recapExportName("@My Capper", restored, { start, end }),
+    "scl-my-capper-nba-performance-2026-12-09-to-2026-12-15-story.png",
+  );
+});
+
+test("fixed calendar settings stay on the selected month", () => {
+  const options = {
+    ...defaultRecapOptions("2026-12-09"),
+    kind: "calendar" as const,
+    month: "2026-11",
+  };
+  const restored = readRecapSettings(JSON.stringify(options), "2026-12-09");
+  assert(restored);
+  const [start, end] = recapRange(restored, "2027-01-01");
+  assert.deepEqual([start, end], ["2026-11-01", "2026-11-30"]);
+  assert.equal(
+    recapExportName("sample", restored, { start, end }),
+    "scl-sample-all-calendar-2026-11-portrait.png",
+  );
+});
+
+test("only active dates can invalidate saved settings", () => {
+  const today = "2026-12-09";
+  const options = { ...defaultRecapOptions(today), month: "", from: "" };
+  assert.deepEqual(
+    readRecapSettings(JSON.stringify(options), today),
+    defaultRecapOptions(today),
+  );
+  assert.equal(
+    readRecapSettings(JSON.stringify({ ...options, period: "custom" }), today),
+    null,
+  );
+  assert.equal(
+    readRecapSettings(JSON.stringify({ ...options, kind: "calendar" }), today),
+    null,
+  );
+});
+
+test("invalid stored settings are ignored", () => {
+  assert.equal(readRecapSettings(null, "2026-12-09"), null);
+  assert.equal(readRecapSettings("{", "2026-12-09"), null);
+  const settings = defaultRecapOptions("2026-12-09");
+  assert.equal(
+    readRecapSettings(
+      JSON.stringify({ ...settings, format: "gif" }),
+      "2026-12-09",
+    ),
+    null,
+  );
+  assert.equal(
+    readRecapSettings(
+      JSON.stringify({ ...settings, visible: {} }),
+      "2026-12-09",
+    ),
+    null,
+  );
+});

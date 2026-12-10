@@ -20,6 +20,7 @@ import { SclLogo } from "@/components/scl-logo";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Button } from "@/components/ui/button";
 import type { WorkspaceDestination } from "@/lib/auth-routing";
+import { navSheetTriggerClass } from "@/lib/app-nav-breakpoint";
 import { SCL_BRAND_NAME } from "@/lib/brand";
 import {
   Sheet,
@@ -157,7 +158,7 @@ export function MobileAppNav({ area, nav }: { area: string; nav: NavItem[] }) {
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 sm:hidden"
+            className={`size-11 ${navSheetTriggerClass(nav)}`}
             aria-label={`Open ${area} Menu`}
             title={`Open ${area} Menu`}
           />
@@ -226,6 +227,7 @@ function workspaceIcon(href: string) {
   if (href.endsWith("/cappers")) return Users;
   if (href.endsWith("/store-setup")) return Package;
   if (href.endsWith("/profile")) return UserRound;
+  if (href.endsWith("/recaps")) return FileText;
   return LayoutDashboard;
 }
 

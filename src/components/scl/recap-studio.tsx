@@ -1,0 +1,680 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Camera, Download, Share2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { SclLogo } from "@/components/scl-logo";
+import { EmptyState } from "@/components/scl/states";
+import { SectionHeader } from "@/components/scl/section";
+import { RecapLibrary } from "@/components/scl/recap-library";
+import {
+  RecapShareDialog,
+  type RecapShare,
+  type RecapShareTarget,
+} from "@/components/scl/recap-share-dialog";
+import { SPORTS } from "@/lib/constants";
+import { sportLabel } from "@/lib/legacy-sport-records";
+import {
+  RECAP_PERIODS,
+  bestRecap,
+  defaultRecapOptions,
+  summarizeRecap,
+  type RecapData,
+  type RecapOptions,
+  type RecapPeriod,
+} from "@/lib/recaps";
+import {
+  RECAP_DIMENSIONS,
+  RECAP_FONTS,
+  renderRecap,
+  recapCaption,
+  canvasPng,
+  downloadRecap,
+} from "@/lib/recap-graphic";
+import {
+  readRecapSettings,
+  recapExportName,
+} from "@/lib/recap-export-settings";
+import { saveRecapCapture } from "@/lib/recap-captures";
+
+const field =
+  "border-input bg-background focus-visible:ring-ring min-h-11 w-full min-w-0 rounded-lg border px-3 py-2 text-base focus-visible:ring-2";
+export function RecapStudio({ data }: { data: RecapData }) {
+  const [options, setOptions] = useState(() => defaultRecapOptions(data.today)),
+    [tab, setTab] = useState("studio"),
+    [minimum, setMinimum] = useState(5),
+    [bestNote, setBestNote] = useState(""),
+    [rendered, setRendered] = useState({
+      key: "",
+      fallback: false,
+      artworkFallback: false,
+    }),
+    [renderError, setRenderError] = useState(""),
+    [customCaption, setCustomCaption] = useState<string | null>(null),
+    [share, setShare] = useState<RecapShare | null>(null),
+    [saving, setSaving] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null),
+    logo = useRef<HTMLSpanElement>(null);
+  const result = useMemo(() => {
+    try {
+      return { summary: summarizeRecap(data, options), error: "" };
+    } catch (error) {
+      return {
+        summary: null,
+        error: error instanceof Error ? error.message : "Invalid filters",
+      };
+    }
+  }, [data, options]);
+  const label =
+      options.sport === "ALL" ? "All sports" : sportLabel(options.sport),
+    summary = result.summary,
+    key = JSON.stringify({
+      options,
+      identity: [data.userId, data.name, data.handle, data.avatarUrl],
+      summary: summary && {
+        stats: summary.stats,
+        days: summary.days,
+        start: summary.start,
+        end: summary.end,
+        coverage: summary.coverage,
+        independentlyVerified: summary.independentlyVerified,
+      },
+    }),
+    ready = rendered.key === key && !!summary && !renderError;
+  const generatedCaption = summary
+      ? recapCaption(data, options, summary, label)
+      : "",
+    caption = customCaption ?? generatedCaption;
+  const sportKeys = Array.from(
+    new Set([
+      ...SPORTS.map((s) => s.key),
+      ...data.positions.map((p) => p.sport),
+      ...data.careerBySport.map((s) => s.sport),
+    ]),
+  );
+  function update(patch: Partial<RecapOptions>) {
+    setOptions((o) => ({ ...o, ...patch }));
+    setBestNote("");
+    if (Object.keys(patch).some((key) => key !== "format"))
+      setCustomCaption(null);
+  }
+  useEffect(() => {
+    if (!summary || !logo.current || tab !== "studio") return;
+    let active = true;
+    const svg = logo.current.querySelector("svg");
+    if (!svg) return;
+    const styles = getComputedStyle(logo.current),
+      markup = new XMLSerializer()
+        .serializeToString(svg)
+        .replace(/var\((--[\w-]+)\)/g, (_, name: string) =>
+          styles.getPropertyValue(name).trim(),
+        );
+    // next/font hashes each family name, so resolve the real stacks from the
+    // design tokens and let the graphic draw in the product's own faces.
+    const face = (token: string, fallback: string) => {
+      const resolved = styles.getPropertyValue(token).trim();
+      return resolved && !resolved.includes("var(") ? resolved : fallback;
+    };
+    const fonts = {
+      display: face("--scl-font-display", RECAP_FONTS.display),
+      ui: face("--scl-font-ui", RECAP_FONTS.ui),
+      data: face("--scl-font-data", RECAP_FONTS.data),
+    };
+    const offscreen = document.createElement("canvas");
+    renderRecap(offscreen, data, options, summary, label, markup, fonts)
+      .then(({ usedFallback, artworkFallback }) => {
+        if (!active || !canvas.current) return;
+        canvas.current.width = offscreen.width;
+        canvas.current.height = offscreen.height;
+        canvas.current.getContext("2d")?.drawImage(offscreen, 0, 0);
+        setRendered({ key, fallback: usedFallback, artworkFallback });
+        setRenderError("");
+      })
+      .catch(() => {
+        if (active)
+          setRenderError(
+            "Could not render this recap. Try another selection or refresh the page.",
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [data, options, summary, label, key, tab]);
+  const filename = summary
+    ? recapExportName(data.handle, options, summary)
+    : "scl-recap.png";
+  const settingsKey = `scl-recap-settings:v1:${data.userId}`;
+
+  function saveSettings() {
+    if (!summary) return;
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify(options));
+      toast.success("Recap settings saved on this device");
+    } catch {
+      toast.error("This browser could not save your recap settings.");
+    }
+  }
+
+  function loadSettings() {
+    try {
+      const saved = readRecapSettings(
+        localStorage.getItem(settingsKey),
+        data.today,
+      );
+      if (!saved) {
+        toast.info("No usable saved recap settings on this device.");
+        return;
+      }
+      update(saved);
+      toast.success("Recap settings loaded");
+    } catch {
+      toast.error("This browser could not load your recap settings.");
+    }
+  }
+  async function download() {
+    try {
+      if (!ready || !canvas.current) return;
+      downloadRecap(await canvasPng(canvas.current), filename);
+      toast.success("Recap PNG downloaded");
+    } catch {
+      toast.error("Download failed. Please try again.");
+    }
+  }
+  async function save() {
+    if (!ready || !canvas.current || !summary) return;
+    setSaving(true);
+    try {
+      await saveRecapCapture({
+        id: crypto.randomUUID(),
+        userId: data.userId,
+        title: `${summary.title} · ${label}`,
+        createdAt: new Date().toISOString(),
+        caption,
+        filename,
+        png: await canvasPng(canvas.current),
+      });
+      toast.success("Capture saved on this device");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Capture failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function prepare(target: RecapShareTarget) {
+    try {
+      if (!ready || !canvas.current) return;
+      setShare({
+        png: await canvasPng(canvas.current),
+        caption,
+        filename,
+        target,
+      });
+    } catch {
+      toast.error("Could not prepare the graphic.");
+    }
+  }
+  function findBest(metric: "units" | "roi" | "winPct") {
+    const best = bestRecap(data, options, metric, minimum);
+    if (!best) {
+      setBestNote(
+        `No preset timeframe qualifies for this metric with ${minimum} settled picks for ${label}.`,
+      );
+      return;
+    }
+    setOptions((o) => ({ ...o, kind: "performance", period: best.period }));
+    setCustomCaption(null);
+    setBestNote(
+      `${best.summary.title} has the best ${metric === "winPct" ? "win percentage" : metric} among preset timeframes with at least ${minimum} settled picks (${best.summary.stats.settled} picks).`,
+    );
+  }
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="scl-display text-3xl font-bold tracking-wide uppercase">
+          Social media recaps
+        </h1>
+        <p className="text-muted-foreground mt-2 text-base">
+          Turn your SCL results into a performance card or monthly calendar.
+        </p>
+      </div>
+      <span ref={logo} className="sr-only" aria-hidden>
+        <SclLogo className="size-8" />
+      </span>
+      <Tabs
+        value={tab}
+        onValueChange={(v) => {
+          setRendered({ key: "", fallback: false, artworkFallback: false });
+          setTab(String(v));
+        }}
+      >
+        <TabsList className="h-auto min-h-11">
+          <TabsTrigger value="studio" className="min-h-10 px-4">
+            Recap generator
+          </TabsTrigger>
+          <TabsTrigger
+            disabled={saving}
+            value="library"
+            className="min-h-10 px-4"
+          >
+            Saved captures
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="studio" className="mt-5 space-y-5">
+          {!data.career.settled ? (
+            <EmptyState
+              title="Your first recap starts with a result"
+              description="Log a pick and return after it settles. Pending picks never count as wins."
+              action={
+                <Button
+                  render={<Link href="/dashboard/picks/new" />}
+                  nativeButton={false}
+                >
+                  Log a pick
+                </Button>
+              }
+            />
+          ) : null}
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+            <section className="border-border bg-card min-w-0 space-y-5 rounded-xl border p-4 sm:p-5">
+              <SectionHeader icon={Sparkles} title="Build your recap" />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  className="min-h-10"
+                  onClick={saveSettings}
+                  disabled={!summary}
+                >
+                  Save settings
+                </Button>
+                <Button
+                  variant="outline"
+                  className="min-h-10"
+                  onClick={loadSettings}
+                >
+                  Load settings
+                </Button>
+              </div>
+              <p className="text-muted-foreground text-sm">
+                Reuse your settings on this device. Relative timeframes
+                recalculate from the latest results.
+              </p>
+              <fieldset className="space-y-2">
+                <legend className="mb-2 text-sm font-semibold">
+                  Recap graphic
+                </legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["performance", "calendar"] as const).map((kind) => (
+                    <Button
+                      key={kind}
+                      variant={options.kind === kind ? "default" : "outline"}
+                      className="min-h-11 px-2"
+                      aria-pressed={options.kind === kind}
+                      onClick={() => update({ kind })}
+                    >
+                      {kind === "performance"
+                        ? "Performance"
+                        : "Monthly calendar"}
+                    </Button>
+                  ))}
+                </div>
+              </fieldset>
+              {options.kind === "performance" ? (
+                <div className="space-y-2">
+                  <label
+                    htmlFor="recap-period"
+                    className="text-sm font-semibold"
+                  >
+                    Timeframe
+                  </label>
+                  <select
+                    id="recap-period"
+                    className={field}
+                    value={options.period}
+                    onChange={(e) =>
+                      update({ period: e.target.value as RecapPeriod })
+                    }
+                  >
+                    {RECAP_PERIODS.map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <label
+                    htmlFor="recap-month"
+                    className="text-sm font-semibold"
+                  >
+                    Calendar month
+                  </label>
+                  <input
+                    id="recap-month"
+                    type="month"
+                    className={field}
+                    max={data.today.slice(0, 7)}
+                    value={options.month}
+                    onInput={(e) => update({ month: e.currentTarget.value })}
+                    onChange={(e) => update({ month: e.target.value })}
+                  />
+                </div>
+              )}
+              {options.kind === "performance" && options.period === "custom" ? (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                  <div>
+                    <label htmlFor="recap-from" className="text-sm">
+                      Start date
+                    </label>
+                    <input
+                      id="recap-from"
+                      type="date"
+                      className={field}
+                      value={options.from}
+                      max={data.today}
+                      onInput={(e) => update({ from: e.currentTarget.value })}
+                      onChange={(e) => update({ from: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="recap-to" className="text-sm">
+                      End date
+                    </label>
+                    <input
+                      id="recap-to"
+                      type="date"
+                      className={field}
+                      value={options.to}
+                      max={data.today}
+                      onInput={(e) => update({ to: e.currentTarget.value })}
+                      onChange={(e) => update({ to: e.target.value })}
+                    />
+                  </div>
+                </div>
+              ) : null}
+              <div className="space-y-2">
+                <label htmlFor="recap-sport" className="text-sm font-semibold">
+                  Sport
+                </label>
+                <select
+                  id="recap-sport"
+                  className={field}
+                  value={options.sport}
+                  onChange={(e) => update({ sport: e.target.value })}
+                >
+                  <option value="ALL">All sports</option>
+                  {sportKeys.map((s) => (
+                    <option key={s} value={s}>
+                      {sportLabel(s)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {options.kind === "performance" ? (
+                <fieldset className="space-y-3">
+                  <legend className="text-sm font-semibold">
+                    Find your best recap
+                  </legend>
+                  <label
+                    htmlFor="recap-minimum"
+                    className="text-muted-foreground text-sm"
+                  >
+                    Minimum settled picks
+                  </label>
+                  <input
+                    id="recap-minimum"
+                    className={field}
+                    type="number"
+                    min="1"
+                    max="100000"
+                    value={minimum}
+                    onChange={(e) =>
+                      setMinimum(
+                        Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                      )
+                    }
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      className="min-h-10"
+                      onClick={() => findBest("units")}
+                    >
+                      Best units
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="min-h-10"
+                      onClick={() => findBest("roi")}
+                    >
+                      Best ROI
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="min-h-10"
+                      onClick={() => findBest("winPct")}
+                    >
+                      Best win %
+                    </Button>
+                  </div>
+                  <p role="status" className="text-muted-foreground text-sm">
+                    {bestNote ||
+                      "Compares Yesterday, L7, L14, L30, L60, L90, YTD and All Time for this sport."}
+                  </p>
+                </fieldset>
+              ) : null}
+              <fieldset className="border-border space-y-1 border-t pt-4">
+                <legend className="text-sm font-semibold">
+                  On the graphic
+                </legend>
+                {(
+                  Object.entries({
+                    date: "Date",
+                    sport: "Sport",
+                    units: "Net units",
+                    record: "W–L record",
+                    roi: "ROI",
+                  }) as [keyof RecapOptions["visible"], string][]
+                ).map(([key, label]) => (
+                  <label
+                    key={key}
+                    className="flex min-h-10 cursor-pointer items-center justify-between gap-4 text-sm"
+                  >
+                    {label}
+                    <input
+                      type="checkbox"
+                      className="accent-primary size-5"
+                      checked={options.visible[key]}
+                      onChange={(e) =>
+                        update({
+                          visible: {
+                            ...options.visible,
+                            [key]: e.target.checked,
+                          },
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+              </fieldset>
+              <div className="space-y-2">
+                <label htmlFor="recap-format" className="text-sm font-semibold">
+                  Graphic size
+                </label>
+                <select
+                  id="recap-format"
+                  className={field}
+                  value={options.format}
+                  onChange={(e) =>
+                    update({ format: e.target.value as RecapOptions["format"] })
+                  }
+                >
+                  <option value="portrait">Portrait · 1080 × 1350</option>
+                  <option value="square">Square · 1080 × 1080</option>
+                  <option value="story">Story · 1080 × 1920</option>
+                </select>
+              </div>
+              <p className="text-muted-foreground text-sm">
+                Your profile logo is used automatically. Missing or unavailable
+                logos use the SCL trophy.{" "}
+                <Link
+                  href="/dashboard/profile"
+                  className="text-primary underline"
+                >
+                  Edit your profile logo
+                </Link>
+                .
+              </p>
+              <p className="text-muted-foreground text-sm">
+                Dates use Eastern Time and event slate dates. Rolling day ranges
+                end yesterday. Year to date includes today. All Time includes
+                every settled career result. Parlays count once and multi-sport
+                tickets have their own bucket.
+              </p>
+            </section>
+            <div className="min-w-0 space-y-5">
+              <section
+                className="border-border bg-card min-w-0 rounded-xl border p-4 sm:p-6"
+                aria-label="Recap preview"
+              >
+                <div className="mb-4 flex flex-wrap justify-between gap-2 text-sm">
+                  <span>Graphic preview</span>
+                  <span className="text-muted-foreground">
+                    {RECAP_DIMENSIONS[options.format].join(" × ")} PNG
+                  </span>
+                </div>
+                {result.error || renderError ? (
+                  <p role="alert" className="text-neg mb-3">
+                    {result.error || renderError}
+                  </p>
+                ) : null}
+                <div aria-busy={!ready} className="mx-auto max-w-md">
+                  <canvas
+                    ref={canvas}
+                    width="1080"
+                    height="1350"
+                    role="img"
+                    aria-label={`${summary?.title ?? "Invalid selection"} ${label} recap graphic`}
+                    className={`h-auto w-full rounded-lg ${ready ? "" : "opacity-40"}`}
+                  />
+                </div>
+                <p role="status" className="text-muted-foreground mt-3 text-sm">
+                  {ready
+                    ? rendered.fallback
+                      ? "SCL fallback logo applied."
+                      : "Capper profile logo applied."
+                    : result.error
+                      ? "Fix the selected dates to generate a graphic."
+                      : renderError
+                        ? "Graphic unavailable."
+                        : "Preparing graphic…"}
+                </p>
+                {ready && rendered.artworkFallback ? (
+                  <p
+                    role="status"
+                    className="text-muted-foreground mt-2 text-sm"
+                  >
+                    Some artwork could not load. This preview and export use
+                    fallback styling.
+                  </p>
+                ) : null}
+                {summary ? (
+                  <p className="text-muted-foreground mt-2 text-sm">
+                    {summary.stats.settled} settled picks · {summary.coverage}
+                  </p>
+                ) : null}
+              </section>
+              <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+                <SectionHeader icon={Share2} title="Capture and share" />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="min-h-11"
+                    disabled={!ready}
+                    onClick={download}
+                  >
+                    <Download aria-hidden />
+                    Download graphic
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={!ready || saving}
+                    onClick={save}
+                  >
+                    <Camera aria-hidden />
+                    {saving ? "Saving…" : "Save capture"}
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  <label
+                    htmlFor="recap-caption"
+                    className="text-sm font-semibold"
+                  >
+                    Post caption
+                  </label>
+                  <textarea
+                    id="recap-caption"
+                    className={field + " min-h-40"}
+                    value={caption}
+                    onChange={(e) => setCustomCaption(e.target.value)}
+                  />
+                  <Button
+                    variant="ghost"
+                    className="min-h-10"
+                    onClick={() => setCustomCaption(null)}
+                  >
+                    Reset caption
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={!ready}
+                    onClick={() => prepare("instagram")}
+                  >
+                    Instagram
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={!ready}
+                    onClick={() => prepare("twitter")}
+                  >
+                    X / Twitter
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={!ready}
+                    onClick={() => prepare("messages")}
+                  >
+                    Messages
+                  </Button>
+                </div>
+                <p className="text-muted-foreground text-sm">
+                  Download and post manually, or review a sharing handoff.
+                  Direct publishing from the admin panel requires connected
+                  platform accounts and is not enabled. Nothing is posted
+                  automatically.
+                </p>
+              </section>
+            </div>
+          </div>
+        </TabsContent>
+        <TabsContent value="library" className="mt-5">
+          <RecapLibrary key={data.userId} userId={data.userId} />
+        </TabsContent>
+      </Tabs>
+      {share ? (
+        <RecapShareDialog
+          share={share}
+          onClose={() => setShare(null)}
+          onCaptionChange={setCustomCaption}
+        />
+      ) : null}
+    </div>
+  );
+}
