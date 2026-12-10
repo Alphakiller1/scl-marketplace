@@ -54,15 +54,16 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
     };
     for (const kind of ["performance", "calendar"] as const)
       for (const format of ["square", "portrait", "story"] as const) {
-        const texts: { value: string; y: number; size: number }[] = [],
+        const texts: { value: string; x: number; y: number; size: number }[] =
+            [],
           images: number[][] = [];
         const state = { font: "", letterSpacing: "0px" };
         const sizeOf = (font: string) =>
           Number(/(\d+)px/.exec(font)?.[1] ?? 16);
         const context = new Proxy(
           {
-            fillText: (value: string, _x: number, y: number) =>
-              texts.push({ value, y, size: sizeOf(state.font) }),
+            fillText: (value: string, x: number, y: number) =>
+              texts.push({ value, x, y, size: sizeOf(state.font) }),
             drawImage: (_image: unknown, ...args: number[]) =>
               images.push(args),
             // Rough but monotonic in both length and size, which is all the
@@ -134,9 +135,6 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
         const verification = texts.find(
           (t) => t.value === "Independently verified at",
         )!;
-        const brand = texts.find(
-          (t) => t.value === "SPORTS CAPPERS LEADERBOARD",
-        )!;
         const url = texts.find(
           (t) => t.value === "www.sportscappersleaderboard.com",
         )!;
@@ -145,8 +143,27 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             t.value ===
             "Historical SCL-tracked results. Past performance does not guarantee future results.",
         )!;
+        // The trust claim and the site it points at are one sentence on one
+        // line, read left to right, with the fine print under them - not four
+        // stacked centred lines with the wordmark spelling the domain twice.
         assert(
-          verification.y < brand.y && brand.y < url.y && url.y < disclaimer.y,
+          verification.y === url.y,
+          `${format}: trust label and URL left their shared baseline`,
+        );
+        assert(
+          verification.x < url.x,
+          `${format}: the URL should follow "verified at", not precede it`,
+        );
+        assert(url.y < disclaimer.y, `${format}: fine print is not last`);
+        assert(
+          !texts.some((t) => t.value === "SPORTS CAPPERS LEADERBOARD"),
+          `${format}: the footer wordmark is gone; the URL carries the brand`,
+        );
+        // The headline already names the month, so the date/pick chip under
+        // it was a third restatement of what the panels and caption carry.
+        assert(
+          !texts.some((t) => / PICKS$/.test(t.value)),
+          `${format}: the date and pick-count chip should not be drawn`,
         );
         assert(
           !texts.some((t) => t.value.includes("pending and void excluded")),

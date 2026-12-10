@@ -1,4 +1,4 @@
-import { SCL_BRAND_NAME, SCL_PUBLIC_DOMAIN } from "@/lib/brand";
+import { SCL_PUBLIC_DOMAIN } from "@/lib/brand";
 import { formatPct, formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import { drawRecapPhoto, recapPhotoUrl } from "@/lib/recap-artwork";
 import { OG } from "@/lib/og/tokens";
@@ -370,21 +370,6 @@ export async function renderRecap(
       950,
       "display",
     );
-    if (o.visible.date)
-      text(
-        (o.period === "all"
-          ? `THROUGH ${s.end} · ET`
-          : `${s.start} — ${s.end} · ET`) +
-          (s.stats.settled ? ` · ${s.stats.settled} PICKS` : ""),
-        24,
-        titleY + 35,
-        OG.text,
-        600,
-        "center",
-        540,
-        920,
-        "data",
-      );
   }
   /**
    * A square canvas has the least room between the identity block and the
@@ -696,7 +681,7 @@ export async function renderRecap(
       valueGap = compact ? 42 : 52,
       footerGap = compact ? 44 : 56,
       headRoom = o.visible.sport ? 274 : 230,
-      limit = height - 119 - footerGap,
+      limit = height - 86 - footerGap,
       headTop = logoY + headRoom,
       room = limit - valueGap - gridGap - (headTop + 27),
       step = Math.max(minStep, Math.min(maxStep, Math.floor(room / weeks))),
@@ -816,93 +801,98 @@ export async function renderRecap(
   }
   if (!calendar) {
     /**
-     * A scrim under the footer. Contrast was already passing here (the artwork
-     * bottoms out near black, so the 16px disclaimer measured 5.7:1), so this
-     * is composition, not a legibility fix: the ramp lands the photograph on
-     * brand ink and gives the trust badge, wordmark, URL, and disclaimer one
-     * band to sit in, instead of four lines floating over turf.
+     * A band under the footer. Contrast was already passing here (the artwork
+     * bottoms out near black, so the fine print measured 5.7:1), so this is
+     * composition, not a legibility fix: the ramp lands the photograph on
+     * brand ink and gives the trust line and the fine print one base to sit
+     * on. It is 72px shallower than it was, because the footer is now two
+     * lines rather than four and a taller band only ate artwork.
      */
-    const scrimTop = height - 268;
-    const scrim = x.createLinearGradient(0, scrimTop, 0, height - 112);
+    const scrimTop = height - 196;
+    const scrim = x.createLinearGradient(0, scrimTop, 0, height - 96);
     scrim.addColorStop(0, "#07090F00");
     scrim.addColorStop(0.55, "#07090Fbf");
     scrim.addColorStop(1, "#07090Fef");
     x.fillStyle = scrim;
-    x.fillRect(0, scrimTop, 1080, height - 112 - scrimTop);
+    x.fillRect(0, scrimTop, 1080, height - 96 - scrimTop);
     x.fillStyle = "#07090Fef";
-    x.fillRect(0, height - 112, 1080, 112);
+    x.fillRect(0, height - 96, 1080, 96);
   }
-  const footerSmallTextSize = 19;
+  const footerSmallTextSize = 22;
   const includesImportedTotals =
     !calendar && o.period === "all" && data.hasLegacy;
-  /**
-   * Trust is the product, so verification gets the badge treatment the design
-   * contract asks for rather than a line of small grey text: a tinted pill
-   * with a drawn check, sitting above the wordmark it qualifies.
-   */
   const trustLabel = includesImportedTotals
     ? s.coverage
     : s.independentlyVerified
       ? "Independently verified at"
       : "Results tracked at";
-  const trustY = height - 119;
-  if (s.independentlyVerified && !includesImportedTotals) {
-    x.font = `600 ${footerSmallTextSize}px ${fonts.ui}`;
-    const labelWidth = x.measureText?.(trustLabel)?.width ?? 240;
-    const padded = (Number.isFinite(labelWidth) ? labelWidth : 240) + 60;
-    const left = 540 - padded / 2;
-    x.beginPath();
-    x.roundRect(left, trustY - 21, padded, 30, 15);
-    x.fillStyle = OG.win + "24";
-    x.fill();
-    x.lineWidth = 1.5;
-    x.strokeStyle = OG.win + "7a";
-    x.stroke();
-    // A drawn check, so the mark never depends on a font's glyph coverage.
-    const tick = left + 19;
-    x.beginPath();
-    x.moveTo(tick - 5, trustY - 7);
-    x.lineTo(tick - 1, trustY - 3);
-    x.lineTo(tick + 6, trustY - 12);
-    x.lineWidth = 2.5;
-    x.lineCap = "round";
-    x.lineJoin = "round";
-    x.strokeStyle = OG.win;
-    x.stroke();
+  const url = `www.${SCL_PUBLIC_DOMAIN}`;
+  const trustY = height - (calendar ? 78 : 62);
+  /**
+   * One centred line, not four. The wordmark used to sit between the trust
+   * label and the URL, which broke a single sentence - "Independently
+   * verified at <site>" - across three type sizes, a tinted pill and a
+   * border, and spelled the brand twice over. Set as one line it keeps the
+   * owner's reading order and leaves the footer two things to read: the
+   * claim, and the fine print.
+   */
+  if (includesImportedTotals) {
+    // The coverage note is a sentence, not a prefix, so it keeps its own line.
+    text(trustLabel, 17, trustY - 29, OG.mutedData, 500);
+    text(url, footerSmallTextSize, trustY, OG.text, 600, "center", 540, 920);
+  } else {
+    const measure = (value: string, face: Face, weight: number) => {
+      x!.font = fontFor(footerSmallTextSize, weight, face);
+      const measured = x!.measureText?.(value)?.width;
+      return typeof measured === "number" && Number.isFinite(measured)
+        ? measured
+        : value.length * footerSmallTextSize * 0.5;
+    };
+    const gap = 11;
+    const labelWidth = measure(trustLabel, "ui", 600);
+    const urlWidth = measure(url, "ui", 600);
+    const tickWidth = s.independentlyVerified ? 19 + gap : 0;
+    let cursor = 540 - (tickWidth + labelWidth + gap + urlWidth) / 2;
+    if (s.independentlyVerified) {
+      // A drawn check, so the mark never depends on a font's glyph coverage.
+      x.shadowBlur = 0;
+      x.shadowOffsetY = 0;
+      x.beginPath();
+      x.moveTo(cursor + 1, trustY - 9);
+      x.lineTo(cursor + 6, trustY - 4);
+      x.lineTo(cursor + 17, trustY - 17);
+      x.lineWidth = 2.6;
+      x.lineCap = "round";
+      x.lineJoin = "round";
+      x.strokeStyle = OG.win;
+      x.stroke();
+      cursor += tickWidth;
+    }
     text(
       trustLabel,
       footerSmallTextSize,
       trustY,
-      OG.win,
+      s.independentlyVerified ? OG.win : OG.mutedData,
       600,
-      "center",
-      540 + 13,
-      920,
+      "left",
+      cursor,
+      labelWidth + 4,
     );
-  } else text(trustLabel, footerSmallTextSize, trustY, OG.mutedData, 500);
-  text(
-    SCL_BRAND_NAME.toUpperCase(),
-    calendar ? 24 : 32,
-    height - 86,
-    OG.text,
-    700,
-    "center",
-    540,
-    920,
-    "display",
-    true,
-  );
-  text(
-    `www.${SCL_PUBLIC_DOMAIN}`,
-    footerSmallTextSize,
-    height - 58,
-    calendar ? OG.mutedData : OG.text,
-    500,
-  );
+    text(
+      url,
+      footerSmallTextSize,
+      trustY,
+      OG.text,
+      600,
+      "left",
+      cursor + labelWidth + gap,
+      urlWidth + 4,
+    );
+  }
   text(
     "Historical SCL-tracked results. Past performance does not guarantee future results.",
-    16,
-    height - 30,
+    15,
+    trustY + 34,
     OG.muted,
     400,
   );

@@ -66,8 +66,9 @@ const PAIRS: [string, string, string, number][] = [
   ["calendar sport label", OG.pinkText, CARD, 4.5],
   ["calendar watermark", OG.mutedData, over(INK + "e0", CARD), 4.5],
   ["calendar disclaimer", OG.muted, CARD, 4.5],
-  ["calendar url", OG.mutedData, CARD, 4.5],
-  ["calendar trust label", OG.win, over(OG.win + "24", CARD), 4.5],
+  ["calendar url", OG.text, CARD, 4.5],
+  // The tinted pill is gone, so the trust label now sits on the bare surface.
+  ["calendar trust label", OG.win, CARD, 4.5],
   ["panel label", OG.pinkText, over(CARD + "e6", INK), 4.5],
   ["panel value", OG.text, over(CARD + "e6", INK), 3],
   ["panel value, winning", OG.win, over(CARD + "e6", INK), 3],
@@ -75,7 +76,7 @@ const PAIRS: [string, string, string, number][] = [
   // The footer scrim is what makes these two safe over photographic artwork.
   ["footer disclaimer", OG.muted, INK, 4.5],
   ["footer url", OG.text, INK, 4.5],
-  ["footer trust label", OG.win, over(OG.win + "24", INK), 4.5],
+  ["footer trust label", OG.win, INK, 4.5],
 ];
 
 test("every recap text pair clears WCAG 2.1 AA", () => {
