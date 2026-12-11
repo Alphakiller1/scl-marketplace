@@ -99,25 +99,19 @@ test("sport and timeframe filters drive shared unit, record and ROI math", () =>
   assert.equal(s.stats.stakedUnits, 3);
   assert.equal(s.stats.units, 1.82);
   assert.equal(s.stats.roi, (1.82 / 3) * 100);
-  assert.match(s.coverage, /undated legacy totals excluded/);
+  assert.equal(s.coverage, "");
 });
-test("only a recap that leaves something out carries a coverage note", () => {
+test("only an imported-totals recap carries a coverage note", () => {
   const o = defaultRecapOptions(data.today);
-  // The owner removed "Settled SCL positions - pending and void excluded":
-  // every recap is settled positions, so it disclosed nothing. It must not
-  // come back through the graphic, the caption, or the studio's preview line.
+  // Two notes the owner removed: "Settled SCL positions - pending and void
+  // excluded" said nothing (every recap is settled positions), and "Dated
+  // settled picks only; undated legacy totals excluded" described the normal
+  // case. Neither may come back through the graphic, caption or studio.
   const clean: RecapData = { ...data, hasLegacy: false };
   assert.equal(summarizeRecap(clean, o).coverage, "");
-  assert.equal(
-    summarizeRecap(clean, { ...o, period: "all" }).coverage,
-    "",
-    "an all-time recap with no imported totals leaves nothing out either",
-  );
-  // A recap that really does exclude data still says so.
-  assert.match(
-    summarizeRecap(data, o).coverage,
-    /undated legacy totals excluded/,
-  );
+  assert.equal(summarizeRecap(clean, { ...o, period: "all" }).coverage, "");
+  assert.equal(summarizeRecap(data, o).coverage, "");
+  // An all-time recap really does fold in imported totals, so it says so.
   assert.equal(
     summarizeRecap(data, { ...o, period: "all" }).coverage,
     "Includes imported career totals",
@@ -186,17 +180,17 @@ test("invalid and reversed custom ranges and future end dates are rejected", () 
     recapRange({ ...o, kind: "calendar", month: "" }, data.today),
   );
 });
-test("caption toggles omit the same metrics as the graphic", () => {
+test("caption toggles omit their metrics, but never the date", () => {
   const o = defaultRecapOptions(data.today);
-  o.visible = {
-    date: false,
-    sport: false,
-    units: false,
-    record: false,
-    roi: false,
-  };
+  o.visible = { sport: false, units: false, record: false, roi: false };
   const caption = recapCaption(data, o, summarizeRecap(data, o), "NBA");
-  assert.doesNotMatch(caption, /ROI|net|W–L|NBA|2026-|Last 30 days/);
+  assert.doesNotMatch(caption, /ROI|net|W–L|NBA/);
+  // The owner removed the date toggle: every recap states its own period.
+  assert.match(caption, /Last 30 days recap/);
+  assert.match(caption, /2026-/);
+  // ...without the timezone suffix, and without the dated-picks caveat.
+  assert.doesNotMatch(caption, /\(ET\)/);
+  assert.doesNotMatch(caption, /undated legacy totals excluded/);
   const calendar = { ...o, kind: "calendar" as const };
   const calendarCaption = recapCaption(
     data,
@@ -204,9 +198,39 @@ test("caption toggles omit the same metrics as the graphic", () => {
     summarizeRecap(data, calendar),
     "NBA",
   );
-  assert.match(calendarCaption, /^Monthly recap/);
-  assert.doesNotMatch(calendarCaption, /November|2026/);
+  assert.match(calendarCaption, /recap —/);
   assert.match(caption, /cappers\/one/);
+});
+test("the caption closes with the pitch and a link to the recap's own window", () => {
+  const o = defaultRecapOptions(data.today);
+  const caption = recapCaption(data, o, summarizeRecap(data, o), "NBA");
+  assert.match(caption, /Track your picks, build your record, get discovered/);
+  // The link must land on the period the graphic claims, not the capper's
+  // default scope — "Last 30 days" on the card, 30D on the profile.
+  assert.match(caption, /\/cappers\/one\?window=30d$/);
+  for (const [period, window] of [
+    ["yesterday", "1d"],
+    ["7", "7d"],
+    ["90", "90d"],
+    ["ytd", "ytd"],
+    ["all", "all"],
+  ] as const) {
+    const scoped = { ...o, period };
+    assert.match(
+      recapCaption(data, scoped, summarizeRecap(data, scoped), "NBA"),
+      new RegExp(`\\?window=${window}$`),
+      period,
+    );
+  }
+  // A custom range and a month have no profile equivalent, so they link bare.
+  for (const scoped of [
+    { ...o, period: "custom" as const, from: "2026-11-01", to: "2026-11-30" },
+    { ...o, kind: "calendar" as const },
+  ])
+    assert.doesNotMatch(
+      recapCaption(data, scoped, summarizeRecap(data, scoped), "NBA"),
+      /window=/,
+    );
 });
 test("parlays count once on the last-leg slate day; pending, void and ungraded profit are excluded", () => {
   const base = {

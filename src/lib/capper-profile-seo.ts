@@ -4,6 +4,10 @@ import { appUrl } from "@/lib/app-url";
 import { SCL_BRAND_NAME } from "@/lib/brand";
 import { formatHandle, identityDisplayLinesFromCapper } from "@/lib/identity";
 import { isBuildingARecord } from "@/lib/leaderboard";
+import {
+  isProfilePerfWindow,
+  profilePerfWindowLabel,
+} from "@/lib/profile-performance-windows";
 import type { CapperSummary } from "@/lib/mock";
 
 /**
@@ -65,14 +69,30 @@ export function buildCapperProfileMetadata(capper: CapperSummary): Metadata {
  * from both paths duplicates database work on a cold request and wastes shared
  * Fluid Compute pool capacity before either render finishes.
  */
-export function buildCapperHandleMetadata(handle: string): Metadata {
+export function buildCapperHandleMetadata(
+  handle: string,
+  window?: string | null,
+): Metadata {
   const bare = handle.replace(/^@+/, "").trim();
   const name = formatHandle(bare) || "Capper";
   const base = appUrl();
   const encoded = encodeURIComponent(bare);
   const pageUrl = `${base}/cappers/${encoded}`;
-  const ogImage = `${base}/api/og/capper/${encoded}`;
-  const title = `${name} Record, Picks & Verified History`;
+  /**
+   * A recap caption links to the scope its graphic was built from, so the
+   * share card has to report that scope too - an all-time thumbnail under a
+   * 30-day recap reads as a contradiction. The canonical URL stays unscoped:
+   * the scoped links are the same page with a different default tab.
+   */
+  const scope = isProfilePerfWindow(window) ? window : null;
+  const scoped = scope ? `${pageUrl}?window=${scope}` : pageUrl;
+  const ogImage = scope
+    ? `${base}/api/og/capper/${encoded}?window=${scope}`
+    : `${base}/api/og/capper/${encoded}`;
+  const period = scope ? profilePerfWindowLabel(scope) : null;
+  const title = period
+    ? `${name} ${period} Record, Picks & Verified History`
+    : `${name} Record, Picks & Verified History`;
   const description = `Review ${name}'s public capper profile, graded picks, units, ROI, timestamps, verification status, and storefront links where available on ${SCL_BRAND_NAME}.`;
 
   return {
@@ -82,7 +102,7 @@ export function buildCapperHandleMetadata(handle: string): Metadata {
     openGraph: {
       title,
       description,
-      url: pageUrl,
+      url: scoped,
       type: "profile",
       images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
     },

@@ -459,7 +459,8 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 </legend>
                 {(
                   Object.entries({
-                    date: "Date",
+                    // No date toggle: the owner wants the period and the
+                    // generation date on every recap, always.
                     sport: "Sport & win rate",
                     units: "Net units",
                     record: "W–L record",

@@ -107,6 +107,26 @@ export function CapperOgCard({ data }: { data: CapperOgPayload }) {
         >
           {handleLabel}
         </div>
+        {data.periodLabel ? (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              padding: "8px 18px",
+              borderRadius: 999,
+              backgroundColor: OG.card,
+              border: `1px solid ${OG.line}`,
+              color: OG.text,
+              fontSize: 22,
+              fontWeight: 600,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              fontFamily: "Inter",
+            }}
+          >
+            {data.periodLabel}
+          </div>
+        ) : null}
         {data.verified ? (
           <div
             style={{
@@ -190,7 +210,9 @@ export function CapperOgCard({ data }: { data: CapperOgPayload }) {
                 fontFamily: "Inter",
               }}
             >
-              Cumulative units
+              {data.periodLabel
+                ? `Cumulative units · ${data.periodLabel}`
+                : "Cumulative units"}
             </div>
             <svg
               width="520"

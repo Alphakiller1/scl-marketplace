@@ -83,6 +83,31 @@ export async function verifyCapperRecaps(
       .then((s) => s.includes("ROI"))),
   );
 
+  // Owners' round: the date cannot be switched off, and the caption closes
+  // with the pitch and a link carrying the recap's own window, so a reader
+  // lands on the period the graphic claims.
+  assert.equal(
+    await page.getByRole("checkbox", { name: "Date", exact: true }).count(),
+    0,
+    "the date toggle should be gone",
+  );
+  const caption = await page
+    .getByLabel("Post caption", { exact: true })
+    .inputValue();
+  assert(
+    caption.includes("Track your picks, build your record"),
+    "caption is missing the pitch",
+  );
+  assert(
+    /\/cappers\/qa-sample\?window=[a-z0-9]+$/.test(caption.trim()),
+    `caption link carries no window: ${caption.trim().split("\n").at(-1)}`,
+  );
+  assert(!caption.includes("(ET)"), "caption still stamps (ET)");
+  assert(
+    !caption.includes("undated legacy totals excluded"),
+    "caption still carries the removed coverage note",
+  );
+
   // Saved captures survive a reload and every share dialog opens.
   await page.getByRole("button", { name: "Save capture", exact: true }).click();
   await page

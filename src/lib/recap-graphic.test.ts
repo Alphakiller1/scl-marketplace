@@ -112,25 +112,39 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           [canvas.width, canvas.height],
           RECAP_DIMENSIONS[format],
         );
-        // Two photo halves and nothing else: the gold plaque tiles are gone,
-        // and with no profile logo the identity plate is drawn, not imaged.
-        assert.equal(images.length, kind === "calendar" ? 0 : 2);
+        // One draw, not two: the sport plate is cover-fitted whole, which is
+        // what stopped the equipment strip being squashed on square and
+        // portrait. With no profile logo the identity plate is drawn, not
+        // imaged, so nothing else reaches drawImage.
+        assert.equal(images.length, kind === "calendar" ? 0 : 1);
         assert(
           texts.some((t) => t.value === "S"),
           `${format}: initials should stand in for a missing logo`,
         );
-        const watermark = texts.find(
-          (t) => t.value === "SCL · www.sportscappersleaderboard.com",
-        )!;
-        // The watermark's job is to be unccroppable: it sits in the body,
-        // below the identity and above the results, not at an edge.
+        // Owner feedback: the watermark is a tiled diagonal of the brand
+        // name, not one "SCL · url" chip, so no crop can remove it and
+        // nobody can pass the graphic off as their own artwork.
+        const tiles = texts.filter((t) => t.value === "SPORTS CAPPERS");
         assert(
-          watermark.y > texts.find((t) => t.value === "@sample")!.y,
-          `${format}: watermark should sit under the identity block`,
+          tiles.length >= 12,
+          `${format}: only ${tiles.length} watermark tiles on the artwork`,
+        );
+        assert.equal(
+          texts.filter((t) => t.value === "LEADERBOARD").length,
+          tiles.length,
+          `${format}: every watermark tile carries both of its lines`,
+        );
+        // The tiles are drawn in a rotated space centred on the canvas, so
+        // their recorded offsets must straddle zero: a grid that only covers
+        // one half crops away with that half.
+        assert(
+          Math.min(...tiles.map((t) => t.y)) < 0 &&
+            Math.max(...tiles.map((t) => t.y)) > 0,
+          `${format}: the tile grid does not straddle the canvas centre`,
         );
         assert(
-          watermark.y < canvas.height * 0.5,
-          `${format}: watermark drifted into the footer half`,
+          !tiles.some((t) => t.value.includes(".com")),
+          `${format}: the watermark reads as the brand name, not a URL`,
         );
         const verification = texts.find(
           (t) => t.value === "Independently verified at",
@@ -184,8 +198,8 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
         if (kind === "calendar") {
           // Labelled columns, month/year header, and real clearance - not the
           // one-pixel margin the fixed-step grid used to leave on square.
-          const record = texts.find((t) => t.value === "RECORD")!;
-          const value = texts.find((t) => t.value === "1–0–0")!;
+          const record = texts.find((t) => t.value.startsWith("RECORD"))!;
+          const value = texts.find((t) => t.value === "1–0")!;
           assert(record && value, `${format}: missing labelled record column`);
           assert(
             !texts.some((t) => t.value.includes("  /  ")),
@@ -207,11 +221,16 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             `${format}: weekday row must follow the capper identity`,
           );
         }
+        // The rotated tile grid must overshoot the canvas for its corners to
+        // stay covered once rotated, and the canvas clips the overshoot, so
+        // only content text has to land inside the export.
+        const tile = new Set(["SPORTS CAPPERS", "LEADERBOARD"]);
         for (const item of texts)
-          assert(
-            item.y <= canvas.height - 24,
-            `${kind}/${format}: text outside export`,
-          );
+          if (!tile.has(item.value))
+            assert(
+              item.y <= canvas.height - 24,
+              `${kind}/${format}: text outside export`,
+            );
       }
     const context = new Proxy(
       {},
@@ -370,9 +389,9 @@ test("an oversized panel value shrinks to fit instead of being condensed", async
       const rendered = texts.find((t) => t.value === shown);
       assert(rendered, `${tag}: the record should reach a panel as ${shown}`);
       sizes[tag] = rendered.size;
-      // 376px is the panel's text box; the drawn string must land inside it.
+      // 440px is the panel's text box; the drawn string must land inside it.
       assert(
-        shown.length * rendered.size * 0.56 <= 376,
+        shown.length * rendered.size * 0.56 <= 440,
         `${tag}: ${shown} still overflows the panel at ${rendered.size}px`,
       );
       assert(
@@ -467,7 +486,7 @@ test("every calendar month length clears the footer and fills its canvas", async
           "All sports",
         );
         const where = `${month}/${format}`;
-        const value = texts.find((t) => t.value === "1–0–0")!;
+        const value = texts.find((t) => t.value === "1–0")!;
         const verification = texts.find(
           (t) =>
             t.value === "Results tracked at" ||
@@ -487,8 +506,16 @@ test("every calendar month length clears the footer and fills its canvas", async
           Math.max(above, below) < canvas.height / 3,
           `${where}: ${Math.round(Math.max(above, below))}px gap on a ${canvas.height}px canvas`,
         );
+        // The watermark is a rotated tile grid, so it must overshoot the
+        // canvas for its corners to stay covered once rotated; the canvas
+        // clips the overshoot. Only content text has to land inside.
+        const tile = new Set(["SPORTS CAPPERS", "LEADERBOARD"]);
         for (const item of texts)
-          assert(item.y <= canvas.height - 24, `${where}: text outside export`);
+          if (!tile.has(item.value))
+            assert(
+              item.y <= canvas.height - 24,
+              `${where}: text outside export`,
+            );
       }
     }
   });
@@ -510,11 +537,18 @@ test("the identity plate takes the logo's shape instead of letterboxing it", asy
   async function plate(naturalWidth: number, naturalHeight: number) {
     const original = Object.getOwnPropertyDescriptor(globalThis, "Image");
     class Shaped {
-      naturalWidth = naturalWidth;
-      naturalHeight = naturalHeight;
+      // The sport plate keeps real dimensions; only the logo under test takes
+      // the shape being probed. drawRecapPhoto skips a dimensionless image, so
+      // one shared stub size would hide the plate's own draw.
+      naturalWidth = 1080;
+      naturalHeight = 1350;
       onload: (() => void) | null = null;
       onerror: (() => void) | null = null;
-      set src(_value: string) {
+      set src(value: string) {
+        if (value.includes("logo.png")) {
+          this.naturalWidth = naturalWidth;
+          this.naturalHeight = naturalHeight;
+        }
         queueMicrotask(() => this.onload?.());
       }
     }
@@ -621,8 +655,8 @@ test("the identity plate takes the logo's shape instead of letterboxing it", asy
   const initials = await plate(0, 0);
   assert.equal(initials.result.usedFallback, true);
   // The two photo halves and nothing else: the plate is drawn, not imaged.
-  assert.equal(initials.drawn.length, 2, "no logo, no logo image drawn");
-  assert.equal(square.drawn.length, 3, "a logo adds exactly one draw");
+  assert.equal(initials.drawn.length, 1, "no logo, only the plate is drawn");
+  assert.equal(square.drawn.length, 2, "a logo adds exactly one draw");
   assert.equal(
     initials.boxWidth,
     initials.boxHeight,

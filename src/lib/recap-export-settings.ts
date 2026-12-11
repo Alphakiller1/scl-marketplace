@@ -15,8 +15,10 @@ const recapSettingsSchema = z.object({
   from: z.string(),
   to: z.string(),
   format: z.enum(["portrait", "square", "story"]),
+  // No `date`: the owners made the period and as-of date compulsory, so the
+  // toggle is gone. Zod strips the key, which lets a setting saved before
+  // that change restore instead of being thrown away.
   visible: z.object({
-    date: z.boolean(),
     sport: z.boolean(),
     units: z.boolean(),
     record: z.boolean(),

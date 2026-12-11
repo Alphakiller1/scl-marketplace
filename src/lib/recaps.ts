@@ -12,6 +12,21 @@ export const RECAP_PERIODS = [
   ["custom", "Custom dates"],
 ] as const;
 export type RecapPeriod = (typeof RECAP_PERIODS)[number][0];
+/**
+ * The profile scope that matches each recap period, so the link under a
+ * recap opens the same numbers the graphic shows. A custom range and a
+ * month calendar have no profile equivalent, so they link unscoped.
+ */
+export const RECAP_PERIOD_WINDOW: Partial<Record<RecapPeriod, string>> = {
+  yesterday: "1d",
+  "7": "7d",
+  "14": "14d",
+  "30": "30d",
+  "60": "60d",
+  "90": "90d",
+  ytd: "ytd",
+  all: "all",
+};
 export type RecapPosition = {
   date: string;
   sport: string;
@@ -40,7 +55,6 @@ export type RecapOptions = {
   to: string;
   format: "portrait" | "square" | "story";
   visible: {
-    date: boolean;
     sport: boolean;
     units: boolean;
     record: boolean;
@@ -169,9 +183,9 @@ export function summarizeRecap(
     coverage:
       career && data.hasLegacy
         ? "Includes imported career totals"
-        : data.hasLegacy
-          ? "Dated settled picks only; undated legacy totals excluded"
-          : "",
+        : // The owner removed the dated-picks note: a dated recap excluding
+          // undated legacy totals is the normal case, not a caveat.
+          "",
   };
 }
 export function bestRecap(
@@ -209,6 +223,6 @@ export function defaultRecapOptions(today: string): RecapOptions {
     from: addDays(today, -30),
     to: addDays(today, -1),
     format: "portrait",
-    visible: { date: true, sport: true, units: true, record: true, roi: true },
+    visible: { sport: true, units: true, record: true, roi: true },
   };
 }

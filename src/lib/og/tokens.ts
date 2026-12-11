@@ -34,4 +34,9 @@ export type CapperOgPayload = {
   topSport: string;
   settledPicks: number;
   performanceTrend: number[];
+  /**
+   * Scope the figures describe, e.g. "Last 30 Days". Absent on the default
+   * all-time card, which needs no qualifier.
+   */
+  periodLabel?: string;
 };
