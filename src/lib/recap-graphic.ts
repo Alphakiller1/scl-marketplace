@@ -1,8 +1,13 @@
-import { SCL_PUBLIC_DOMAIN } from "@/lib/brand";
+import { SCL_BRAND_NAME, SCL_PUBLIC_DOMAIN } from "@/lib/brand";
 import { formatPct, formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import { drawRecapPhoto, recapPhotoUrl } from "@/lib/recap-artwork";
 import { OG } from "@/lib/og/tokens";
-import type { RecapData, RecapOptions, RecapSummary } from "@/lib/recaps";
+import {
+  RECAP_PERIOD_WINDOW,
+  type RecapData,
+  type RecapOptions,
+  type RecapSummary,
+} from "@/lib/recaps";
 
 /**
  * The three SCL faces, as canvas font families.
@@ -105,6 +110,32 @@ function oklch(lightness: number, chroma: number, hueDeg: number): string {
  * layered ink surfaces behind premium hairlines, with the pink->blue ramp
  * reserved for brand identity. The bevelled plate shape is kept.
  */
+const MONTH_ABBR = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
+/**
+ * "AS OF NOV 30, 2026" from an ET slate day.
+ *
+ * The owner asked for this so a capper cannot repost a months-old recap as
+ * though it were current: the graphic now states the day it was generated.
+ */
+export function asOfLabel(today: string): string {
+  const [year, month, day] = today.split("-");
+  const name = MONTH_ABBR[Number(month) - 1];
+  if (!name || !year || !day) return "";
+  return `AS OF ${name} ${Number(day)}, ${year}`;
+}
 function drawPanel(
   context: CanvasRenderingContext2D,
   left: number,
@@ -162,23 +193,35 @@ function displayValue(value: number, digits: number) {
   return Number(value.toFixed(digits)) || 0;
 }
 
+/**
+ * The words posted beside the graphic.
+ *
+ * Owner changes: the date range drops "(ET)", the dated-picks caveat is
+ * gone, the pitch line closes it, and the profile link carries the recap's
+ * own window so a reader lands on the period the graphic claims rather than
+ * on the capper's default scope.
+ */
+export const RECAP_PITCH =
+  "Track your picks, build your record, get discovered, and find cappers with verified results - all with Sports Cappers Leaderboard.";
+
+export function recapProfileUrl(data: RecapData, o: RecapOptions) {
+  const base = `https://${SCL_PUBLIC_DOMAIN}`;
+  if (!data.handle) return base;
+  const url = `${base}/cappers/${encodeURIComponent(data.handle.replace(/^@/, ""))}`;
+  const window =
+    o.kind === "calendar" ? undefined : RECAP_PERIOD_WINDOW[o.period];
+  return window ? `${url}?window=${window}` : url;
+}
+
 export function recapCaption(
   data: RecapData,
   o: RecapOptions,
   s: RecapSummary,
   sportLabel: string,
 ) {
-  return [
-    (o.visible.date
-      ? s.title + " recap"
-      : o.kind === "calendar"
-        ? "Monthly recap"
-        : "Performance recap") +
-      " — " +
-      data.name,
-    o.visible.date
-      ? `${s.start === "1900-01-01" ? "Career" : s.start} to ${s.end > data.today ? data.today : s.end} (ET)`
-      : "",
+  const facts = [
+    s.title + " recap — " + data.name,
+    `${s.start === "1900-01-01" ? "Career" : s.start} to ${s.end > data.today ? data.today : s.end}`,
     o.visible.sport ? sportLabel : "",
     o.visible.record
       ? `${formatRecord(s.stats.wins, s.stats.losses, s.stats.pushes)} W–L${s.stats.pushes ? "–P" : ""}`
@@ -186,12 +229,8 @@ export function recapCaption(
     o.visible.units ? formatUnits(displayValue(s.stats.units, 2)) + " net" : "",
     o.visible.roi ? formatRoi(displayValue(s.stats.roi, 1)) + " ROI" : "",
     s.coverage,
-    data.handle
-      ? `https://${SCL_PUBLIC_DOMAIN}/cappers/${encodeURIComponent(data.handle)}`
-      : `https://${SCL_PUBLIC_DOMAIN}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+  ].filter(Boolean);
+  return [facts.join("\n"), RECAP_PITCH, recapProfileUrl(data, o)].join("\n\n");
 }
 /** One renderer drives preview, saved captures, and exports, so they cannot diverge. */
 export async function renderRecap(
@@ -239,6 +278,8 @@ export async function renderRecap(
     ramp.addColorStop(1, OG.blue);
     return ramp;
   };
+  const fontFor = (size: number, weight: number, face: Face) =>
+    `${snapWeight(face, weight)} ${size}px ${fonts[face]}`;
   const photo = await plate;
   if (!calendar) {
     drawRecapPhoto(x, photo, width, height);
@@ -257,12 +298,12 @@ export async function renderRecap(
     x.roundRect(48, 48, width - 96, height - 70, 32);
     x.fill();
   }
+  if (calendar) drawNeonTrophy();
+  tiledWatermark();
   if (calendar) {
     x.fillStyle = brandRamp(48, 0, width - 48, 0);
     x.fillRect(48, 48, width - 96, 5);
   }
-  const fontFor = (size: number, weight: number, face: Face) =>
-    `${snapWeight(face, weight)} ${size}px ${fonts[face]}`;
 
   /**
    * Canvas `maxWidth` condenses glyphs horizontally, which left long labels
@@ -325,9 +366,8 @@ export async function renderRecap(
   }
   if (calendar) {
     // Month left, year right — the owner's reference calendar reads this way.
-    const [monthName = "", monthYear = ""] = o.visible.date
-      ? [s.title.replace(/\s+\d{4}$/, ""), s.start.slice(0, 4)]
-      : ["Monthly recap", ""];
+    const monthName = s.title.replace(/\s+\d{4}$/, ""),
+      monthYear = s.start.slice(0, 4);
     text(
       monthName.toUpperCase(),
       46,
@@ -339,28 +379,14 @@ export async function renderRecap(
       620,
       "display",
     );
-    if (monthYear)
-      text(monthYear, 28, 112, OG.mutedData, 600, "right", 994, 220, "data");
-    if (o.visible.date && s.end > data.today)
-      text(
-        "THROUGH " + data.today + " · ET",
-        17,
-        142,
-        OG.mutedData,
-        600,
-        "right",
-        994,
-        320,
-        "data",
-      );
+    text(monthYear, 28, 112, OG.mutedData, 600, "right", 994, 220, "data");
+    text(asOfLabel(data.today), 19, 143, OG.mutedData, 600, "right", 994, 330);
   } else {
     const sportTitle =
       o.visible.sport && o.sport !== "ALL" ? sportLabel + " " : "";
-    const headline =
-      sportTitle + (o.visible.date ? s.title + " recap" : "performance recap");
     const titleY = Math.round(height * 0.071);
     text(
-      headline.toUpperCase(),
+      (sportTitle + s.title + " recap").toUpperCase(),
       compact ? 72 : 90,
       titleY,
       OG.text,
@@ -369,6 +395,20 @@ export async function renderRecap(
       540,
       950,
       "display",
+    );
+    // The owner asked the card to state when it was made, so a months-old
+    // recap cannot be reposted as though it were current.
+    text(
+      asOfLabel(data.today),
+      compact ? 26 : 29,
+      titleY + (compact ? 40 : 46),
+      OG.text,
+      600,
+      "center",
+      540,
+      900,
+      "ui",
+      true,
     );
   }
   /**
@@ -453,7 +493,7 @@ export async function renderRecap(
   if (calendar) {
     text(
       data.name,
-      32,
+      36,
       logoY + 108,
       OG.text,
       700,
@@ -465,7 +505,7 @@ export async function renderRecap(
     if (data.handle)
       text(
         "@" + data.handle.replace(/^@/, ""),
-        20,
+        23,
         logoY + 145,
         OG.mutedData,
         500,
@@ -497,28 +537,200 @@ export async function renderRecap(
         860,
       );
   }
-  function watermark(y: number) {
-    x!.beginPath();
-    x!.roundRect(358, y - 20, 364, 28, 14);
-    x!.fillStyle = "#07090fe0";
-    x!.fill();
-    if (calendar) {
-      x!.lineWidth = 1;
-      x!.strokeStyle = OG.line;
+  /**
+   * The SCL trophy, behind the calendar grid, as the owners asked for.
+   *
+   * Drawn rather than loaded: the brand mark is neon line art, so canvas
+   * strokes in the brand ramp reproduce it, scale to any canvas, need no new
+   * binary asset and cannot fail to load part-way through an export. It is a
+   * background, so it is faint enough to read behind the day cells rather
+   * than compete with them. Coordinates are a 100x120 box scaled and centred
+   * on the card; this runs before the content is laid out, so it can only
+   * measure the canvas, never the blocks that will sit on top of it.
+   */
+  function drawNeonTrophy() {
+    const k = Math.min((height * 0.46) / 120, (width - 320) / 100),
+      left = 540 - (100 * k) / 2,
+      top = Math.round((48 + (height - 22)) / 2 - (120 * k) / 2),
+      px = (vx: number) => left + vx * k,
+      py = (vy: number) => top + vy * k;
+    x!.save();
+    x!.globalAlpha = 0.24;
+    x!.lineJoin = "round";
+    x!.lineCap = "round";
+    x!.shadowBlur = 16;
+    const stroke = (build: () => void, colour: string, wide: number) => {
+      x!.beginPath();
+      build();
+      x!.shadowColor = colour;
+      x!.strokeStyle = colour;
+      x!.lineWidth = wide * k;
       x!.stroke();
-    }
-    text(
-      `SCL · www.${SCL_PUBLIC_DOMAIN}`,
-      16,
-      y,
-      OG.mutedData,
-      600,
-      "center",
-      540,
-      340,
-      "ui",
-      true,
+    };
+    const line = (points: readonly (readonly [number, number])[]) => {
+      points.forEach(([vx, vy], at) =>
+        at ? x!.lineTo(px(vx), py(vy)) : x!.moveTo(px(vx), py(vy)),
+      );
+    };
+    // Crown: three points over a banded base.
+    stroke(
+      () =>
+        line([
+          [20, 34],
+          [20, 14],
+          [34, 26],
+          [50, 8],
+          [66, 26],
+          [80, 14],
+          [80, 34],
+        ]),
+      OG.pink,
+      1.6,
     );
+    for (const [vx, vy] of [
+      [20, 11],
+      [50, 5],
+      [80, 11],
+    ] as const)
+      stroke(() => x!.arc(px(vx), py(vy), 2.1 * k, 0, Math.PI * 2), OG.pink, 1);
+    stroke(
+      () => {
+        line([
+          [18, 34],
+          [82, 34],
+        ]);
+        line([
+          [18, 41],
+          [82, 41],
+        ]);
+        line([
+          [18, 34],
+          [18, 41],
+        ]);
+        line([
+          [82, 34],
+          [82, 41],
+        ]);
+      },
+      OG.pink,
+      1.5,
+    );
+    // Cup: rim, bowl, and the inner line that gives the neon its depth.
+    stroke(
+      () =>
+        line([
+          [22, 46],
+          [78, 46],
+        ]),
+      OG.pink,
+      1.6,
+    );
+    stroke(
+      () => {
+        x!.moveTo(px(24), py(47));
+        x!.bezierCurveTo(px(25), py(72), px(34), py(86), px(50), py(86));
+        x!.bezierCurveTo(px(66), py(86), px(75), py(72), px(76), py(47));
+      },
+      OG.pink,
+      1.7,
+    );
+    stroke(
+      () => {
+        x!.moveTo(px(31), py(52));
+        x!.bezierCurveTo(px(32), py(70), px(39), py(79), px(50), py(79));
+        x!.bezierCurveTo(px(61), py(79), px(68), py(70), px(69), py(52));
+      },
+      OG.pink,
+      1.1,
+    );
+    // Stem, from the bowl down to the plinth.
+    stroke(
+      () => {
+        line([
+          [45, 86],
+          [45, 98],
+        ]);
+        line([
+          [55, 86],
+          [55, 98],
+        ]);
+      },
+      OG.pink,
+      1.5,
+    );
+    // Handles and plinth take the blue end of the brand ramp.
+    stroke(
+      () => {
+        x!.moveTo(px(24), py(50));
+        x!.bezierCurveTo(px(6), py(52), px(6), py(76), px(27), py(79));
+        x!.moveTo(px(76), py(50));
+        x!.bezierCurveTo(px(94), py(52), px(94), py(76), px(73), py(79));
+      },
+      OG.blue,
+      1.6,
+    );
+    stroke(
+      () => {
+        x!.moveTo(px(22), py(99));
+        x!.lineTo(px(78), py(99));
+        x!.lineTo(px(78), py(113));
+        x!.lineTo(px(22), py(113));
+        x!.closePath();
+      },
+      OG.blue,
+      1.7,
+    );
+    for (const vx of [32, 41, 50, 59, 68])
+      stroke(
+        () => x!.arc(px(vx), py(106), 1.6 * k, 0, Math.PI * 2),
+        OG.blue,
+        1,
+      );
+    x!.shadowBlur = 0;
+    x!.restore();
+  }
+  /**
+   * A tiled watermark, not a single chip.
+   *
+   * The owner asked for the repeating treatment other capper graphics use:
+   * one chip can be cropped off, while a field of marks cannot be removed
+   * without destroying the image it is protecting. It spells the brand out
+   * ("SPORTS CAPPERS LEADERBOARD") instead of the old "SCL · <url>", and is
+   * drawn straight after the background so every panel, number and label
+   * sits cleanly on top of it.
+   */
+  function tiledWatermark() {
+    const [top, bottom] =
+      SCL_BRAND_NAME.toUpperCase().split(/\s+(?=LEADERBOARD$)/);
+    if (!top || !bottom) return;
+    x!.save();
+    if (calendar) {
+      // On a calendar export the card is the artwork. Tiles painted on the
+      // black gutter outside it read brighter than the ones on the card, so
+      // the grid is clipped to the card's own rounded rect.
+      x!.beginPath();
+      x!.roundRect(48, 48, width - 96, height - 70, 32);
+      x!.clip();
+    }
+    x!.globalAlpha = calendar ? 0.05 : 0.07;
+    x!.fillStyle = "#FFFFFF";
+    x!.textAlign = "center";
+    x!.letterSpacing = "1px";
+    x!.font = fontFor(21, 700, "ui");
+    x!.translate(width / 2, height / 2);
+    x!.rotate(-0.36);
+    const reach = Math.ceil(Math.hypot(width, height)),
+      stepX = 330,
+      stepY = 132;
+    for (let gy = -reach; gy <= reach; gy += stepY) {
+      const stagger = (Math.round(gy / stepY) % 2 ? stepX / 2 : 0) - stepX / 2;
+      for (let gx = -reach; gx <= reach; gx += stepX) {
+        x!.fillText(top, gx + stagger, gy);
+        x!.fillText(bottom, gx + stagger, gy + 24);
+      }
+    }
+    x!.letterSpacing = "0px";
+    x!.restore();
   }
   const units = displayValue(s.stats.units, 2);
   const roi = displayValue(s.stats.roi, 1);
@@ -533,7 +745,16 @@ export async function renderRecap(
       size: number;
       face: Face;
     }[] = [];
-    const numberSize = compact ? 72 : 88;
+    /**
+     * Owner feedback: the four figures should read larger. They are set to a
+     * single shared size - the largest at which the longest of them still
+     * fits - rather than each shrinking on its own, so a long record cannot
+     * leave the panels mismatched. The panel itself widened from 428 to 452
+     * to buy that size back.
+     */
+    const panelWidth = 470,
+      valueRoom = panelWidth - 30;
+    const numberSize = compact ? 86 : 104;
     if (o.visible.units)
       items.push({
         label: "NET UNITS",
@@ -545,8 +766,11 @@ export async function renderRecap(
       });
     if (o.visible.record)
       items.push({
-        label: "RECORD · W–L–P",
-        value: `${s.stats.wins}–${s.stats.losses}–${s.stats.pushes}`,
+        // Pushes are shown only when there are any, exactly as
+        // `formatRecord` does everywhere else in the product. Always
+        // printing "–0" cost the whole grid two characters of type size.
+        label: `RECORD · W–L${s.stats.pushes ? "–P" : ""}`,
+        value: `${s.stats.wins}–${s.stats.losses}${s.stats.pushes ? "–" + s.stats.pushes : ""}`,
         tone: OG.text,
         order: 0,
         size: numberSize,
@@ -574,14 +798,21 @@ export async function renderRecap(
         value: s.stats.wins + s.stats.losses ? formatPct(winPct) : "--",
         tone: OG.text,
         order: 2,
-        size: compact ? 66 : 80,
+        size: numberSize,
         face: "data" as const,
       });
     }
     const start = Math.round(height * 0.415),
       step = Math.round(height * 0.164);
-    watermark(start - 15);
     items.sort((a, b) => a.order - b.order);
+    const sharedValueSize = items.reduce(
+      (at, item) =>
+        Math.min(
+          at,
+          fittedSize(item.value, item.size, 700, valueRoom, item.face),
+        ),
+      numberSize,
+    );
     /**
      * A row of the grid is a share of the canvas, which on a 1920 story left
      * each panel 295px tall around two short lines of type - a hollow box.
@@ -590,56 +821,57 @@ export async function renderRecap(
      * Portrait and square have no surplus, so for them this changes nothing.
      */
     const rows = Math.ceil(items.length / 2),
-      panelHeight = Math.min(step - 20, compact ? 176 : 212),
+      panelHeight = Math.min(step - 20, compact ? 190 : 228),
       rowGap = Math.min(step - panelHeight, compact ? 24 : 32),
       rowStep = panelHeight + rowGap,
       blockTop =
         start + Math.round((step * rows - 20 - (rowStep * rows - rowGap)) / 2);
     items.forEach((item, i) => {
       const cx =
-          items.length % 2 && i === items.length - 1 ? 540 : i % 2 ? 780 : 300,
+          items.length % 2 && i === items.length - 1 ? 540 : i % 2 ? 789 : 291,
         yy = blockTop + Math.floor(i / 2) * rowStep;
       const panelTop = yy + 4;
+      const half = panelWidth / 2;
       drawPanel(
         x,
-        cx - 214,
+        cx - half,
         panelTop,
-        428,
+        panelWidth,
         panelHeight,
-        brandRamp(cx - 214, panelTop, cx + 214, panelTop + panelHeight),
+        brandRamp(cx - half, panelTop, cx + half, panelTop + panelHeight),
       );
       /**
        * Centre the label and value as one block. Fractions of the row drifted
        * them 100px apart on a 1920 story canvas, so the panel read as two
        * stranded lines instead of a stat with its caption.
        */
-      const labelCap = 14,
+      const labelCap = 18,
         pairGap = 20,
-        valueCap = Math.round(item.size * 0.72),
+        valueCap = Math.round(sharedValueSize * 0.72),
         pairTop =
           panelTop +
           Math.round((panelHeight - (labelCap + pairGap + valueCap)) / 2);
       text(
         item.label,
-        20,
+        26,
         pairTop + labelCap,
         OG.pinkText,
         600,
         "center",
         cx,
-        394,
+        valueRoom,
         "ui",
         true,
       );
       text(
         item.value,
-        item.size,
+        sharedValueSize,
         pairTop + labelCap + pairGap + valueCap,
         item.tone,
         700,
         "center",
         cx,
-        376,
+        valueRoom,
         item.face,
       );
     });
@@ -651,7 +883,6 @@ export async function renderRecap(
         OG.mutedData,
       );
   } else {
-    watermark(logoY + 188);
     if (o.visible.sport)
       text(
         sportLabel,
@@ -718,7 +949,9 @@ export async function renderRecap(
             : n < 0
               ? OG.loss + "33"
               : OG.line
-          : OG.bg;
+          : // A faint veil, not an opaque tile: the trophy behind the grid
+            // has to read through the days that carry no result too.
+            "#FFFFFF0A";
       x.beginPath();
       x.roundRect(cx - 56, yy, 112, cellH, 12);
       x.fill();
@@ -750,8 +983,8 @@ export async function renderRecap(
     const summary: { label: string; value: string; tone: string }[] = [];
     if (o.visible.record)
       summary.push({
-        label: "RECORD",
-        value: `${s.stats.wins}–${s.stats.losses}–${s.stats.pushes}`,
+        label: `RECORD · W–L${s.stats.pushes ? "–P" : ""}`,
+        value: `${s.stats.wins}–${s.stats.losses}${s.stats.pushes ? "–" + s.stats.pushes : ""}`,
         tone: OG.text,
       });
     if (o.visible.units)
@@ -776,7 +1009,7 @@ export async function renderRecap(
         const cx = Math.round(540 + (i - (summary.length - 1) / 2) * column);
         text(
           item.label,
-          compact ? 16 : 18,
+          compact ? 19 : 22,
           labelY,
           OG.pinkText,
           600,
@@ -788,7 +1021,7 @@ export async function renderRecap(
         );
         text(
           item.value,
-          compact ? 42 : 50,
+          compact ? 50 : 60,
           valueY,
           item.tone,
           700,
@@ -843,8 +1076,8 @@ export async function renderRecap(
    */
   if (includesImportedTotals) {
     // The coverage note is a sentence, not a prefix, so it keeps its own line.
-    text(trustLabel, 17, trustY - 32, OG.mutedData, 500);
-    text(url, 22, trustY, OG.text, 600, "center", 540, 920);
+    text(trustLabel, 19, trustY - 36, OG.mutedData, 500);
+    text(url, 28, trustY, OG.text, 600, "center", 540, 920);
   } else {
     const measure = (value: string, size: number) => {
       x!.font = fontFor(size, 600, "ui");
@@ -861,7 +1094,7 @@ export async function renderRecap(
     const gap = 11;
     const tickFor = (size: number) =>
       s.independentlyVerified ? Math.round(size * 0.86) + gap : 0;
-    let size = 22;
+    let size = 28;
     let labelWidth = measure(trustLabel, size);
     let urlWidth = measure(url, size);
     while (size > 15 && tickFor(size) + labelWidth + gap + urlWidth > 940) {
@@ -910,7 +1143,7 @@ export async function renderRecap(
   }
   text(
     "Historical SCL-tracked results. Past performance does not guarantee future results.",
-    15,
+    17,
     trustY + 34,
     OG.muted,
     400,

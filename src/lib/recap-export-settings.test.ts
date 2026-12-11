@@ -74,3 +74,22 @@ test("invalid stored settings are ignored", () => {
     null,
   );
 });
+
+test("a setting saved before the date toggle was removed still restores", () => {
+  const today = "2026-12-09";
+  const saved = defaultRecapOptions(today);
+  const legacy = JSON.stringify({
+    ...saved,
+    visible: { ...saved.visible, date: false },
+  });
+
+  // The dead key is dropped, not honoured and not treated as corruption:
+  // the date is compulsory now, and losing a capper's saved sport, format
+  // and period over it would be a worse answer than ignoring it.
+  const restored = readRecapSettings(legacy, today);
+  assert.deepEqual(restored, saved);
+  assert.equal(
+    (restored?.visible as Record<string, unknown> | undefined)?.date,
+    undefined,
+  );
+});
