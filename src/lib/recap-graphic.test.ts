@@ -121,30 +121,28 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           texts.some((t) => t.value === "S"),
           `${format}: initials should stand in for a missing logo`,
         );
-        // Owner feedback: the watermark is a tiled diagonal of the brand
-        // name, not one "SCL · url" chip, so no crop can remove it and
-        // nobody can pass the graphic off as their own artwork.
-        const tiles = texts.filter((t) => t.value === "SPORTS CAPPERS");
-        assert(
-          tiles.length >= 12,
-          `${format}: only ${tiles.length} watermark tiles on the artwork`,
+        // Owner feedback: the watermark spells the brand out, where it used
+        // to read "SCL · <url>". One mark, as on their reference - an
+        // intermediate pass tiled it across the artwork, which none of the
+        // graphics they sent does.
+        const marks = texts.filter(
+          (t) => t.value === "SPORTS CAPPERS LEADERBOARD",
         );
-        assert.equal(
-          texts.filter((t) => t.value === "LEADERBOARD").length,
-          tiles.length,
-          `${format}: every watermark tile carries both of its lines`,
-        );
-        // The tiles are drawn in a rotated space centred on the canvas, so
-        // their recorded offsets must straddle zero: a grid that only covers
-        // one half crops away with that half.
+        assert.equal(marks.length, 1, `${format}: expected one watermark`);
         assert(
-          Math.min(...tiles.map((t) => t.y)) < 0 &&
-            Math.max(...tiles.map((t) => t.y)) > 0,
-          `${format}: the tile grid does not straddle the canvas centre`,
+          !texts.some((t) => /^SCL\b/.test(t.value)),
+          `${format}: the watermark should not abbreviate the brand`,
+        );
+        const watermark = marks[0]!;
+        // It sits in the body, under the identity and above the results, so
+        // it is not the first thing a crop takes.
+        assert(
+          watermark.y > texts.find((t) => t.value === "@sample")!.y,
+          `${format}: watermark should sit under the identity block`,
         );
         assert(
-          !tiles.some((t) => t.value.includes(".com")),
-          `${format}: the watermark reads as the brand name, not a URL`,
+          watermark.y < canvas.height * 0.5,
+          `${format}: watermark drifted into the footer half`,
         );
         const verification = texts.find(
           (t) => t.value === "Independently verified at",
@@ -182,8 +180,15 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           url.x + spans(url) <= 1020,
           `${format}: trust line overruns the canvas by ${Math.round(url.x + spans(url) - 1020)}px`,
         );
+        // The brand is spelled out once, in the body. The footer wordmark
+        // the owners asked to drop sat between the trust label and the URL,
+        // so what this guards is the footer, not the name itself.
         assert(
-          !texts.some((t) => t.value === "SPORTS CAPPERS LEADERBOARD"),
+          !texts.some(
+            (t) =>
+              t.value === "SPORTS CAPPERS LEADERBOARD" &&
+              t.y >= verification.y - 40,
+          ),
           `${format}: the footer wordmark is gone; the URL carries the brand`,
         );
         // The headline already names the month, so the date/pick chip under
@@ -221,16 +226,11 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             `${format}: weekday row must follow the capper identity`,
           );
         }
-        // The rotated tile grid must overshoot the canvas for its corners to
-        // stay covered once rotated, and the canvas clips the overshoot, so
-        // only content text has to land inside the export.
-        const tile = new Set(["SPORTS CAPPERS", "LEADERBOARD"]);
         for (const item of texts)
-          if (!tile.has(item.value))
-            assert(
-              item.y <= canvas.height - 24,
-              `${kind}/${format}: text outside export`,
-            );
+          assert(
+            item.y <= canvas.height - 24,
+            `${kind}/${format}: text outside export`,
+          );
       }
     const context = new Proxy(
       {},
@@ -506,16 +506,8 @@ test("every calendar month length clears the footer and fills its canvas", async
           Math.max(above, below) < canvas.height / 3,
           `${where}: ${Math.round(Math.max(above, below))}px gap on a ${canvas.height}px canvas`,
         );
-        // The watermark is a rotated tile grid, so it must overshoot the
-        // canvas for its corners to stay covered once rotated; the canvas
-        // clips the overshoot. Only content text has to land inside.
-        const tile = new Set(["SPORTS CAPPERS", "LEADERBOARD"]);
         for (const item of texts)
-          if (!tile.has(item.value))
-            assert(
-              item.y <= canvas.height - 24,
-              `${where}: text outside export`,
-            );
+          assert(item.y <= canvas.height - 24, `${where}: text outside export`);
       }
     }
   });

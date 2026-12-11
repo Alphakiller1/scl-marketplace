@@ -299,7 +299,6 @@ export async function renderRecap(
     x.fill();
   }
   if (calendar) drawNeonTrophy();
-  tiledWatermark();
   if (calendar) {
     x.fillStyle = brandRamp(48, 0, width - 48, 0);
     x.fillRect(48, 48, width - 96, 5);
@@ -380,7 +379,7 @@ export async function renderRecap(
       "display",
     );
     text(monthYear, 28, 112, OG.mutedData, 600, "right", 994, 220, "data");
-    text(asOfLabel(data.today), 19, 143, OG.mutedData, 600, "right", 994, 330);
+    text(asOfLabel(data.today), 23, 145, OG.mutedData, 600, "right", 994, 360);
   } else {
     const sportTitle =
       o.visible.sport && o.sport !== "ALL" ? sportLabel + " " : "";
@@ -690,47 +689,56 @@ export async function renderRecap(
     x!.restore();
   }
   /**
-   * A tiled watermark, not a single chip.
+   * One brand watermark, spelled out, set the way the owners' reference sets
+   * it: a centred line of tracked caps with a hairline rule either side.
    *
-   * The owner asked for the repeating treatment other capper graphics use:
-   * one chip can be cropped off, while a field of marks cannot be removed
-   * without destroying the image it is protecting. It spells the brand out
-   * ("SPORTS CAPPERS LEADERBOARD") instead of the old "SCL · <url>", and is
-   * drawn straight after the background so every panel, number and label
-   * sits cleanly on top of it.
+   * It carries the brand name instead of the old "SCL · <url>", which is the
+   * change the owners asked for. An intermediate pass tiled the name
+   * diagonally across the whole artwork so that no crop could remove it;
+   * none of the eight reference graphics they sent carries such a field, so
+   * that is gone and this single line stands in its place.
    */
-  function tiledWatermark() {
-    const [top, bottom] =
-      SCL_BRAND_NAME.toUpperCase().split(/\s+(?=LEADERBOARD$)/);
-    if (!top || !bottom) return;
+  function brandWatermark(y: number) {
+    const name = SCL_BRAND_NAME.toUpperCase(),
+      size = 20;
     x!.save();
-    if (calendar) {
-      // On a calendar export the card is the artwork. Tiles painted on the
-      // black gutter outside it read brighter than the ones on the card, so
-      // the grid is clipped to the card's own rounded rect.
-      x!.beginPath();
-      x!.roundRect(48, 48, width - 96, height - 70, 32);
-      x!.clip();
-    }
-    x!.globalAlpha = calendar ? 0.05 : 0.07;
-    x!.fillStyle = "#FFFFFF";
-    x!.textAlign = "center";
-    x!.letterSpacing = "1px";
-    x!.font = fontFor(21, 700, "ui");
-    x!.translate(width / 2, height / 2);
-    x!.rotate(-0.36);
-    const reach = Math.ceil(Math.hypot(width, height)),
-      stepX = 330,
-      stepY = 132;
-    for (let gy = -reach; gy <= reach; gy += stepY) {
-      const stagger = (Math.round(gy / stepY) % 2 ? stepX / 2 : 0) - stepX / 2;
-      for (let gx = -reach; gx <= reach; gx += stepX) {
-        x!.fillText(top, gx + stagger, gy);
-        x!.fillText(bottom, gx + stagger, gy + 24);
-      }
-    }
+    // Measured in the exact face and tracking the line is drawn in, so the
+    // rules meet the text rather than guessing at its width.
+    x!.letterSpacing = "3px";
+    x!.font = fontFor(size, 700, "ui");
+    const measured = x!.measureText?.(name)?.width,
+      half =
+        (typeof measured === "number" && Number.isFinite(measured)
+          ? Math.min(560, measured)
+          : 420) / 2;
     x!.letterSpacing = "0px";
+    if (!calendar) {
+      /**
+       * A soft band, not the old chip. The reference carries no pill, but
+       * the line still has to clear whatever photograph sits under it; a
+       * gradient with no hard edge shades the type without drawing a box.
+       */
+      const reach = half + 190,
+        band = x!.createLinearGradient(540 - reach, 0, 540 + reach, 0);
+      band.addColorStop(0, "#04070f00");
+      band.addColorStop(0.5, "#04070fcc");
+      band.addColorStop(1, "#04070f00");
+      x!.fillStyle = band;
+      x!.fillRect(540 - reach, y - 27, reach * 2, 40);
+    }
+    x!.strokeStyle = OG.line;
+    x!.lineWidth = 1;
+    for (const [from, to] of [
+      [540 - half - 112, 540 - half - 20],
+      [540 + half + 20, 540 + half + 112],
+    ] as const) {
+      x!.beginPath();
+      x!.moveTo(from, y - 7);
+      x!.lineTo(to, y - 7);
+      x!.stroke();
+    }
     x!.restore();
+    text(name, size, y, OG.mutedData, 700, "center", 540, 600, "ui", true);
   }
   const units = displayValue(s.stats.units, 2);
   const roi = displayValue(s.stats.roi, 1);
@@ -804,6 +812,7 @@ export async function renderRecap(
     }
     const start = Math.round(height * 0.415),
       step = Math.round(height * 0.164);
+    brandWatermark(start - 15);
     items.sort((a, b) => a.order - b.order);
     const sharedValueSize = items.reduce(
       (at, item) =>
@@ -883,6 +892,7 @@ export async function renderRecap(
         OG.mutedData,
       );
   } else {
+    brandWatermark(logoY + 188);
     if (o.visible.sport)
       text(
         sportLabel,
@@ -993,6 +1003,15 @@ export async function renderRecap(
         value: formatUnits(units),
         tone: units > 0 ? OG.win : units < 0 ? OG.loss : OG.text,
       });
+    if (o.visible.sport)
+      summary.push({
+        label: "WIN RATE",
+        value:
+          s.stats.wins + s.stats.losses
+            ? formatPct(displayValue(s.stats.winPct, 1))
+            : "--",
+        tone: OG.text,
+      });
     if (o.visible.roi)
       summary.push({
         label: "ROI",
@@ -1001,12 +1020,48 @@ export async function renderRecap(
       });
     const labelY = start + 27 + gridHeight + gridGap,
       valueY = labelY + valueGap,
-      column = Math.min(300, Math.floor(920 / Math.max(1, summary.length)));
+      valueSize = compact ? 50 : 60,
+      gutter = 18;
+    /**
+     * Columns are proportional to what they hold, not equal slices.
+     *
+     * Equal slices made a four-column summary punish its longest value: a
+     * `48-24-18` record shrank to 49px beside a 60px ROI, which is the
+     * unevenness the owners asked us to fix on the panels. Sizing each
+     * column to its own content leaves every value the same share of its
+     * box, so one fitted size clears all four at full height.
+     */
+    const natural = summary.map((item) => {
+      x!.font = fontFor(valueSize, 700, "data");
+      const measured = x!.measureText?.(item.value)?.width;
+      return typeof measured === "number" &&
+        Number.isFinite(measured) &&
+        measured > 0
+        ? measured
+        : item.value.length * valueSize * 0.56;
+    });
+    // Bounded by the card, not the canvas: a block laid out to 1000px ran
+    // its last column past the card's right edge.
+    const block = width - 136,
+      columnRoom = block - gutter * Math.max(1, summary.length),
+      total = natural.reduce((sum, at) => sum + at, 0) || 1,
+      widths = natural.map((at) => (at / total) * columnRoom),
+      sharedSize = summary.reduce(
+        (at, item, i) =>
+          Math.min(
+            at,
+            fittedSize(item.value, valueSize, 700, widths[i]!, "data"),
+          ),
+        valueSize,
+      );
     if (!s.stats.settled)
       text("No settled results this month", 23, valueY, OG.mutedData);
-    else
+    else {
+      let cursor = (width - block) / 2;
       summary.forEach((item, i) => {
-        const cx = Math.round(540 + (i - (summary.length - 1) / 2) * column);
+        const span = widths[i]!,
+          cx = Math.round(cursor + gutter / 2 + span / 2);
+        cursor += span + gutter;
         text(
           item.label,
           compact ? 19 : 22,
@@ -1015,22 +1070,23 @@ export async function renderRecap(
           600,
           "center",
           cx,
-          column - 24,
+          span,
           "ui",
           true,
         );
         text(
           item.value,
-          compact ? 50 : 60,
+          sharedSize,
           valueY,
           item.tone,
           700,
           "center",
           cx,
-          column - 24,
+          span,
           "data",
         );
       });
+    }
   }
   const includesImportedTotals =
     !calendar && o.period === "all" && data.hasLegacy;
