@@ -64,7 +64,17 @@ const PAIRS: [string, string, string, number][] = [
   ["calendar month heading", OG.text, CARD, 3],
   ["calendar handle", OG.mutedData, CARD, 4.5],
   ["calendar sport label", OG.pinkText, CARD, 4.5],
-  ["calendar watermark", OG.mutedData, over(INK + "e0", CARD), 4.5],
+  // The watermark lost its pill: on the calendar it sits on the bare card,
+  // and on a photographic layout on a soft 80% band. The band's worst case
+  // is the brightest possible photograph under it, so that is what is
+  // asserted here rather than the dark artwork we happen to ship.
+  ["calendar watermark", OG.mutedData, CARD, 4.5],
+  [
+    "watermark over artwork, worst case",
+    OG.mutedData,
+    over("#04070fcc", "#ffffff"),
+    4.5,
+  ],
   ["calendar disclaimer", OG.muted, CARD, 4.5],
   ["calendar url", OG.text, CARD, 4.5],
   // The tinted pill is gone, so the trust label now sits on the bare surface.
