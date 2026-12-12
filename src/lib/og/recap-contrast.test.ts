@@ -44,25 +44,20 @@ const CARD = OG.card;
 const INK = OG.bg;
 // 4.5:1 for body text, 3:1 for the oversized display values (WCAG 1.4.3).
 const PAIRS: [string, string, string, number][] = [
-  ["calendar weekday", OG.muted, CARD, 4.5],
-  [
-    "calendar day number on a win",
-    OG.mutedData,
-    over(OG.win + "33", CARD),
-    4.5,
-  ],
+  ["calendar weekday", OG.mutedData, INK, 4.5],
+  ["calendar day number on a win", OG.mutedData, over(OG.win + "33", INK), 4.5],
   [
     "calendar day number on a loss",
     OG.mutedData,
-    over(OG.loss + "33", CARD),
+    over(OG.loss + "33", INK),
     4.5,
   ],
-  ["calendar win units", OG.win, over(OG.win + "33", CARD), 4.5],
-  ["calendar loss units", OG.lossOnTint, over(OG.loss + "33", CARD), 4.5],
+  ["calendar win units", OG.win, over(OG.win + "33", INK), 4.5],
+  ["calendar loss units", OG.lossOnTint, over(OG.loss + "33", INK), 4.5],
   ["calendar push units", OG.text, OG.line, 4.5],
-  ["calendar summary label", OG.pinkText, CARD, 4.5],
+  ["calendar summary label", OG.pinkText, INK, 4.5],
   ["calendar month heading", OG.text, CARD, 3],
-  ["calendar handle", OG.mutedData, CARD, 4.5],
+  ["calendar handle", OG.text, CARD, 4.5],
   ["calendar sport label", OG.pinkText, CARD, 4.5],
   // The watermark lost its pill: on the calendar it sits on the bare card,
   // and on a photographic layout on a soft 80% band. The band's worst case

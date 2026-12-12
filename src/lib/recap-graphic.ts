@@ -270,6 +270,8 @@ export async function renderRecap(
   const x = canvas.getContext("2d");
   if (!x) throw Error("Your browser cannot render this graphic.");
   const compact = height === 1080;
+  const titleSize = compact ? 72 : 90;
+  const dateSize = compact ? 26 : 29;
   /** The wordmark/trophy ramp - the one gradient the design contract allows. */
   const brandRamp = (x0: number, y0: number, x1: number, y1: number) => {
     const ramp = x!.createLinearGradient(x0, y0, x1, y1);
@@ -298,7 +300,6 @@ export async function renderRecap(
     x.roundRect(48, 48, width - 96, height - 70, 32);
     x.fill();
   }
-  if (calendar) drawNeonTrophy();
   drawBackgroundWatermark();
 
   function drawBackgroundWatermark() {
@@ -402,24 +403,35 @@ export async function renderRecap(
       monthYear = s.start.slice(0, 4);
     text(
       monthName.toUpperCase(),
-      46,
-      114,
+      titleSize,
+      132,
       OG.text,
       700,
       "left",
       86,
-      620,
+      360,
       "display",
     );
-    text(monthYear, 28, 112, OG.mutedData, 600, "right", 994, 220, "data");
-    text(asOfLabel(data.today), 23, 145, OG.mutedData, 600, "right", 994, 360);
+    text(monthYear, 36, 112, OG.text, 600, "right", 994, 220, "data");
+    text(
+      asOfLabel(data.today),
+      dateSize,
+      151,
+      OG.text,
+      600,
+      "right",
+      994,
+      310,
+      "ui",
+      true,
+    );
   } else {
     const sportTitle =
       o.visible.sport && o.sport !== "ALL" ? sportLabel + " " : "";
     const titleY = Math.round(height * 0.071);
     text(
       (sportTitle + s.title + " recap").toUpperCase(),
-      compact ? 72 : 90,
+      titleSize,
       titleY,
       OG.text,
       700,
@@ -432,7 +444,7 @@ export async function renderRecap(
     // recap cannot be reposted as though it were current.
     text(
       asOfLabel(data.today),
-      compact ? 26 : 29,
+      dateSize,
       titleY + (compact ? 40 : 46),
       OG.text,
       600,
@@ -523,9 +535,18 @@ export async function renderRecap(
   x.lineWidth = calendar ? 2 : 3;
   x.stroke();
   if (calendar) {
+    x.save();
+    x.translate(width / 2, logoY + 114);
+    x.scale((width - 136) / 2, 86);
+    const identityShade = x.createRadialGradient(0, 0, 0.45, 0, 0, 1);
+    identityShade.addColorStop(0, OG.card);
+    identityShade.addColorStop(1, OG.card + "00");
+    x.fillStyle = identityShade;
+    x.fillRect(-1, -1, 2, 2);
+    x.restore();
     text(
-      data.name,
-      36,
+      data.name.toUpperCase(),
+      compact ? 42 : 46,
       logoY + 108,
       OG.text,
       700,
@@ -537,10 +558,10 @@ export async function renderRecap(
     if (data.handle)
       text(
         "@" + data.handle.replace(/^@/, ""),
-        23,
-        logoY + 145,
-        OG.mutedData,
-        500,
+        compact ? 34 : 36,
+        logoY + 148,
+        OG.text,
+        600,
         "center",
         540,
         860,
@@ -569,156 +590,80 @@ export async function renderRecap(
         860,
       );
   }
-  /**
-   * The SCL trophy, behind the calendar grid, as the owners asked for.
-   *
-   * Drawn rather than loaded: the brand mark is neon line art, so canvas
-   * strokes in the brand ramp reproduce it, scale to any canvas, need no new
-   * binary asset and cannot fail to load part-way through an export. It is a
-   * background, so it is faint enough to read behind the day cells rather
-   * than compete with them. Coordinates are a 100x120 box scaled and centred
-   * on the card; this runs before the content is laid out, so it can only
-   * measure the canvas, never the blocks that will sit on top of it.
-   */
-  function drawNeonTrophy() {
-    const k = Math.min((height * 0.46) / 120, (width - 320) / 100),
-      left = 540 - (100 * k) / 2,
-      top = Math.round((48 + (height - 22)) / 2 - (120 * k) / 2),
-      px = (vx: number) => left + vx * k,
-      py = (vy: number) => top + vy * k;
+  /** Crown, stepped handles, and tapered cup based on the reference motif. */
+  function drawCalendarTrophy(gridTop: number, gridHeight: number) {
+    const scale = Math.min(gridHeight / 116, (width - 360) / 120);
+    const left = width / 2 - 60 * scale;
+    const top = gridTop + (gridHeight - 116 * scale) / 2;
+
     x!.save();
-    x!.globalAlpha = 0.24;
+    x!.translate(left, top);
+    x!.scale(scale, scale);
     x!.lineJoin = "round";
     x!.lineCap = "round";
-    x!.shadowBlur = 16;
-    const stroke = (build: () => void, colour: string, wide: number) => {
-      x!.beginPath();
-      build();
-      x!.shadowColor = colour;
-      x!.strokeStyle = colour;
-      x!.lineWidth = wide * k;
-      x!.stroke();
+    x!.strokeStyle = brandRamp(0, 0, 0, 116);
+    x!.beginPath();
+    const outline = (points: readonly (readonly [number, number])[]) => {
+      const [[firstX, firstY], ...rest] = points;
+      x!.moveTo(firstX, firstY);
+      for (const [pointX, pointY] of rest) x!.lineTo(pointX, pointY);
     };
-    const line = (points: readonly (readonly [number, number])[]) => {
-      points.forEach(([vx, vy], at) =>
-        at ? x!.lineTo(px(vx), py(vy)) : x!.moveTo(px(vx), py(vy)),
-      );
-    };
-    // Crown: three points over a banded base.
-    stroke(
-      () =>
-        line([
-          [20, 34],
-          [20, 14],
-          [34, 26],
-          [50, 8],
-          [66, 26],
-          [80, 14],
-          [80, 34],
-        ]),
-      OG.pink,
-      1.6,
-    );
-    for (const [vx, vy] of [
-      [20, 11],
-      [50, 5],
-      [80, 11],
-    ] as const)
-      stroke(() => x!.arc(px(vx), py(vy), 2.1 * k, 0, Math.PI * 2), OG.pink, 1);
-    stroke(
-      () => {
-        line([
-          [18, 34],
-          [82, 34],
-        ]);
-        line([
-          [18, 41],
-          [82, 41],
-        ]);
-        line([
-          [18, 34],
-          [18, 41],
-        ]);
-        line([
-          [82, 34],
-          [82, 41],
-        ]);
-      },
-      OG.pink,
-      1.5,
-    );
-    // Cup: rim, bowl, and the inner line that gives the neon its depth.
-    stroke(
-      () =>
-        line([
-          [22, 46],
-          [78, 46],
-        ]),
-      OG.pink,
-      1.6,
-    );
-    stroke(
-      () => {
-        x!.moveTo(px(24), py(47));
-        x!.bezierCurveTo(px(25), py(72), px(34), py(86), px(50), py(86));
-        x!.bezierCurveTo(px(66), py(86), px(75), py(72), px(76), py(47));
-      },
-      OG.pink,
-      1.7,
-    );
-    stroke(
-      () => {
-        x!.moveTo(px(31), py(52));
-        x!.bezierCurveTo(px(32), py(70), px(39), py(79), px(50), py(79));
-        x!.bezierCurveTo(px(61), py(79), px(68), py(70), px(69), py(52));
-      },
-      OG.pink,
-      1.1,
-    );
-    // Stem, from the bowl down to the plinth.
-    stroke(
-      () => {
-        line([
-          [45, 86],
-          [45, 98],
-        ]);
-        line([
-          [55, 86],
-          [55, 98],
-        ]);
-      },
-      OG.pink,
-      1.5,
-    );
-    // Handles and plinth take the blue end of the brand ramp.
-    stroke(
-      () => {
-        x!.moveTo(px(24), py(50));
-        x!.bezierCurveTo(px(6), py(52), px(6), py(76), px(27), py(79));
-        x!.moveTo(px(76), py(50));
-        x!.bezierCurveTo(px(94), py(52), px(94), py(76), px(73), py(79));
-      },
-      OG.blue,
-      1.6,
-    );
-    stroke(
-      () => {
-        x!.moveTo(px(22), py(99));
-        x!.lineTo(px(78), py(99));
-        x!.lineTo(px(78), py(113));
-        x!.lineTo(px(22), py(113));
-        x!.closePath();
-      },
-      OG.blue,
-      1.7,
-    );
-    for (const vx of [32, 41, 50, 59, 68])
-      stroke(
-        () => x!.arc(px(vx), py(106), 1.6 * k, 0, Math.PI * 2),
-        OG.blue,
-        1,
-      );
-    x!.shadowBlur = 0;
+    outline([
+      [23, 35],
+      [12, 8],
+      [35, 20],
+      [60, 4],
+      [85, 20],
+      [108, 8],
+      [97, 35],
+    ]);
+    x!.moveTo(20, 38);
+    x!.lineTo(100, 38);
+    x!.bezierCurveTo(94, 62, 82, 77, 60, 82);
+    x!.bezierCurveTo(38, 77, 26, 62, 20, 38);
+    outline([
+      [32, 38],
+      [60, 80],
+      [88, 38],
+    ]);
+    outline([
+      [20, 40],
+      [5, 40],
+      [15, 60],
+      [32, 63],
+    ]);
+    outline([
+      [100, 40],
+      [115, 40],
+      [105, 60],
+      [88, 63],
+    ]);
+    x!.moveTo(56, 86);
+    x!.lineTo(64, 86);
+    x!.quadraticCurveTo(65, 96, 77, 103);
+    x!.lineTo(43, 103);
+    x!.quadraticCurveTo(55, 96, 56, 86);
+    outline([
+      [38, 103],
+      [82, 103],
+      [87, 110],
+      [33, 110],
+      [38, 103],
+    ]);
+    outline([
+      [31, 105],
+      [13, 105],
+      [6, 113],
+      [114, 113],
+      [107, 105],
+      [89, 105],
+    ]);
+    x!.globalAlpha = 0.07;
+    x!.lineWidth = 5;
+    x!.stroke();
+    x!.globalAlpha = 0.24;
+    x!.lineWidth = 1.5;
+    x!.stroke();
     x!.restore();
   }
   /** Centered brand line with a hairline rule on each side. */
@@ -957,12 +902,22 @@ export async function renderRecap(
         limit - (headTop + 27 + gridHeight + gridGap + valueGap),
       ),
       start = headTop + Math.round(slack / 2);
+    const labelY = start + 27 + gridHeight + gridGap;
+    const valueY = labelY + valueGap;
+    // The opaque calendar panel covers the diagonal watermark throughout
+    // the grid and monthly totals. The trophy is painted over the panel.
+    const panelTop = start - 34;
+    x.fillStyle = OG.bg;
+    x.beginPath();
+    x.roundRect(68, panelTop, width - 136, valueY + 22 - panelTop, 20);
+    x.fill();
+    drawCalendarTrophy(start + 27, gridHeight - (step - cellH));
     ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach((day, i) =>
       text(
         day,
-        16,
+        20,
         start,
-        OG.muted,
+        OG.mutedData,
         600,
         "center",
         150 + i * 130,
@@ -1027,33 +982,19 @@ export async function renderRecap(
         value: formatUnits(units),
         tone: units > 0 ? OG.win : units < 0 ? OG.loss : OG.text,
       });
-    if (o.visible.sport)
-      summary.push({
-        label: "WIN RATE",
-        value:
-          s.stats.wins + s.stats.losses
-            ? formatPct(displayValue(s.stats.winPct, 1))
-            : "--",
-        tone: OG.text,
-      });
     if (o.visible.roi)
       summary.push({
         label: "ROI",
         value: formatRoi(roi),
         tone: roi > 0 ? OG.win : roi < 0 ? OG.loss : OG.text,
       });
-    const labelY = start + 27 + gridHeight + gridGap,
-      valueY = labelY + valueGap,
-      valueSize = compact ? 50 : 60,
+    const valueSize = compact ? 50 : 60,
       gutter = 18;
     /**
      * Columns are proportional to what they hold, not equal slices.
      *
-     * Equal slices made a four-column summary punish its longest value: a
-     * `48-24-18` record shrank to 49px beside a 60px ROI, which is the
-     * unevenness the owners asked us to fix on the panels. Sizing each
-     * column to its own content leaves every value the same share of its
-     * box, so one fitted size clears all four at full height.
+     * Sizing each column to its content lets a long record keep the same
+     * fitted font size as units and ROI.
      */
     const natural = summary.map((item) => {
       x!.font = fontFor(valueSize, 700, "data");
