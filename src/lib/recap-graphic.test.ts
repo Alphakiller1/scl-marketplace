@@ -58,7 +58,13 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             [],
           images: number[][] = [];
         const rotations: number[] = [];
-        const state = { font: "", letterSpacing: "0px" };
+        const panels: {
+          top: number;
+          bottom: number;
+          at: number;
+          color: string;
+        }[] = [];
+        const state = { font: "", letterSpacing: "0px", fillStyle: "" };
         const sizeOf = (font: string) =>
           Number(/(\d+)px/.exec(font)?.[1] ?? 16);
         const context = new Proxy(
@@ -66,6 +72,20 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             fillText: (value: string, x: number, y: number) =>
               texts.push({ value, x, y, size: sizeOf(state.font) }),
             rotate: (angle: number) => rotations.push(angle),
+            roundRect: (
+              left: number,
+              top: number,
+              width: number,
+              height: number,
+            ) => {
+              if (left === 68 && width === 944)
+                panels.push({
+                  top,
+                  bottom: top + height,
+                  at: texts.length,
+                  color: state.fillStyle,
+                });
+            },
             drawImage: (_image: unknown, ...args: number[]) =>
               images.push(args),
             // Rough but monotonic in both length and size, which is all the
@@ -83,6 +103,7 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
               Reflect.get(target, key) ?? (() => ({ addColorStop() {} })),
             set: (target, key, value) => {
               if (key === "font") state.font = String(value);
+              if (key === "fillStyle") state.fillStyle = String(value);
               if (key === "letterSpacing") state.letterSpacing = String(value);
               return Reflect.set(target, key, value);
             },
@@ -235,6 +256,24 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             `${format}: calendar header must read month then year`,
           );
           const weekday = texts.find((t) => t.value === "SUN")!;
+          const panel = panels[0]!;
+          assert.equal(
+            panel.color,
+            "#07090F",
+            `${format}: the panel must hide the background marks`,
+          );
+          assert(panel.top < weekday.y && panel.bottom > value.y);
+          assert(texts.indexOf(backdrop.at(-1)!) < panel.at);
+          assert(panel.at <= texts.indexOf(weekday));
+          assert.equal(
+            texts.find((t) => t.value === "@sample")!.size,
+            format === "square" ? 34 : 36,
+          );
+          assert.equal(
+            texts.some((t) => t.value === "WIN RATE"),
+            false,
+          );
+
           assert(
             weekday.y > texts.find((t) => t.value === "@sample")!.y,
             `${format}: weekday row must follow the capper identity`,
