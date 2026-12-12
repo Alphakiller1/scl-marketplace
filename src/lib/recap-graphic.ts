@@ -299,6 +299,39 @@ export async function renderRecap(
     x.fill();
   }
   if (calendar) drawNeonTrophy();
+  drawBackgroundWatermark();
+
+  function drawBackgroundWatermark() {
+    // Paint behind the identity, results and footer in every exported format.
+    const label = SCL_BRAND_NAME.toUpperCase();
+    const rowSpacing = 164;
+    const columnSpacing = 740;
+    const reach = Math.hypot(width, height) / 2;
+    const rows = Math.ceil(reach / rowSpacing);
+    const columns = Math.ceil(reach / columnSpacing);
+
+    x!.save();
+    x!.translate(width / 2, height / 2);
+    x!.rotate(-Math.PI / 7);
+    x!.font = fontFor(36, 700, "ui");
+    x!.letterSpacing = "3px";
+    x!.textAlign = "center";
+    x!.textBaseline = "middle";
+    x!.lineWidth = 2;
+    x!.strokeStyle = "#07090f55";
+    x!.fillStyle = calendar ? "#edf1f72b" : "#edf1f73b";
+
+    for (let row = -rows; row <= rows; row++) {
+      const offset = row % 2 === 0 ? 0 : columnSpacing / 2;
+      for (let column = -columns; column <= columns; column++) {
+        const left = column * columnSpacing + offset;
+        const top = row * rowSpacing;
+        x!.strokeText(label, left, top, columnSpacing - 60);
+        x!.fillText(label, left, top, columnSpacing - 60);
+      }
+    }
+    x!.restore();
+  }
   if (calendar) {
     x.fillStyle = brandRamp(48, 0, width - 48, 0);
     x.fillRect(48, 48, width - 96, 5);
@@ -688,16 +721,7 @@ export async function renderRecap(
     x!.shadowBlur = 0;
     x!.restore();
   }
-  /**
-   * One brand watermark, spelled out, set the way the owners' reference sets
-   * it: a centred line of tracked caps with a hairline rule either side.
-   *
-   * It carries the brand name instead of the old "SCL · <url>", which is the
-   * change the owners asked for. An intermediate pass tiled the name
-   * diagonally across the whole artwork so that no crop could remove it;
-   * none of the eight reference graphics they sent carries such a field, so
-   * that is gone and this single line stands in its place.
-   */
+  /** Centered brand line with a hairline rule on each side. */
   function brandWatermark(y: number) {
     const name = SCL_BRAND_NAME.toUpperCase(),
       size = 20;

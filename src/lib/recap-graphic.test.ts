@@ -57,6 +57,7 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
         const texts: { value: string; x: number; y: number; size: number }[] =
             [],
           images: number[][] = [];
+        const rotations: number[] = [];
         const state = { font: "", letterSpacing: "0px" };
         const sizeOf = (font: string) =>
           Number(/(\d+)px/.exec(font)?.[1] ?? 16);
@@ -64,6 +65,7 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           {
             fillText: (value: string, x: number, y: number) =>
               texts.push({ value, x, y, size: sizeOf(state.font) }),
+            rotate: (angle: number) => rotations.push(angle),
             drawImage: (_image: unknown, ...args: number[]) =>
               images.push(args),
             // Rough but monotonic in both length and size, which is all the
@@ -121,14 +123,26 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           texts.some((t) => t.value === "S"),
           `${format}: initials should stand in for a missing logo`,
         );
-        // Owner feedback: the watermark spells the brand out, where it used
-        // to read "SCL · <url>". One mark, as on their reference - an
-        // intermediate pass tiled it across the artwork, which none of the
-        // graphics they sent does.
-        const marks = texts.filter(
-          (t) => t.value === "SPORTS CAPPERS LEADERBOARD",
+        const label = "SPORTS CAPPERS LEADERBOARD";
+        const backdrop = texts.filter(
+          (t) => t.value === label && t.size === 36,
         );
-        assert.equal(marks.length, 1, `${format}: expected one watermark`);
+        assert(
+          rotations.includes(-Math.PI / 7),
+          `${kind}/${format}: missing diagonal rotation`,
+        );
+        assert(
+          new Set(backdrop.map((t) => t.y)).size >= 5,
+          `${kind}/${format}: missing tiled rows`,
+        );
+        const identity = texts.find((t) => t.value === "@sample")!;
+        assert(texts.indexOf(backdrop.at(-1)!) < texts.indexOf(identity));
+        const marks = texts.filter((t) => t.value === label && t.size === 20);
+        assert.equal(
+          marks.length,
+          1,
+          `${format}: expected one centered brand line`,
+        );
         assert(
           !texts.some((t) => /^SCL\b/.test(t.value)),
           `${format}: the watermark should not abbreviate the brand`,
