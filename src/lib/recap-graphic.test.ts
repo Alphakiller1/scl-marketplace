@@ -7,6 +7,7 @@ import {
   type RecapData,
 } from "@/lib/recaps";
 import { computeCapperStats } from "@/lib/stats";
+import { RECAP_CALENDAR } from "@/lib/og/tokens";
 
 test("all export layouts keep six-week calendar summary above the footer; logos fit without cropping", async () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "Image");
@@ -58,6 +59,8 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             [],
           images: number[][] = [];
         const rotations: number[] = [];
+        const daySurfaces = new Set<string>();
+        const trophyTips: { y: number; at: number }[] = [];
         const panels: {
           top: number;
           bottom: number;
@@ -72,12 +75,16 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             fillText: (value: string, x: number, y: number) =>
               texts.push({ value, x, y, size: sizeOf(state.font) }),
             rotate: (angle: number) => rotations.push(angle),
+            arc: (_x: number, y: number, radius: number) => {
+              if (radius === 11) trophyTips.push({ y, at: texts.length });
+            },
             roundRect: (
               left: number,
               top: number,
               width: number,
               height: number,
             ) => {
+              if (width === 112) daySurfaces.add(state.fillStyle);
               if (left === 68 && width === 944)
                 panels.push({
                   top,
@@ -259,12 +266,21 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           const panel = panels[0]!;
           assert.equal(
             panel.color,
-            "#07090F",
+            RECAP_CALENDAR.backdrop,
             `${format}: the panel must hide the background marks`,
           );
           assert(panel.top < weekday.y && panel.bottom > value.y);
           assert(texts.indexOf(backdrop.at(-1)!) < panel.at);
-          assert(panel.at <= texts.indexOf(weekday));
+          const month = texts.find((t) => t.value === "AUGUST")!;
+          assert(panel.at <= texts.indexOf(month));
+          assert.equal(trophyTips.length, 5);
+          for (const tip of trophyTips) {
+            assert(tip.y < weekday.y && tip.at <= texts.indexOf(month));
+          }
+          assert.deepEqual(
+            daySurfaces,
+            new Set([RECAP_CALENDAR.winCell, RECAP_CALENDAR.emptyCell]),
+          );
           assert.equal(
             texts.find((t) => t.value === "@sample")!.size,
             format === "square" ? 34 : 36,
