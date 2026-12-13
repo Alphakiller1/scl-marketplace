@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { OG } from "@/lib/og/tokens";
+import { OG, RECAP_CALENDAR } from "@/lib/og/tokens";
 
 /**
  * Recap graphics are published to social feeds, where nobody can zoom, pick a
@@ -44,20 +44,15 @@ const CARD = OG.card;
 const INK = OG.bg;
 // 4.5:1 for body text, 3:1 for the oversized display values (WCAG 1.4.3).
 const PAIRS: [string, string, string, number][] = [
-  ["calendar weekday", OG.mutedData, INK, 4.5],
-  ["calendar day number on a win", OG.mutedData, over(OG.win + "33", INK), 4.5],
-  [
-    "calendar day number on a loss",
-    OG.mutedData,
-    over(OG.loss + "33", INK),
-    4.5,
-  ],
-  ["calendar win units", OG.win, over(OG.win + "33", INK), 4.5],
-  ["calendar loss units", OG.lossOnTint, over(OG.loss + "33", INK), 4.5],
-  ["calendar push units", OG.text, OG.line, 4.5],
-  ["calendar summary label", OG.pinkText, INK, 4.5],
-  ["calendar month heading", OG.text, CARD, 3],
-  ["calendar handle", OG.text, CARD, 4.5],
+  ["calendar weekday", OG.mutedData, RECAP_CALENDAR.backdrop, 4.5],
+  ["calendar day number on a win", OG.mutedData, RECAP_CALENDAR.winCell, 4.5],
+  ["calendar day number on a loss", OG.mutedData, RECAP_CALENDAR.lossCell, 4.5],
+  ["calendar win units", OG.win, RECAP_CALENDAR.winCell, 4.5],
+  ["calendar loss units", OG.lossOnTint, RECAP_CALENDAR.lossCell, 4.5],
+  ["calendar push units", OG.text, RECAP_CALENDAR.pushCell, 4.5],
+  ["calendar summary label", OG.pinkText, RECAP_CALENDAR.backdrop, 4.5],
+  ["calendar month heading", OG.text, RECAP_CALENDAR.backdrop, 3],
+  ["calendar handle", OG.text, RECAP_CALENDAR.backdrop, 4.5],
   ["calendar sport label", OG.pinkText, CARD, 4.5],
   // The watermark lost its pill: on the calendar it sits on the bare card,
   // and on a photographic layout on a soft 80% band. The band's worst case
@@ -99,15 +94,15 @@ test("every recap text pair clears WCAG 2.1 AA", () => {
 });
 
 test("losing days read as clearly as winning days", () => {
-  const win = contrast(OG.win, over(OG.win + "33", CARD));
-  const loss = contrast(OG.lossOnTint, over(OG.loss + "33", CARD));
+  const win = contrast(OG.win, RECAP_CALENDAR.winCell);
+  const loss = contrast(OG.lossOnTint, RECAP_CALENDAR.lossCell);
   assert(
     Math.abs(win - loss) < 0.75,
     `a loss cell at ${loss.toFixed(2)}:1 should read like a win cell at ${win.toFixed(2)}:1`,
   );
   // The brand red itself is why the tinted cell needs its own value.
   assert(
-    contrast(OG.loss, over(OG.loss + "33", CARD)) < 4.5,
+    contrast(OG.loss, RECAP_CALENDAR.lossCell) < 4.5,
     "if brand red now passes on its own tint, drop lossOnTint",
   );
 });

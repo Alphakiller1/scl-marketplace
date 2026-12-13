@@ -40,3 +40,13 @@ export type CapperOgPayload = {
    */
   periodLabel?: string;
 };
+
+/** Opaque calendar surfaces keep the neon art out of the figures. */
+export const RECAP_CALENDAR = {
+  backdrop: "#060B18",
+  outline: "#34425C",
+  emptyCell: "#080E1B",
+  winCell: "#0B3023",
+  lossCell: "#391822",
+  pushCell: "#17263D",
+} as const;

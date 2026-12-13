@@ -1,7 +1,7 @@
 import { SCL_BRAND_NAME, SCL_PUBLIC_DOMAIN } from "@/lib/brand";
 import { formatPct, formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import { drawRecapPhoto, recapPhotoUrl } from "@/lib/recap-artwork";
-import { OG } from "@/lib/og/tokens";
+import { OG, RECAP_CALENDAR } from "@/lib/og/tokens";
 import {
   RECAP_PERIOD_WINDOW,
   type RecapData,
@@ -272,6 +272,11 @@ export async function renderRecap(
   const compact = height === 1080;
   const titleSize = compact ? 72 : 90;
   const dateSize = compact ? 26 : 29;
+  const logoY = calendar
+    ? compact
+      ? 125
+      : 190
+    : Math.round(height * (compact ? 0.21 : 0.225));
   /** The wordmark/trophy ramp - the one gradient the design contract allows. */
   const brandRamp = (x0: number, y0: number, x1: number, y1: number) => {
     const ramp = x!.createLinearGradient(x0, y0, x1, y1);
@@ -282,6 +287,31 @@ export async function renderRecap(
   };
   const fontFor = (size: number, weight: number, face: Face) =>
     `${snapWeight(face, weight)} ${size}px ${fonts[face]}`;
+  function calendarGrid() {
+    const first = new Date(s.start + "T12:00:00Z").getUTCDay(),
+      weeks = Math.ceil((first + s.days.length) / 7);
+    const maxStep = compact ? 78 : 118,
+      minStep = compact ? 56 : 80,
+      gridGap = compact ? 40 : 50,
+      valueGap = compact ? 42 : 52,
+      footerGap = compact ? 44 : 56,
+      headRoom = o.visible.sport ? 274 : 230,
+      limit = height - 86 - footerGap,
+      headTop = logoY + headRoom,
+      room = limit - valueGap - gridGap - (headTop + 27),
+      step = Math.max(minStep, Math.min(maxStep, Math.floor(room / weeks))),
+      cellH = Math.round(step * 0.89),
+      gridHeight = weeks * step,
+      slack = Math.max(
+        0,
+        limit - (headTop + 27 + gridHeight + gridGap + valueGap),
+      ),
+      start = headTop + Math.round(slack / 2);
+    const labelY = start + 27 + gridHeight + gridGap;
+    const valueY = labelY + valueGap;
+    return { first, step, cellH, start, labelY, valueY };
+  }
+  const monthGrid = calendar ? calendarGrid() : null;
   const photo = await plate;
   if (!calendar) {
     drawRecapPhoto(x, photo, width, height);
@@ -291,16 +321,39 @@ export async function renderRecap(
     ribbon.addColorStop(1, "#02040c");
     x.fillStyle = ribbon;
     x.fillRect(0, height - 174, width, 174);
+    drawBackgroundWatermark();
   }
-  if (calendar) {
+  if (monthGrid) {
     x.fillStyle = OG.bg;
     x.fillRect(0, 0, width, height);
-    x.fillStyle = OG.card;
+    x.save();
     x.beginPath();
     x.roundRect(48, 48, width - 96, height - 70, 32);
+    x.clip();
+    x.fillStyle = RECAP_CALENDAR.backdrop;
+    x.fillRect(48, 48, width - 96, height - 70);
+    drawBackgroundWatermark();
+    // Continue the trophy through the grid, with the diagonal lettering
+    // covered throughout the dates and monthly totals.
+    const panelTop = monthGrid.start - 34;
+    x.fillStyle = RECAP_CALENDAR.backdrop;
+    x.beginPath();
+    x.roundRect(
+      68,
+      panelTop,
+      width - 136,
+      monthGrid.valueY + 22 - panelTop,
+      20,
+    );
     x.fill();
+    drawCalendarTrophy(91, monthGrid.labelY - 36);
+    x.restore();
+    x.beginPath();
+    x.roundRect(48, 48, width - 96, height - 70, 32);
+    x.strokeStyle = RECAP_CALENDAR.outline;
+    x.lineWidth = 2;
+    x.stroke();
   }
-  drawBackgroundWatermark();
 
   function drawBackgroundWatermark() {
     // Paint behind the identity, results and footer in every exported format.
@@ -459,11 +512,6 @@ export async function renderRecap(
    * A square canvas has the least room between the identity block and the
    * stats, and at 0.225 the watermark chip came within 5px of the handle.
    */
-  const logoY = calendar
-    ? compact
-      ? 125
-      : 190
-    : Math.round(height * (compact ? 0.21 : 0.225));
   /**
    * The plate takes the logo's own shape, capped at 2.4:1 — a square logo gets
    * a square plate, a banner logo a wider one — so neither is letterboxed into
@@ -539,8 +587,8 @@ export async function renderRecap(
     x.translate(width / 2, logoY + 114);
     x.scale((width - 136) / 2, 86);
     const identityShade = x.createRadialGradient(0, 0, 0.45, 0, 0, 1);
-    identityShade.addColorStop(0, OG.card);
-    identityShade.addColorStop(1, OG.card + "00");
+    identityShade.addColorStop(0, RECAP_CALENDAR.backdrop + "F2");
+    identityShade.addColorStop(1, RECAP_CALENDAR.backdrop + "00");
     x.fillStyle = identityShade;
     x.fillRect(-1, -1, 2, 2);
     x.restore();
@@ -590,80 +638,100 @@ export async function renderRecap(
         860,
       );
   }
-  /** Crown, stepped handles, and tapered cup based on the reference motif. */
-  function drawCalendarTrophy(gridTop: number, gridHeight: number) {
-    const scale = Math.min(gridHeight / 116, (width - 360) / 120);
-    const left = width / 2 - 60 * scale;
-    const top = gridTop + (gridHeight - 116 * scale) / 2;
+  /** The oversized neon sign runs from the crown behind the capper to the
+   * stepped plinth just above the monthly totals. Opaque date tiles sit on top. */
+  function drawCalendarTrophy(top: number, bottom: number) {
+    const left = width * 0.14;
+    const trophyWidth = width - left * 2;
+    const trophyHeight = bottom - top;
+    const px = (value: number) => left + (value * trophyWidth) / 120;
+    const py = (value: number) => top + (value * trophyHeight) / 120;
+    const stops = ["#19bcff", "#5680ff", "#aa49ff", "#ff39d1", "#f81aa8"];
+    const gradient = x!.createLinearGradient(left, 0, left + trophyWidth, 0);
+    stops.forEach((color, index) => gradient.addColorStop(index / 4, color));
 
     x!.save();
-    x!.translate(left, top);
-    x!.scale(scale, scale);
-    x!.lineJoin = "round";
     x!.lineCap = "round";
-    x!.strokeStyle = brandRamp(0, 0, 0, 116);
+    x!.lineJoin = "round";
+    const move = (a: number, b: number) => x!.moveTo(px(a), py(b));
+    const line = (a: number, b: number) => x!.lineTo(px(a), py(b));
+    const curve = (
+      a: number,
+      b: number,
+      c: number,
+      d: number,
+      e: number,
+      f: number,
+    ) => x!.bezierCurveTo(px(a), py(b), px(c), py(d), px(e), py(f));
     x!.beginPath();
-    const outline = (points: readonly (readonly [number, number])[]) => {
-      const [[firstX, firstY], ...rest] = points;
-      x!.moveTo(firstX, firstY);
-      for (const [pointX, pointY] of rest) x!.lineTo(pointX, pointY);
-    };
-    outline([
-      [23, 35],
-      [12, 8],
-      [35, 20],
-      [60, 4],
-      [85, 20],
-      [108, 8],
-      [97, 35],
-    ]);
-    x!.moveTo(20, 38);
-    x!.lineTo(100, 38);
-    x!.bezierCurveTo(94, 62, 82, 77, 60, 82);
-    x!.bezierCurveTo(38, 77, 26, 62, 20, 38);
-    outline([
-      [32, 38],
-      [60, 80],
-      [88, 38],
-    ]);
-    outline([
-      [20, 40],
-      [5, 40],
-      [15, 60],
-      [32, 63],
-    ]);
-    outline([
-      [100, 40],
-      [115, 40],
-      [105, 60],
-      [88, 63],
-    ]);
-    x!.moveTo(56, 86);
-    x!.lineTo(64, 86);
-    x!.quadraticCurveTo(65, 96, 77, 103);
-    x!.lineTo(43, 103);
-    x!.quadraticCurveTo(55, 96, 56, 86);
-    outline([
-      [38, 103],
-      [82, 103],
-      [87, 110],
-      [33, 110],
-      [38, 103],
-    ]);
-    outline([
-      [31, 105],
-      [13, 105],
-      [6, 113],
-      [114, 113],
-      [107, 105],
-      [89, 105],
-    ]);
-    x!.globalAlpha = 0.07;
-    x!.lineWidth = 5;
+    // Crown scallops join a curved band with five jeweled tips.
+    move(30, 24);
+    line(19, 10);
+    curve(29, 17, 40, 24, 38, 7);
+    curve(44, 19, 55, 21, 60, 2);
+    curve(65, 21, 76, 19, 82, 7);
+    curve(80, 24, 91, 17, 101, 10);
+    line(90, 24);
+    curve(73, 18, 47, 18, 30, 24);
+    // The tapered cup has two swept handles and a narrow stem.
+    move(30, 24);
+    curve(28, 42, 40, 63, 55, 75);
+    curve(58, 78, 57, 96, 40, 109);
+    move(90, 24);
+    curve(92, 42, 80, 63, 65, 75);
+    curve(62, 78, 63, 96, 80, 109);
+    move(30, 39);
+    curve(23, 37, 19, 35, 18, 30);
+    line(1, 30);
+    curve(4, 46, 18, 59, 41, 61);
+    move(90, 39);
+    curve(97, 37, 101, 35, 102, 30);
+    line(119, 30);
+    curve(116, 46, 102, 59, 79, 61);
+    // The two tiers of the plinth share the same luminous baseline.
+    move(31, 109);
+    line(89, 109);
+    line(96, 115);
+    line(24, 115);
+    x!.closePath();
+    move(24, 115);
+    line(21, 115);
+    line(13, 120);
+    line(107, 120);
+    line(99, 115);
+    line(96, 115);
+
+    x!.strokeStyle = gradient;
+    x!.shadowColor = "#9517ee";
+    x!.globalAlpha = 0.37;
+    x!.shadowBlur = 30;
+    x!.lineWidth = 16;
     x!.stroke();
-    x!.globalAlpha = 0.24;
-    x!.lineWidth = 1.5;
+    x!.globalAlpha = 0.93;
+    x!.shadowBlur = 16;
+    x!.lineWidth = 6;
     x!.stroke();
+    x!.shadowBlur = 0;
+    x!.globalAlpha = 0.58;
+    x!.strokeStyle = "#fff1ff";
+    x!.lineWidth = 2;
+    x!.stroke();
+
+    for (const [tipX, tipY, color] of [
+      [19, 10, stops[1]],
+      [38, 7, stops[2]],
+      [60, 2, stops[3]],
+      [82, 7, stops[3]],
+      [101, 10, stops[4]],
+    ] as const) {
+      x!.beginPath();
+      x!.arc(px(tipX), py(tipY), 11, 0, Math.PI * 2);
+      x!.fillStyle = color;
+      x!.shadowColor = color;
+      x!.shadowBlur = 23;
+      x!.globalAlpha = 0.95;
+      x!.fill();
+    }
     x!.restore();
   }
   /** Centered brand line with a hairline rule on each side. */
@@ -875,43 +943,7 @@ export async function renderRecap(
         "ui",
         true,
       );
-    const first = new Date(s.start + "T12:00:00Z").getUTCDay(),
-      weeks = Math.ceil((first + s.days.length) / 7);
-    /**
-     * The grid is sized to the canvas instead of to fixed constants. Fixed
-     * steps left a six-week square month clearing the footer by 25px while a
-     * four-week story month left 824px of dead space below it. Fill the room
-     * up to a cap that keeps cells close to their 112px width, then split what
-     * is left evenly above and below so the block sits centred rather than
-     * stacked at the top.
-     */
-    const maxStep = compact ? 78 : 118,
-      minStep = compact ? 56 : 80,
-      gridGap = compact ? 40 : 50,
-      valueGap = compact ? 42 : 52,
-      footerGap = compact ? 44 : 56,
-      headRoom = o.visible.sport ? 274 : 230,
-      limit = height - 86 - footerGap,
-      headTop = logoY + headRoom,
-      room = limit - valueGap - gridGap - (headTop + 27),
-      step = Math.max(minStep, Math.min(maxStep, Math.floor(room / weeks))),
-      cellH = Math.round(step * 0.89),
-      gridHeight = weeks * step,
-      slack = Math.max(
-        0,
-        limit - (headTop + 27 + gridHeight + gridGap + valueGap),
-      ),
-      start = headTop + Math.round(slack / 2);
-    const labelY = start + 27 + gridHeight + gridGap;
-    const valueY = labelY + valueGap;
-    // The opaque calendar panel covers the diagonal watermark throughout
-    // the grid and monthly totals. The trophy is painted over the panel.
-    const panelTop = start - 34;
-    x.fillStyle = OG.bg;
-    x.beginPath();
-    x.roundRect(68, panelTop, width - 136, valueY + 22 - panelTop, 20);
-    x.fill();
-    drawCalendarTrophy(start + 27, gridHeight - (step - cellH));
+    const { first, step, cellH, start, labelY, valueY } = monthGrid!;
     ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach((day, i) =>
       text(
         day,
@@ -934,16 +966,19 @@ export async function renderRecap(
       x.fillStyle =
         o.visible.units && day.stats.settled
           ? n > 0
-            ? OG.win + "33"
+            ? RECAP_CALENDAR.winCell
             : n < 0
-              ? OG.loss + "33"
-              : OG.line
-          : // A faint veil, not an opaque tile: the trophy behind the grid
-            // has to read through the days that carry no result too.
-            "#FFFFFF0A";
+              ? RECAP_CALENDAR.lossCell
+              : RECAP_CALENDAR.pushCell
+          : RECAP_CALENDAR.emptyCell;
       x.beginPath();
       x.roundRect(cx - 56, yy, 112, cellH, 12);
       x.fill();
+      if (!day.stats.settled || !o.visible.units) {
+        x.lineWidth = 1;
+        x.strokeStyle = RECAP_CALENDAR.outline;
+        x.stroke();
+      }
       text(
         String(day.day),
         22,
