@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs";
+
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { renderEmailTemplate } from "@/lib/email-template-render";
 import { renderBroadcastHtml } from "@/lib/email";
 import { SCL_POSTAL_ADDRESS_LINES } from "@/lib/email-postal-address";
+import { renderGradeRequestEmail } from "@/lib/grade-request-email";
+import type { GradeRequestPickDetails } from "@/lib/grade-requests";
 
 const ADDRESS_HTML = SCL_POSTAL_ADDRESS_LINES.join("<br />");
 const ADDRESS_TEXT = SCL_POSTAL_ADDRESS_LINES.join("\n");
@@ -58,6 +62,74 @@ describe("the postal address every send signs off with", () => {
     assert.ok(roster.includes(ADDRESS_HTML));
     assert.ok(roster.indexOf("Unsubscribe") < roster.indexOf(ADDRESS_HTML));
     assert.equal(ruleCount(roster), 1);
+  });
+
+  it("closes a grade request to support, in both parts", () => {
+    const details: GradeRequestPickDetails = {
+      kind: "straight",
+      id: "play_1",
+      title: "Jabari Smith Jr Over 4.5 Rebounds",
+      sport: "BASKETBALL",
+      league: "NBA",
+      market: "Rebounds",
+      matchup: "Houston Rockets @ Atlanta Hawks",
+      odds: "-115",
+      stake: "1U",
+      book: "DraftKings",
+      outcome: "LOSS",
+      profitUnits: -1,
+      eventStartsAt: new Date("2026-12-13T00:00:00Z"),
+      loggedAt: new Date("2026-12-12T00:00:00Z"),
+      legs: [],
+    };
+    const message = renderGradeRequestEmail(
+      {
+        requestId: "req_1",
+        type: "REGRADE",
+        capper: {
+          handle: "sharp",
+          displayName: "Sharp",
+          email: "sharp@example.com",
+          userId: "user_1",
+        },
+        details,
+        legId: null,
+        commentary: "Box score shows 5 rebounds.",
+        submittedAt: new Date("2026-12-15T00:00:00Z"),
+      },
+      "https://scl.test",
+    );
+    assert.ok(message.html.includes(ADDRESS_HTML));
+    assert.ok(message.text.trimEnd().endsWith(ADDRESS_TEXT));
+  });
+
+  /**
+   * The renderers above are covered by their own cases; these senders write
+   * their HTML by hand, which is where the next notice will be written too.
+   * Reading the source is what catches the one that forgets — a missing footer
+   * is invisible from inside the admin tools, and only the recipient sees it.
+   */
+  it("is in every hand-written notice body in the mailer", () => {
+    const source = readFileSync("src/lib/email.ts", "utf8");
+    const literals = source
+      .split("html: `")
+      .slice(1)
+      .map((piece) => piece.slice(0, piece.indexOf("`")));
+    // Signup, affiliate signup, storefront message, support. A sender added
+    // without the address fails here; one added with it raises this floor.
+    assert.ok(
+      literals.length >= 4,
+      `expected the hand-written notices, found ${literals.length}`,
+    );
+    for (const literal of literals) {
+      const heading =
+        /<h2[^>]*>([^<]*)</.exec(literal)?.[1]?.trim() ?? literal.slice(0, 60);
+      assert.match(
+        literal,
+        /postalAddressHtml/,
+        `no postal address in: ${heading}`,
+      );
+    }
   });
 
   it("carries the address the owner registered, not a paraphrase of it", () => {
