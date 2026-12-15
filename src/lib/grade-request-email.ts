@@ -7,6 +7,10 @@ import type { GradeRequestType } from "@prisma/client";
 
 import { adminGradingHref } from "@/lib/admin-grading-link";
 import { escapeHtml } from "@/lib/email-escape";
+import {
+  postalAddressHtml,
+  postalAddressText,
+} from "@/lib/email-postal-address";
 import { selectionWithMarket } from "@/lib/pick-identity";
 import {
   clipForSubject,
@@ -172,6 +176,7 @@ export function renderGradeRequestEmail(
             : ""
         }
       </p>
+      ${postalAddressHtml({ rule: true })}
     </div>
   `;
 
@@ -196,6 +201,8 @@ export function renderGradeRequestEmail(
     "",
     `Open pick correction screen: ${correctionUrl}`,
     `All open requests: ${queueUrl}`,
+    "",
+    postalAddressText(),
   ].join("\n");
 
   return { subject, html, text, correctionUrl, queueUrl };
