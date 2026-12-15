@@ -34,6 +34,11 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: Production
+    # The wait loop alone can run 10 minutes, and the gate retries a route that
+    # times out, so this is a ceiling on a pathological hang rather than a
+    # budget — without it a stuck request holds a Production runner for the
+    # six-hour default.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -195,7 +200,9 @@ jobs:
 
           # Eight cache-busted rounds load the public data stories concurrently.
           # Explicit health markers prevent a 200 page with empty fallback data
-          # from passing the deployment gate.
+          # from passing the deployment gate. A request that never answers is
+          # retried (cold first render of /picks and /packages); anything that
+          # does answer is judged on the spot.
           node scripts/verify-production-release.mjs \
             "$PRODUCTION_URL" "$EXPECTED_SHA" 8 2000
 
