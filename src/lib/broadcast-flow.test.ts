@@ -7,6 +7,7 @@ import * as audience from "@/lib/admin-audience";
 import * as audienceSchema from "@/lib/schemas/audience.schema";
 import * as broadcast from "@/lib/broadcast";
 import * as broadcastSchema from "@/lib/schemas/broadcast.schema";
+import * as broadcastStatus from "@/lib/broadcast-status";
 import * as brevoMessageId from "@/lib/brevo-message-id";
 import * as brevoSend from "@/lib/brevo-send";
 import { loadTestModule } from "@/lib/test-support/load-module";
@@ -92,6 +93,7 @@ test("fake capper flow previews, saves, schedules, and de-duplicates one campaig
         "@/lib/after-response": { afterResponse: () => undefined },
         "@/lib/brevo": { brevoConfigured: () => true },
         "@/lib/broadcast": broadcast,
+        "@/lib/broadcast-status": broadcastStatus,
         "@/lib/broadcast-queue": {
           cancelBroadcast: async () => true,
           processBroadcastQueue: async () => ({ processed: 0 }),
@@ -259,6 +261,9 @@ test("fake Brevo flow sends eligible mail, suppresses opt-outs, and records prov
       delivered: recipients.filter((r) => r.deliveredAt).length,
       opened: recipients.filter((r) => r.openedAt).length,
       bounced: recipients.filter((r) => r.bouncedAt).length,
+      permanentBounces: recipients.filter(
+        (r) => r.bouncedAt && r.error !== "soft_bounce",
+      ).length,
       failed: recipients.filter((r) => r.status === "FAILED").length,
       unsubscribed: recipients.filter((r) => r.unsubscribedAt).length,
       queued: recipients.filter((r) => r.status === "QUEUED").length,
@@ -387,8 +392,16 @@ test("fake Brevo flow sends eligible mail, suppresses opt-outs, and records prov
         "@/lib/brevo-message-id": brevoMessageId,
         "@/lib/brevo-send": brevoSend,
         "@/lib/broadcast": broadcast,
+        "@/lib/broadcast-status": broadcastStatus,
         "@/lib/email": {
           renderBroadcastHtml: ({
+            body,
+            unsubscribeUrl,
+          }: {
+            body: string;
+            unsubscribeUrl?: string;
+          }) => `${body}\n${unsubscribeUrl ?? ""}`,
+          renderBroadcastText: ({
             body,
             unsubscribeUrl,
           }: {

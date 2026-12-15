@@ -3,9 +3,16 @@ import type { StoreProvider } from "@prisma/client";
 
 import { hasDeliverableEmail } from "@/lib/account-claim";
 import { escapeHtml } from "@/lib/email-escape";
-import { renderEmailBodyHtml } from "@/lib/email-image";
+import {
+  emailImageTextFallback,
+  parseEmailBodyBlocks,
+  renderEmailBodyHtml,
+} from "@/lib/email-image";
 import { emailImageUrlResolver } from "@/lib/email-image-url";
-import { postalAddressHtml } from "@/lib/email-postal-address";
+import {
+  postalAddressHtml,
+  postalAddressText,
+} from "@/lib/email-postal-address";
 import { renderEmailTemplate } from "@/lib/email-template-render";
 import type { EmailTemplateSlug } from "@/lib/email-templates";
 import {
@@ -742,131 +749,6 @@ export async function sendGradeRequestEmail(
 }
 
 /**
- * Send one admin broadcast batch.
- *
- * Uses Resend's batch endpoint, which takes up to 100 messages and sends each
- * as its OWN email. That is the point: a roster mail must never put the customer
- * list in a shared To or CC, and a hand-rolled loop is one keystroke away from
- * doing exactly that. Every entry here carries a single `to`.
- *
- * Returns per-address outcomes rather than throwing, so a partial failure is
- * recorded against the right capper instead of losing the whole send.
- */
-export async function sendBroadcastBatch(
-  messages: readonly {
-    to: string;
-    username?: string | null;
-    subject: string;
-    html: string;
-  }[],
-): Promise<{ address: string; delivered: boolean; error?: string }[]> {
-  if (messages.length === 0) return [];
-
-  // Resend validates a batch as a unit: one reserved/example recipient makes
-  // the provider reject all 100 messages. Separate those rows before the API
-  // call so bad fixture data cannot block delivery to real cappers.
-  const sendable = messages.filter((message) =>
-    hasDeliverableEmail(message.to),
-  );
-  const blockedAddresses = new Set(
-    messages
-      .filter((message) => !hasDeliverableEmail(message.to))
-      .map((message) => message.to),
-  );
-  const blockedResult = (address: string) => ({
-    address,
-    delivered: false,
-    error: "reserved or placeholder email address",
-  });
-
-  if (sendable.length === 0) {
-    const results = messages.map((message) => blockedResult(message.to));
-    await recordBroadcastActivity(messages, results);
-    return results;
-  }
-
-  if (!resend) {
-    console.info(`[email:dev] broadcast batch of ${sendable.length}`, {
-      to: sendable.map((m) => m.to),
-      subject: sendable[0]?.subject,
-    });
-    const results = messages.map((m) => ({
-      address: m.to,
-      delivered: false,
-      error: blockedAddresses.has(m.to)
-        ? "reserved or placeholder email address"
-        : "mailer not configured",
-    }));
-    await recordBroadcastActivity(messages, results);
-    return results;
-  }
-
-  try {
-    const { error } = await resend.batch.send(
-      sendable.map((m) => ({
-        from,
-        to: [m.to],
-        subject: m.subject,
-        html: m.html,
-        // Broadcasts come from an unmonitored no-reply@; a reply about one
-        // should reach a human rather than disappear.
-        replyTo: process.env.SUPPORT_EMAIL_TO?.trim() || undefined,
-      })),
-    );
-    if (error) {
-      console.error(`[email] broadcast batch failed: ${error.message}`);
-      const results = messages.map((m) => ({
-        address: m.to,
-        delivered: false,
-        error: blockedAddresses.has(m.to)
-          ? "reserved or placeholder email address"
-          : error.message,
-      }));
-      await recordBroadcastActivity(messages, results);
-      return results;
-    }
-    const results = messages.map((m) =>
-      blockedAddresses.has(m.to)
-        ? blockedResult(m.to)
-        : { address: m.to, delivered: true },
-    );
-    await recordBroadcastActivity(messages, results);
-    return results;
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "send threw";
-    console.error("[email] broadcast batch threw:", err);
-    const results = messages.map((m) => ({
-      address: m.to,
-      delivered: false,
-      error: blockedAddresses.has(m.to)
-        ? "reserved or placeholder email address"
-        : message,
-    }));
-    await recordBroadcastActivity(messages, results);
-    return results;
-  }
-}
-
-async function recordBroadcastActivity(
-  messages: readonly { to: string; username?: string | null }[],
-  results: readonly { address: string; delivered: boolean; error?: string }[],
-) {
-  const messagesByAddress = new Map(
-    messages.map((message) => [message.to.toLowerCase(), message]),
-  );
-  await recordSystemEmailActivities(
-    results.map((result) => ({
-      emailType: "ADMIN_BROADCAST",
-      recipientEmail: result.address,
-      recipientUsername: messagesByAddress.get(result.address.toLowerCase())
-        ?.username,
-      status: result.delivered ? ("SENT" as const) : ("FAILED" as const),
-      failureReason: result.error,
-    })),
-  );
-}
-
-/**
  * Body + optional unsubscribe footer, as HTML. Plain text in, escaped out —
  * plus any images the owner dropped into the message, rendered where they put
  * them (see `email-image.ts`).
@@ -892,7 +774,7 @@ export function renderBroadcastHtml(input: {
     ? `<hr style="border:none;border-top:1px solid #eee;margin:24px 0" />
        <p style="color:#666;font-size:12px">
          You are receiving this because you have an SCL capper account.
-         <a href="${input.unsubscribeUrl}">Unsubscribe from announcements</a> —
+         <a href="${escapeHtml(input.unsubscribeUrl)}">Unsubscribe from announcements</a> —
          account and security emails will still reach you.
        </p>`
     : "";
@@ -904,4 +786,35 @@ export function renderBroadcastHtml(input: {
       ${postalAddressHtml({ rule: !footer })}
     </div>
   `;
+}
+
+/**
+ * The same message as plain text.
+ *
+ * Sending HTML alone scores worse with the filters that decide inbox versus
+ * promotions — the reason the automated templates have carried a text twin all
+ * along — and campaigns, the one mail that goes to the whole roster, had none.
+ *
+ * Built from `parseEmailBodyBlocks`, the function the HTML is built from, so the
+ * two parts cannot drift: a picture reads as its own description, and an image
+ * token the renderer drops is absent from both.
+ */
+export function renderBroadcastText(input: {
+  body: string;
+  unsubscribeUrl?: string;
+}): string {
+  const blocks = parseEmailBodyBlocks(input.body).map((block) =>
+    block.kind === "text" ? block.text : emailImageTextFallback(block.alt),
+  );
+
+  if (input.unsubscribeUrl) {
+    blocks.push(
+      `You are receiving this because you have an SCL capper account. ` +
+        `Unsubscribe from announcements: ${input.unsubscribeUrl} — ` +
+        `account and security emails will still reach you.`,
+    );
+  }
+  blocks.push(postalAddressText());
+
+  return blocks.join("\n\n");
 }
