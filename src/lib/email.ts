@@ -5,6 +5,7 @@ import { hasDeliverableEmail } from "@/lib/account-claim";
 import { escapeHtml } from "@/lib/email-escape";
 import { renderEmailBodyHtml } from "@/lib/email-image";
 import { emailImageUrlResolver } from "@/lib/email-image-url";
+import { postalAddressHtml } from "@/lib/email-postal-address";
 import { renderEmailTemplate } from "@/lib/email-template-render";
 import type { EmailTemplateSlug } from "@/lib/email-templates";
 import {
@@ -397,6 +398,7 @@ export async function sendNewSignupNotificationEmail(input: {
           <p style="color:#666;font-size:13px">
             Profile: <a href="${profileUrl}">${profileUrl}</a>
           </p>
+          ${postalAddressHtml({ rule: true })}
         </div>
       `,
     });
@@ -517,6 +519,7 @@ export async function sendAffiliateSignupNotificationEmail(input: {
           <p style="color:#666;font-size:13px">
             The capper can reply on their Storefront page: <a href="${capperThreadUrl}">${capperThreadUrl}</a>
           </p>
+          ${postalAddressHtml({ rule: true })}
         </div>
       `,
     });
@@ -592,6 +595,7 @@ export async function sendStorefrontMessageNotificationEmail(input: {
           <p style="color:#666;font-size:13px">
             Reply in SCL to keep the full thread in one place — you can also reply to this email when your mail client supports it.
           </p>
+          ${postalAddressHtml({ rule: true })}
         </div>
       `,
     });
@@ -671,6 +675,7 @@ export async function sendSupportEmail(input: {
           <p><strong>Page:</strong> ${escapeHtml(input.pageUrl || "Not supplied")}</p>
           <hr />
           <p style="white-space:pre-wrap">${escapeHtml(input.message)}</p>
+          ${postalAddressHtml({ rule: true })}
         </div>
       `,
     });
@@ -896,6 +901,7 @@ export function renderBroadcastHtml(input: {
     <div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto">
       ${paragraphs}
       ${footer}
+      ${postalAddressHtml({ rule: !footer })}
     </div>
   `;
 }
