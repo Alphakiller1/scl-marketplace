@@ -100,6 +100,24 @@ limit, which is why it is the default: it is the largest a feed post can be.
   on a story graphic, or the story is a picture of numbers with no claim
   attached.
 
+### On X
+
+X inherits the graphic unchanged, but not the geometry reasoning.
+
+- **No 4:5 ceiling.** Portrait and square both post as they are. The tall limit
+  that makes portrait Instagram's default is a Meta rule, not a universal one.
+- **The timeline crops a tall image.** A portrait graphic is shown cropped in
+  the feed and only opens in full when tapped, so anything a reader must see to
+  understand the post — the headline, the window, the top rows — has to survive
+  a centre crop. Confirm the current crop ratio before choosing a default;
+  square is the safe pick if it turns out to be aggressive.
+- **Story format does not go to X.** 9:16 has no equivalent there; it is just a
+  very tall image that the timeline will crop hard.
+- **5 MB, not 8.** X's limit is tighter than Instagram's. Our JPEGs are a few
+  hundred kilobytes, so this is a guard, not a constraint.
+- **X takes the bytes, not a URL.** The signed public image route exists for
+  Meta's fetcher alone.
+
 ## Encoding
 
 The studio exports PNG. Instagram takes **JPEG**.
