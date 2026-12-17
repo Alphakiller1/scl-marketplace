@@ -41,6 +41,10 @@
     {
       "path": "/api/cron/broadcast-queue",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/recap-schedules",
+      "schedule": "*/15 * * * *"
     }
   ]
 }
