@@ -1,0 +1,266 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  ADMIN_RECAP_DISCLAIMER,
+  adminRecapCaptions,
+  adminRecapHeadline,
+  adminRecapPeriodLabel,
+  adminRecapRangeLabel,
+  adminRecapUrl,
+  defaultAdminRecapOptions,
+  etMinuteOfDay,
+  minuteOfDayLabel,
+  parseMinuteOfDay,
+  scheduleIsDue,
+  scheduleRows,
+  X_CAPTION_LIMIT,
+  xCaptionLength,
+  type AdminRecapData,
+  type AdminRecapRow,
+  type AdminRecapSchedule,
+} from "@/lib/admin-recaps";
+
+const NOW = new Date("2026-12-01T17:00:00Z");
+
+function row(rank: number, units: number, roi: number): AdminRecapRow {
+  return {
+    rank,
+    name: `Capper ${rank}`,
+    handle: `@capper${rank}`,
+    record: { w: 10 + rank, l: 5, p: 1 },
+    units,
+    roi,
+    verified: true,
+  };
+}
+
+const DATA: AdminRecapData = {
+  today: "2026-12-01",
+  rows: [row(1, 824.04, 9.4), row(2, 511.27, 8.9), row(3, 328.65, 9.2)],
+  honors: [
+    {
+      categoryLabel: "SUPERMAX",
+      handle: "@pbssports",
+      units: 126.45,
+      roi: 19.7,
+    },
+    {
+      categoryLabel: "MLB",
+      handle: "@mlbanalyticspro",
+      units: 84.3,
+      roi: 16.4,
+    },
+    { categoryLabel: "NFL", handle: "@bill2266", units: 37.8, roi: 9.8 },
+    { categoryLabel: "CFL", handle: "@SharpSlip", units: 28.65, roi: 7.4 },
+  ],
+  honorsPeriodLabel: "September 2026",
+};
+
+test("period labels read as the owners' reference graphics do", () => {
+  assert.equal(adminRecapPeriodLabel("90d"), "LAST 90 DAYS");
+  assert.equal(adminRecapPeriodLabel("30d"), "LAST 30 DAYS");
+  assert.equal(adminRecapPeriodLabel("1d"), "YESTERDAY");
+  assert.equal(adminRecapPeriodLabel("all"), "ALL TIME");
+});
+
+test("the range label closes on the last completed day", () => {
+  // 90 days back from 2026-12-01, closing on yesterday, is the owners'
+  // "SEP 1 - NOV 30, 2026".
+  assert.equal(adminRecapRangeLabel("90d", NOW), "SEP 2 – NOV 30, 2026");
+  assert.equal(adminRecapRangeLabel("all", NOW), "");
+});
+
+test("a range spanning new year names both years", () => {
+  const label = adminRecapRangeLabel("90d", new Date("2027-02-01T17:00:00Z"));
+  assert.match(label, /2026 – .*2027$/);
+});
+
+test("a sport filter leads the headline", () => {
+  const o = {
+    ...defaultAdminRecapOptions(),
+    sport: "NBA",
+    window: "7d" as const,
+  };
+  assert.equal(adminRecapHeadline(o, "NBA"), "NBA LAST 7 DAYS");
+  assert.equal(
+    adminRecapHeadline({ ...o, sport: "ALL" }, "All sports"),
+    "LAST 7 DAYS",
+  );
+});
+
+test("the caption link carries the graphic's own scope", () => {
+  const o = {
+    ...defaultAdminRecapOptions(),
+    window: "7d" as const,
+    sport: "NBA",
+  };
+  assert.equal(
+    adminRecapUrl(o),
+    "https://sportscappersleaderboard.com/leaderboard?window=7d&sport=NBA",
+  );
+  assert.equal(
+    adminRecapUrl({ ...o, kind: "honors" }),
+    "https://sportscappersleaderboard.com/honors",
+  );
+});
+
+test("Instagram takes the long caption and X stays inside the limit", () => {
+  const o = defaultAdminRecapOptions();
+  const { instagram, x } = adminRecapCaptions(DATA, o, "All sports", NOW);
+  assert.ok(instagram.includes(ADMIN_RECAP_DISCLAIMER));
+  assert.ok(instagram.includes("@capper1"));
+  assert.ok(!x.includes(ADMIN_RECAP_DISCLAIMER));
+  assert.ok(xCaptionLength(x) <= X_CAPTION_LIMIT);
+});
+
+test("X counts a URL as 23 characters, as the composer does", () => {
+  const url = "https://sportscappersleaderboard.com/leaderboard?window=90d";
+  assert.ok(url.length > 40);
+  assert.equal(xCaptionLength(`ab ${url}`), 3 + 23);
+});
+
+test("an honors caption ranks by the chosen column", () => {
+  const roi = adminRecapCaptions(
+    DATA,
+    { ...defaultAdminRecapOptions(), kind: "honors", metric: "roi" },
+    "All sports",
+    NOW,
+  );
+  assert.ok(roi.instagram.includes("by ROI%"));
+  assert.ok(roi.instagram.includes("+19.7%"));
+  const units = adminRecapCaptions(
+    DATA,
+    { ...defaultAdminRecapOptions(), kind: "honors", metric: "units" },
+    "All sports",
+    NOW,
+  );
+  assert.ok(units.instagram.includes("by units"));
+  assert.ok(units.instagram.includes("126.45U"));
+});
+
+// ---------------------------------------------------------------------------
+// Scheduling
+// ---------------------------------------------------------------------------
+
+function schedule(over: Partial<AdminRecapSchedule> = {}): AdminRecapSchedule {
+  return {
+    id: "s1",
+    name: "Daily board",
+    active: true,
+    cadence: "daily",
+    weekday: 1,
+    minuteOfDayEt: 510,
+    startsOn: null,
+    endsOn: null,
+    options: defaultAdminRecapOptions(),
+    captionInstagram: "",
+    captionX: "",
+    positiveOnly: true,
+    lastPostedAt: null,
+    ...over,
+  };
+}
+
+test("8:30am ET reads back as it was typed", () => {
+  assert.equal(parseMinuteOfDay("08:30"), 510);
+  assert.equal(minuteOfDayLabel(510), "8:30 am ET");
+  assert.equal(minuteOfDayLabel(0), "12:00 am ET");
+  assert.equal(minuteOfDayLabel(720), "12:00 pm ET");
+  assert.equal(parseMinuteOfDay("25:00"), null);
+});
+
+test("a daily schedule fires once and only once a day", () => {
+  const s = schedule();
+  assert.equal(scheduleIsDue(s, "2026-12-01", 509, null), false);
+  assert.equal(scheduleIsDue(s, "2026-12-01", 510, null), true);
+  // A late cron still posts; a second run that day does not.
+  assert.equal(scheduleIsDue(s, "2026-12-01", 700, null), true);
+  assert.equal(scheduleIsDue(s, "2026-12-01", 700, "2026-12-01"), false);
+  assert.equal(scheduleIsDue(s, "2026-12-02", 700, "2026-12-01"), true);
+});
+
+test("a weekly schedule only fires on its weekday and inside its dates", () => {
+  // 2026-12-07 is a Monday.
+  const s = schedule({ cadence: "weekly", weekday: 1 });
+  assert.equal(scheduleIsDue(s, "2026-12-07", 510, null), true);
+  assert.equal(scheduleIsDue(s, "2026-12-08", 510, null), false);
+  const seasonal = schedule({
+    cadence: "weekly",
+    weekday: 1,
+    startsOn: "2026-12-08",
+  });
+  assert.equal(scheduleIsDue(seasonal, "2026-12-07", 510, null), false);
+  const ended = schedule({
+    cadence: "weekly",
+    weekday: 1,
+    endsOn: "2026-12-01",
+  });
+  assert.equal(scheduleIsDue(ended, "2026-12-07", 510, null), false);
+});
+
+test("an inactive schedule never fires", () => {
+  assert.equal(
+    scheduleIsDue(schedule({ active: false }), "2026-12-01", 600, null),
+    false,
+  );
+});
+
+test("positive-only keeps winners and renumbers them 1..N", () => {
+  const rows = [row(1, 10, 5), row(2, -4, -2), row(3, 8, 3)];
+  const kept = scheduleRows(rows, {
+    positiveOnly: true,
+    options: defaultAdminRecapOptions(),
+  });
+  assert.deepEqual(
+    kept.map((r) => [r.rank, r.handle]),
+    [
+      [1, "@capper1"],
+      [2, "@capper3"],
+    ],
+  );
+});
+
+test("a podium schedule publishes three cards", () => {
+  const rows = [1, 2, 3, 4, 5].map((n) => row(n, 10 - n, 5));
+  const kept = scheduleRows(rows, {
+    positiveOnly: false,
+    options: { ...defaultAdminRecapOptions(), kind: "podium" },
+  });
+  assert.equal(kept.length, 3);
+});
+
+test("Eastern minute of day reads the ET clock, not the runner's zone", () => {
+  // 13:30 UTC is 8:30am EST in December — the owners' example posting time.
+  assert.equal(etMinuteOfDay(new Date("2026-12-01T13:30:00Z")), 8 * 60 + 30);
+  // 12:30 UTC is 8:30am EDT in July, an hour earlier in UTC.
+  assert.equal(etMinuteOfDay(new Date("2026-07-01T12:30:00Z")), 8 * 60 + 30);
+  // Midnight ET must be 0, not 1440: some ICU builds emit hour 24.
+  assert.equal(etMinuteOfDay(new Date("2026-12-01T05:00:00Z")), 0);
+});
+
+test("a weekly NFL schedule fires only on its weekday, inside its season", () => {
+  const monday = schedule({
+    cadence: "weekly",
+    weekday: 1,
+    minuteOfDayEt: 8 * 60 + 30,
+    startsOn: "2026-09-01",
+    endsOn: "2027-01-31",
+    options: { ...defaultAdminRecapOptions(), sport: "NFL", window: "7d" },
+  });
+  // 2026-12-07 is a Monday; 2026-12-08 a Tuesday.
+  assert.equal(scheduleIsDue(monday, "2026-12-07", 8 * 60 + 30, null), true);
+  assert.equal(scheduleIsDue(monday, "2026-12-08", 8 * 60 + 30, null), false);
+  // Before the posting minute, and outside the season, it stays quiet.
+  assert.equal(scheduleIsDue(monday, "2026-12-07", 8 * 60 + 29, null), false);
+  assert.equal(scheduleIsDue(monday, "2027-02-01", 600, null), false);
+});
+
+test("a missed slot still posts later the same day, but only once", () => {
+  const daily = schedule({ minuteOfDayEt: 8 * 60 + 30 });
+  assert.equal(scheduleIsDue(daily, "2026-12-07", 11 * 60, null), true);
+  assert.equal(
+    scheduleIsDue(daily, "2026-12-07", 11 * 60, "2026-12-07"),
+    false,
+  );
+});

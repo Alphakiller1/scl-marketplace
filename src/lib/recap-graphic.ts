@@ -1,4 +1,8 @@
-import { SCL_BRAND_NAME, SCL_PUBLIC_DOMAIN } from "@/lib/brand";
+import {
+  SCL_BRAND_NAME,
+  SCL_PUBLIC_DOMAIN,
+  SCL_RECAP_PITCH,
+} from "@/lib/brand";
 import { formatPct, formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import { drawRecapPhoto, recapPhotoUrl } from "@/lib/recap-artwork";
 import { OG, RECAP_CALENDAR } from "@/lib/og/tokens";
@@ -28,7 +32,7 @@ export const RECAP_FONTS: RecapFonts = {
   ui: "Barlow, Arial, sans-serif",
   data: "Inter, Arial, sans-serif",
 };
-type Face = keyof RecapFonts;
+export type Face = keyof RecapFonts;
 
 /**
  * Only the weights `src/app/layout.tsx` actually loads. Asking for 900 of a
@@ -40,7 +44,7 @@ const FACE_WEIGHTS: Record<Face, readonly number[]> = {
   ui: [400, 500, 600, 700],
   data: [500, 600, 700],
 };
-function snapWeight(face: Face, weight: number) {
+export function snapWeight(face: Face, weight: number) {
   const available = FACE_WEIGHTS[face];
   return (
     [...available].reverse().find((value) => value <= weight) ?? available[0]
@@ -48,7 +52,7 @@ function snapWeight(face: Face, weight: number) {
 }
 
 /** Canvas never fetches a webfont on its own; force the faces we will draw. */
-async function loadRecapFonts(fonts: RecapFonts) {
+export async function loadRecapFonts(fonts: RecapFonts) {
   const faces = typeof document === "undefined" ? null : document.fonts;
   if (!faces?.load) return;
   await Promise.all(
@@ -68,7 +72,7 @@ async function loadRecapFonts(fonts: RecapFonts) {
  * so any banner-shaped logo - which is most of them - sat letterboxed in a
  * round frame with its own background showing as a box.
  */
-function avatarInitials(name: string): string {
+export function avatarInitials(name: string): string {
   return (
     name
       .replace(/^@/, "")
@@ -80,14 +84,18 @@ function avatarInitials(name: string): string {
       .toUpperCase() || "SCL"
   );
 }
-function avatarHue(seed: string): number {
+export function avatarHue(seed: string): number {
   let hash = 0;
   for (const character of seed.trim().toLowerCase() || "scl")
     hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
   return hash % 360;
 }
 /** oklch() is resolved here so the tile matches CSS in every canvas. */
-function oklch(lightness: number, chroma: number, hueDeg: number): string {
+export function oklch(
+  lightness: number,
+  chroma: number,
+  hueDeg: number,
+): string {
   const hue = (hueDeg * Math.PI) / 180;
   const a = chroma * Math.cos(hue);
   const b = chroma * Math.sin(hue);
@@ -136,7 +144,7 @@ export function asOfLabel(today: string): string {
   if (!name || !year || !day) return "";
   return `AS OF ${name} ${Number(day)}, ${year}`;
 }
-function drawPanel(
+export function drawPanel(
   context: CanvasRenderingContext2D,
   left: number,
   top: number,
@@ -201,8 +209,7 @@ function displayValue(value: number, digits: number) {
  * own window so a reader lands on the period the graphic claims rather than
  * on the capper's default scope.
  */
-export const RECAP_PITCH =
-  "Track your picks, build your record, get discovered, and find cappers with verified results - all with Sports Cappers Leaderboard.";
+export const RECAP_PITCH = SCL_RECAP_PITCH;
 
 export function recapProfileUrl(data: RecapData, o: RecapOptions) {
   const base = `https://${SCL_PUBLIC_DOMAIN}`;

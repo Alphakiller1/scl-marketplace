@@ -1,0 +1,566 @@
+"use client";
+import { useState, useTransition } from "react";
+import { CalendarClock, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/scl/states";
+import { SectionHeader } from "@/components/scl/section";
+import { SPORTS } from "@/lib/constants";
+import { LEADERBOARD_WINDOWS, type LeaderboardWindow } from "@/lib/leaderboard";
+import { sportLabel } from "@/lib/legacy-sport-records";
+import {
+  ADMIN_RECAP_FORMATS,
+  ADMIN_RECAP_KINDS,
+  SCHEDULE_CADENCES,
+  WEEKDAYS,
+  X_CAPTION_LIMIT,
+  defaultAdminRecapOptions,
+  minuteOfDayLabel,
+  scheduleSummary,
+  xCaptionLength,
+  type AdminRecapKind,
+  type AdminRecapOptions,
+  type AdminRecapSchedule,
+  type ScheduleCadence,
+} from "@/lib/admin-recaps";
+import {
+  deleteRecapScheduleAction,
+  saveRecapScheduleAction,
+  setRecapScheduleActiveAction,
+} from "@/lib/actions/recap-schedule.action";
+
+const field =
+  "border-input bg-background focus-visible:ring-ring min-h-11 w-full min-w-0 rounded-lg border px-3 py-2 text-base focus-visible:ring-2";
+
+export type RecapScheduleRow = AdminRecapSchedule & {
+  lastPostedDay: string | null;
+  lastError: string | null;
+};
+
+type Draft = {
+  id?: string;
+  name: string;
+  active: boolean;
+  cadence: ScheduleCadence;
+  weekday: number;
+  time: string;
+  startsOn: string;
+  endsOn: string;
+  options: AdminRecapOptions;
+  captionInstagram: string;
+  captionX: string;
+  positiveOnly: boolean;
+};
+
+function minuteToTime(minute: number): string {
+  return `${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+}
+
+function newDraft(): Draft {
+  return {
+    name: "",
+    active: true,
+    cadence: "daily",
+    weekday: 1,
+    time: "08:30",
+    startsOn: "",
+    endsOn: "",
+    options: defaultAdminRecapOptions(),
+    captionInstagram: "",
+    captionX: "",
+    positiveOnly: true,
+  };
+}
+
+function toDraft(schedule: RecapScheduleRow): Draft {
+  return {
+    id: schedule.id,
+    name: schedule.name,
+    active: schedule.active,
+    cadence: schedule.cadence,
+    weekday: schedule.weekday,
+    time: minuteToTime(schedule.minuteOfDayEt),
+    startsOn: schedule.startsOn ?? "",
+    endsOn: schedule.endsOn ?? "",
+    options: schedule.options,
+    captionInstagram: schedule.captionInstagram,
+    captionX: schedule.captionX,
+    positiveOnly: schedule.positiveOnly,
+  };
+}
+
+function kindLabel(kind: AdminRecapKind): string {
+  return ADMIN_RECAP_KINDS.find(([key]) => key === kind)?.[1] ?? kind;
+}
+
+export function AdminRecapSchedules({
+  schedules,
+  storageReady,
+}: {
+  schedules: RecapScheduleRow[];
+  storageReady: boolean;
+}) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function patch(next: Partial<Draft>) {
+    setDraft((d) => (d ? { ...d, ...next } : d));
+  }
+  function patchOptions(next: Partial<AdminRecapOptions>) {
+    setDraft((d) => (d ? { ...d, options: { ...d.options, ...next } } : d));
+  }
+
+  function save() {
+    if (!draft) return;
+    startTransition(async () => {
+      const result = await saveRecapScheduleAction(draft);
+      if (result.ok) {
+        toast.success(draft.id ? "Schedule updated" : "Schedule created");
+        setDraft(null);
+      } else toast.error(result.error);
+    });
+  }
+
+  function toggle(schedule: RecapScheduleRow) {
+    startTransition(async () => {
+      const result = await setRecapScheduleActiveAction(
+        schedule.id,
+        !schedule.active,
+      );
+      if (result.ok)
+        toast.success(schedule.active ? "Schedule paused" : "Schedule resumed");
+      else toast.error(result.error);
+    });
+  }
+
+  function remove(schedule: RecapScheduleRow) {
+    startTransition(async () => {
+      const result = await deleteRecapScheduleAction(schedule.id);
+      if (result.ok) toast.success("Schedule deleted");
+      else toast.error(result.error);
+    });
+  }
+
+  const xLength = draft ? xCaptionLength(draft.captionX) : 0;
+
+  return (
+    <section className="border-border bg-card space-y-5 rounded-xl border p-4 sm:p-5">
+      <SectionHeader icon={CalendarClock} title="Scheduled recaps" />
+
+      {!storageReady ? (
+        <p role="alert" className="text-neg text-sm">
+          Recap schedule storage is unavailable. Apply the database migration,
+          then reload this page.
+        </p>
+      ) : null}
+
+      <p className="text-muted-foreground text-sm">
+        A schedule re-renders its recap from the live leaderboard at posting
+        time, so it can never publish a board the site has since corrected.{" "}
+        <strong className="text-foreground">
+          Automatic posting to Instagram and X is not connected yet.
+        </strong>{" "}
+        Until a provider is wired, each due schedule records what it would have
+        posted and leaves itself due, so nothing is silently skipped.
+      </p>
+
+      {schedules.length === 0 ? (
+        <EmptyState
+          title="No scheduled recaps"
+          description="Schedule a daily board or a weekly league recap and it will be prepared for you at the time you set."
+        />
+      ) : (
+        <ul className="space-y-3">
+          {schedules.map((schedule) => (
+            <li
+              key={schedule.id}
+              className="border-border rounded-lg border p-3 sm:p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {schedule.name}
+                    {!schedule.active ? (
+                      <span className="text-muted-foreground font-normal">
+                        {" "}
+                        · paused
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="text-muted-foreground text-sm">
+                    {kindLabel(schedule.options.kind)} ·{" "}
+                    {schedule.options.sport === "ALL"
+                      ? "All sports"
+                      : sportLabel(schedule.options.sport)}{" "}
+                    ·{" "}
+                    {LEADERBOARD_WINDOWS.find(
+                      (w) => w.key === schedule.options.window,
+                    )?.longLabel ?? schedule.options.window}
+                  </p>
+                  <p className="text-muted-foreground text-sm">
+                    {scheduleSummary(schedule)}
+                  </p>
+                  {schedule.lastPostedDay ? (
+                    <p className="text-muted-foreground text-sm">
+                      Last posted {schedule.lastPostedDay}
+                    </p>
+                  ) : null}
+                  {schedule.lastError ? (
+                    <p className="text-muted-foreground mt-1 text-sm">
+                      Last run: {schedule.lastError}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    className="min-h-10"
+                    disabled={pending}
+                    onClick={() => setDraft(toDraft(schedule))}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-10"
+                    disabled={pending}
+                    onClick={() => toggle(schedule)}
+                  >
+                    {schedule.active ? "Pause" : "Resume"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="min-h-10"
+                    disabled={pending}
+                    aria-label={`Delete ${schedule.name}`}
+                    onClick={() => remove(schedule)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {draft ? (
+        <form
+          className="border-border space-y-4 rounded-lg border p-3 sm:p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            save();
+          }}
+        >
+          <h3 className="font-semibold">
+            {draft.id ? "Edit schedule" : "New schedule"}
+          </h3>
+
+          <div className="space-y-2">
+            <label htmlFor="schedule-name" className="text-sm font-semibold">
+              Name
+            </label>
+            <input
+              id="schedule-name"
+              className={field}
+              value={draft.name}
+              maxLength={80}
+              placeholder="Daily all-sports board"
+              onChange={(e) => patch({ name: e.target.value })}
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label htmlFor="schedule-kind" className="text-sm font-semibold">
+                Recap type
+              </label>
+              <select
+                id="schedule-kind"
+                className={field}
+                value={draft.options.kind}
+                onChange={(e) =>
+                  patchOptions({ kind: e.target.value as AdminRecapKind })
+                }
+              >
+                {ADMIN_RECAP_KINDS.map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label
+                htmlFor="schedule-window"
+                className="text-sm font-semibold"
+              >
+                Timeframe
+              </label>
+              <select
+                id="schedule-window"
+                className={field}
+                value={draft.options.window}
+                onChange={(e) =>
+                  patchOptions({ window: e.target.value as LeaderboardWindow })
+                }
+              >
+                {LEADERBOARD_WINDOWS.map((window) => (
+                  <option key={window.key} value={window.key}>
+                    {window.longLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="schedule-sport" className="text-sm font-semibold">
+                Sport
+              </label>
+              <select
+                id="schedule-sport"
+                className={field}
+                value={draft.options.sport}
+                onChange={(e) => patchOptions({ sport: e.target.value })}
+              >
+                <option value="ALL">All sports</option>
+                {SPORTS.map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label
+                htmlFor="schedule-metric"
+                className="text-sm font-semibold"
+              >
+                Ranked by
+              </label>
+              <select
+                id="schedule-metric"
+                className={field}
+                value={draft.options.metric}
+                onChange={(e) =>
+                  patchOptions({
+                    metric: e.target.value === "roi" ? "roi" : "units",
+                  })
+                }
+              >
+                <option value="units">Units</option>
+                <option value="roi">ROI %</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label
+                htmlFor="schedule-format"
+                className="text-sm font-semibold"
+              >
+                Graphic size
+              </label>
+              <select
+                id="schedule-format"
+                className={field}
+                value={draft.options.format}
+                onChange={(e) =>
+                  patchOptions({
+                    format: e.target.value as AdminRecapOptions["format"],
+                  })
+                }
+              >
+                {ADMIN_RECAP_FORMATS.map((format) => (
+                  <option key={format} value={format}>
+                    {format === "portrait"
+                      ? "Portrait · 1080 × 1350"
+                      : format === "square"
+                        ? "Square · 1080 × 1080"
+                        : "Story · 1080 × 1920"}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label
+                htmlFor="schedule-cadence"
+                className="text-sm font-semibold"
+              >
+                How often
+              </label>
+              <select
+                id="schedule-cadence"
+                className={field}
+                value={draft.cadence}
+                onChange={(e) =>
+                  patch({ cadence: e.target.value as ScheduleCadence })
+                }
+              >
+                {SCHEDULE_CADENCES.map((cadence) => (
+                  <option key={cadence} value={cadence}>
+                    {cadence === "daily" ? "Every day" : "Every week"}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {draft.cadence === "weekly" ? (
+              <div className="space-y-2">
+                <label
+                  htmlFor="schedule-weekday"
+                  className="text-sm font-semibold"
+                >
+                  Day
+                </label>
+                <select
+                  id="schedule-weekday"
+                  className={field}
+                  value={draft.weekday}
+                  onChange={(e) => patch({ weekday: Number(e.target.value) })}
+                >
+                  {WEEKDAYS.map((day, index) => (
+                    <option key={day} value={index}>
+                      {day}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+            <div className="space-y-2">
+              <label htmlFor="schedule-time" className="text-sm font-semibold">
+                Time (Eastern)
+              </label>
+              <input
+                id="schedule-time"
+                type="time"
+                className={field}
+                value={draft.time}
+                onChange={(e) => patch({ time: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="schedule-from" className="text-sm font-semibold">
+                Runs from (optional)
+              </label>
+              <input
+                id="schedule-from"
+                type="date"
+                className={field}
+                value={draft.startsOn}
+                onChange={(e) => patch({ startsOn: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="schedule-to" className="text-sm font-semibold">
+                Runs until (optional)
+              </label>
+              <input
+                id="schedule-to"
+                type="date"
+                className={field}
+                value={draft.endsOn}
+                onChange={(e) => patch({ endsOn: e.target.value })}
+              />
+            </div>
+          </div>
+          <p className="text-muted-foreground text-sm">
+            Leave the dates blank to run all year. Set both for a season, for
+            example an NFL recap every Monday at {minuteOfDayLabel(510)} from
+            September to January.
+          </p>
+
+          <label className="flex min-h-11 cursor-pointer items-start justify-between gap-4 text-sm">
+            <span>
+              Positive cappers only
+              <span className="text-muted-foreground block">
+                Only cappers up in both units and ROI reach the graphic.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              className="accent-primary mt-1 size-5"
+              checked={draft.positiveOnly}
+              onChange={(e) => patch({ positiveOnly: e.target.checked })}
+            />
+          </label>
+
+          <div className="space-y-2">
+            <label htmlFor="schedule-ig" className="text-sm font-semibold">
+              Instagram caption for this post
+            </label>
+            <textarea
+              id="schedule-ig"
+              className={field + " min-h-32"}
+              value={draft.captionInstagram}
+              maxLength={2200}
+              placeholder="Leave blank to use the generated caption."
+              onChange={(e) => patch({ captionInstagram: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="schedule-x" className="text-sm font-semibold">
+              X caption for this post
+            </label>
+            <textarea
+              id="schedule-x"
+              className={field + " min-h-24"}
+              value={draft.captionX}
+              maxLength={2000}
+              placeholder="Leave blank to use the generated caption."
+              onChange={(e) => patch({ captionX: e.target.value })}
+            />
+            <p
+              role="status"
+              className={`text-sm ${xLength > X_CAPTION_LIMIT ? "text-neg" : "text-muted-foreground"}`}
+            >
+              {xLength} / {X_CAPTION_LIMIT} characters
+              {xLength > X_CAPTION_LIMIT ? " — X will refuse this post." : ""}
+            </p>
+          </div>
+          <p className="text-muted-foreground text-sm">
+            Per-post captions are how one schedule promotes a free trial and
+            another a different link. Blank falls back to the generated caption
+            for the recap&apos;s own scope.
+          </p>
+
+          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 text-sm">
+            Active
+            <input
+              type="checkbox"
+              className="accent-primary size-5"
+              checked={draft.active}
+              onChange={(e) => patch({ active: e.target.checked })}
+            />
+          </label>
+
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" className="min-h-11" disabled={pending}>
+              {pending
+                ? "Saving…"
+                : draft.id
+                  ? "Save schedule"
+                  : "Create schedule"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11"
+              disabled={pending}
+              onClick={() => setDraft(null)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <Button
+          variant="outline"
+          className="min-h-11"
+          disabled={!storageReady}
+          onClick={() => setDraft(newDraft())}
+        >
+          <Plus aria-hidden />
+          New schedule
+        </Button>
+      )}
+    </section>
+  );
+}
