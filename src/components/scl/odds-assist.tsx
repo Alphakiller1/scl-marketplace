@@ -57,7 +57,14 @@ type BoardData = { events: OddsEvent[]; configured: boolean; failed?: boolean };
 
 // Per-event board load: absent = still loading; ready (may be empty) or error otherwise.
 type EventDetailData =
-  | { status: "ready"; selections: OddsSelection[] }
+  | {
+      status: "ready";
+      selections: OddsSelection[];
+      /** When the board these prices came from was captured, epoch ms. */
+      savedAt: number | null;
+      /** Server's verdict: older than the freshness window. */
+      stale: boolean;
+    }
   | { status: "error" };
 
 /**
@@ -250,6 +257,9 @@ export function OddsAssist({
             selections: Array.isArray(d.selections)
               ? (d.selections as OddsSelection[])
               : [],
+            savedAt:
+              typeof d.meta?.savedAt === "number" ? d.meta.savedAt : null,
+            stale: d.meta?.stale === true,
           },
         }));
       })
@@ -794,6 +804,9 @@ export function EventDetail({
       {/* Player props — search, stat pills, per-player accordions */}
       {activeTab === "props" && propSelections.length ? (
         <div className="space-y-2.5">
+          {detail?.status === "ready" ? (
+            <PriceAgeNote savedAt={detail.savedAt} stale={detail.stale} />
+          ) : null}
           <div className="bg-card z-10 space-y-2 pb-1 lg:sticky lg:top-12">
             <input
               type="text"
@@ -938,6 +951,55 @@ export function EventDetail({
 }
 
 /** Skeleton pill rows shown under the featured lines while alternate lines + props load. */
+/** Whole minutes between a capture time and now, floored at 0. */
+export function priceAgeMinutes(savedAt: number, now = Date.now()): number {
+  return Math.max(0, Math.floor((now - savedAt) / 60_000));
+}
+
+/** "4m", "2h 10m" — an age a capper can read without doing arithmetic. */
+export function formatPriceAge(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+/**
+ * How old these prop prices are.
+ *
+ * Props are bought once or twice a day, not on the ten-minute surface cadence,
+ * so a prop board is routinely hours behind the book — and until now the
+ * capper had no way to see that. A Cam Spencer Over 6.5 assists chip taken
+ * from an 09:50 ET board was still offered at 17:42 ET at the morning's
+ * alternate-rung price, after the market had moved up a tier; DraftKings' own
+ * line had gone 5.5 to 6.5 and its price on 6.5 was 38 cents shorter.
+ */
+function PriceAgeNote({
+  savedAt,
+  stale,
+}: {
+  savedAt: number | null;
+  stale: boolean;
+}) {
+  if (savedAt === null) return null;
+  const minutes = priceAgeMinutes(savedAt);
+  // Eastern, like every other clock on the board: a capture time rendered in
+  // the viewer's zone and read beside Eastern kickoffs means two things.
+  const captured = etTimeLabel(new Date(savedAt).toISOString());
+  return (
+    <p
+      className={
+        stale
+          ? "text-destructive scl-data text-[0.68rem] font-semibold"
+          : "text-muted-foreground scl-data text-[0.68rem]"
+      }
+    >
+      Prop prices captured {captured} ({formatPriceAge(minutes)} ago)
+      {stale ? " — confirm at your book before logging" : null}
+    </p>
+  );
+}
+
 function DetailSkeleton() {
   return (
     <div className="space-y-1.5" aria-hidden>
