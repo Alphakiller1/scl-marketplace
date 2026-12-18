@@ -173,6 +173,119 @@ export function drawPanel(
   context.stroke();
 }
 
+/**
+ * The neon trophy, drawn into any rectangle.
+ *
+ * Lifted out of the capper calendar's closure so the admin recaps can put the
+ * same sign behind their board and their podium cards — the owners asked for
+ * one trophy across the product, not a second one that merely resembles it.
+ * The path is authored on a 120x120 grid and scaled, so it keeps its
+ * proportions at any size.
+ *
+ * `strength` scales every stroke's opacity together. The calendar draws it at
+ * 1; behind a table of figures it has to drop far enough that the numbers
+ * stay the brightest thing on the canvas.
+ */
+export function drawNeonTrophy(
+  x: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+  trophyWidth: number,
+  trophyHeight: number,
+  strength = 1,
+) {
+  const px = (value: number) => left + (value * trophyWidth) / 120;
+  const py = (value: number) => top + (value * trophyHeight) / 120;
+  const stops = ["#19bcff", "#5680ff", "#aa49ff", "#ff39d1", "#f81aa8"];
+  const gradient = x.createLinearGradient(left, 0, left + trophyWidth, 0);
+  stops.forEach((color, index) => gradient.addColorStop(index / 4, color));
+
+  x.save();
+  x.lineCap = "round";
+  x.lineJoin = "round";
+  const move = (a: number, b: number) => x.moveTo(px(a), py(b));
+  const line = (a: number, b: number) => x.lineTo(px(a), py(b));
+  const curve = (
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    e: number,
+    f: number,
+  ) => x.bezierCurveTo(px(a), py(b), px(c), py(d), px(e), py(f));
+  x.beginPath();
+  // Crown scallops join a curved band with five jeweled tips.
+  move(30, 24);
+  line(19, 10);
+  curve(29, 17, 40, 24, 38, 7);
+  curve(44, 19, 55, 21, 60, 2);
+  curve(65, 21, 76, 19, 82, 7);
+  curve(80, 24, 91, 17, 101, 10);
+  line(90, 24);
+  curve(73, 18, 47, 18, 30, 24);
+  // The tapered cup has two swept handles and a narrow stem.
+  move(30, 24);
+  curve(28, 42, 40, 63, 55, 75);
+  curve(58, 78, 57, 96, 40, 109);
+  move(90, 24);
+  curve(92, 42, 80, 63, 65, 75);
+  curve(62, 78, 63, 96, 80, 109);
+  move(30, 39);
+  curve(23, 37, 19, 35, 18, 30);
+  line(1, 30);
+  curve(4, 46, 18, 59, 41, 61);
+  move(90, 39);
+  curve(97, 37, 101, 35, 102, 30);
+  line(119, 30);
+  curve(116, 46, 102, 59, 79, 61);
+  // The two tiers of the plinth share the same luminous baseline.
+  move(31, 109);
+  line(89, 109);
+  line(96, 115);
+  line(24, 115);
+  x.closePath();
+  move(24, 115);
+  line(21, 115);
+  line(13, 120);
+  line(107, 120);
+  line(99, 115);
+  line(96, 115);
+
+  x.strokeStyle = gradient;
+  x.shadowColor = "#9517ee";
+  x.globalAlpha = 0.37 * strength;
+  x.shadowBlur = 30;
+  x.lineWidth = 16;
+  x.stroke();
+  x.globalAlpha = 0.93 * strength;
+  x.shadowBlur = 16;
+  x.lineWidth = 6;
+  x.stroke();
+  x.shadowBlur = 0;
+  x.globalAlpha = 0.58 * strength;
+  x.strokeStyle = "#fff1ff";
+  x.lineWidth = 2;
+  x.stroke();
+
+  for (const [tipX, tipY, color] of [
+    [19, 10, stops[1]],
+    [38, 7, stops[2]],
+    [60, 2, stops[3]],
+    [82, 7, stops[3]],
+    [101, 10, stops[4]],
+  ] as const) {
+    x.beginPath();
+    x.arc(px(tipX), py(tipY), 11, 0, Math.PI * 2);
+    x.fillStyle = color;
+    x.shadowColor = color;
+    x.shadowBlur = 23;
+    x.globalAlpha = 0.95 * strength;
+    x.fill();
+  }
+  x.restore();
+  x.restore();
+}
+
 export const RECAP_DIMENSIONS = {
   portrait: [1080, 1350],
   square: [1080, 1080],
@@ -649,97 +762,7 @@ export async function renderRecap(
    * stepped plinth just above the monthly totals. Opaque date tiles sit on top. */
   function drawCalendarTrophy(top: number, bottom: number) {
     const left = width * 0.14;
-    const trophyWidth = width - left * 2;
-    const trophyHeight = bottom - top;
-    const px = (value: number) => left + (value * trophyWidth) / 120;
-    const py = (value: number) => top + (value * trophyHeight) / 120;
-    const stops = ["#19bcff", "#5680ff", "#aa49ff", "#ff39d1", "#f81aa8"];
-    const gradient = x!.createLinearGradient(left, 0, left + trophyWidth, 0);
-    stops.forEach((color, index) => gradient.addColorStop(index / 4, color));
-
-    x!.save();
-    x!.lineCap = "round";
-    x!.lineJoin = "round";
-    const move = (a: number, b: number) => x!.moveTo(px(a), py(b));
-    const line = (a: number, b: number) => x!.lineTo(px(a), py(b));
-    const curve = (
-      a: number,
-      b: number,
-      c: number,
-      d: number,
-      e: number,
-      f: number,
-    ) => x!.bezierCurveTo(px(a), py(b), px(c), py(d), px(e), py(f));
-    x!.beginPath();
-    // Crown scallops join a curved band with five jeweled tips.
-    move(30, 24);
-    line(19, 10);
-    curve(29, 17, 40, 24, 38, 7);
-    curve(44, 19, 55, 21, 60, 2);
-    curve(65, 21, 76, 19, 82, 7);
-    curve(80, 24, 91, 17, 101, 10);
-    line(90, 24);
-    curve(73, 18, 47, 18, 30, 24);
-    // The tapered cup has two swept handles and a narrow stem.
-    move(30, 24);
-    curve(28, 42, 40, 63, 55, 75);
-    curve(58, 78, 57, 96, 40, 109);
-    move(90, 24);
-    curve(92, 42, 80, 63, 65, 75);
-    curve(62, 78, 63, 96, 80, 109);
-    move(30, 39);
-    curve(23, 37, 19, 35, 18, 30);
-    line(1, 30);
-    curve(4, 46, 18, 59, 41, 61);
-    move(90, 39);
-    curve(97, 37, 101, 35, 102, 30);
-    line(119, 30);
-    curve(116, 46, 102, 59, 79, 61);
-    // The two tiers of the plinth share the same luminous baseline.
-    move(31, 109);
-    line(89, 109);
-    line(96, 115);
-    line(24, 115);
-    x!.closePath();
-    move(24, 115);
-    line(21, 115);
-    line(13, 120);
-    line(107, 120);
-    line(99, 115);
-    line(96, 115);
-
-    x!.strokeStyle = gradient;
-    x!.shadowColor = "#9517ee";
-    x!.globalAlpha = 0.37;
-    x!.shadowBlur = 30;
-    x!.lineWidth = 16;
-    x!.stroke();
-    x!.globalAlpha = 0.93;
-    x!.shadowBlur = 16;
-    x!.lineWidth = 6;
-    x!.stroke();
-    x!.shadowBlur = 0;
-    x!.globalAlpha = 0.58;
-    x!.strokeStyle = "#fff1ff";
-    x!.lineWidth = 2;
-    x!.stroke();
-
-    for (const [tipX, tipY, color] of [
-      [19, 10, stops[1]],
-      [38, 7, stops[2]],
-      [60, 2, stops[3]],
-      [82, 7, stops[3]],
-      [101, 10, stops[4]],
-    ] as const) {
-      x!.beginPath();
-      x!.arc(px(tipX), py(tipY), 11, 0, Math.PI * 2);
-      x!.fillStyle = color;
-      x!.shadowColor = color;
-      x!.shadowBlur = 23;
-      x!.globalAlpha = 0.95;
-      x!.fill();
-    }
-    x!.restore();
+    drawNeonTrophy(x!, left, top, width - left * 2, bottom - top);
   }
   /** Centered brand line with a hairline rule on each side. */
   function brandWatermark(y: number) {
@@ -1168,14 +1191,22 @@ export async function renderRecap(
     const tickWidth = tickFor(size);
     let cursor = 540 - (tickWidth + labelWidth + gap + urlWidth) / 2;
     if (s.independentlyVerified) {
-      // A drawn check, so the mark never depends on a font's glyph coverage.
+      /**
+       * A drawn check, so the mark never depends on a font's glyph
+       * coverage. The label beside it is drawn with `textBaseline =
+       * "middle"`, so `trustY` is the middle of the line, not its foot;
+       * the tick was authored against a foot baseline and so floated half
+       * its own height above the words. Its box spans -17k..-4k, centred
+       * on -10.5k, so it comes down by that much.
+       */
       const k = size / 22;
+      const tickMid = 10.5 * k;
       x.shadowBlur = 0;
       x.shadowOffsetY = 0;
       x.beginPath();
-      x.moveTo(cursor + k, trustY - 9 * k);
-      x.lineTo(cursor + 6 * k, trustY - 4 * k);
-      x.lineTo(cursor + 17 * k, trustY - 17 * k);
+      x.moveTo(cursor + k, trustY - 9 * k + tickMid);
+      x.lineTo(cursor + 6 * k, trustY - 4 * k + tickMid);
+      x.lineTo(cursor + 17 * k, trustY - 17 * k + tickMid);
       x.lineWidth = 2.6 * k;
       x.lineCap = "round";
       x.lineJoin = "round";

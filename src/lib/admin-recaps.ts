@@ -15,6 +15,7 @@
  */
 
 import { SCL_PUBLIC_DOMAIN, SCL_RECAP_PITCH } from "@/lib/brand";
+import { etDayBounds, etYmd } from "@/lib/et-day";
 import { formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import {
   LEADERBOARD_WINDOWS,
@@ -129,14 +130,36 @@ export function adminRecapRangeLabel(
 ): string {
   const { start, end } = leaderboardWindowBounds(window, now);
   if (!start) return "";
-  // A rolling window runs through the last completed slate day, so the label
-  // closes on yesterday rather than on a day that is still being played.
-  const close = end ?? new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const day = (d: Date) => `${MONTH_ABBR[d.getUTCMonth()]} ${d.getUTCDate()}`;
-  const sameYear = start.getUTCFullYear() === close.getUTCFullYear();
-  return sameYear
-    ? `${day(start)} – ${day(close)}, ${close.getUTCFullYear()}`
-    : `${day(start)}, ${start.getUTCFullYear()} – ${day(close)}, ${close.getUTCFullYear()}`;
+  /**
+   * Both ends are named as Eastern calendar days, off `YYYY-MM-DD` strings
+   * rather than UTC fields read from an instant. Two bugs lived in that.
+   *
+   * `end` is exclusive — it is the ET midnight that *opens* the next day — so
+   * the last included day is the instant before it. Printing `end` itself is
+   * why Yesterday read `DEC 16 – DEC 17`.
+   *
+   * And a rolling window closed on `now` minus 24 hours read in UTC, which
+   * names today rather than yesterday once the clock is past 7pm ET.
+   */
+  // The start instants are not all built on the same clock: `1d` is an ET
+  // midnight, while the rolling and calendar windows are UTC-anchored
+  // upstream in `leaderboardWindowStart`. Naming the start by its UTC day is
+  // what the board has always shown, and this label is not the place to move
+  // anyone's scope — so only the close end changes here.
+  const startYmd = `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, "0")}-${String(start.getUTCDate()).padStart(2, "0")}`;
+  const closeYmd = end
+    ? etYmd(new Date(end.getTime() - 1))
+    : etYmd(etDayBounds(-1, now).start);
+  const day = (ymd: string) => {
+    const [, m, d] = ymd.split("-").map(Number);
+    return `${MONTH_ABBR[m - 1]} ${d}`;
+  };
+  const year = (ymd: string) => ymd.slice(0, 4);
+  // A window one day long is one date, not a range from a day to itself.
+  if (startYmd === closeYmd) return `${day(startYmd)}, ${year(startYmd)}`;
+  return year(startYmd) === year(closeYmd)
+    ? `${day(startYmd)} – ${day(closeYmd)}, ${year(closeYmd)}`
+    : `${day(startYmd)}, ${year(startYmd)} – ${day(closeYmd)}, ${year(closeYmd)}`;
 }
 
 /** `NBA LAST 30 DAYS` / `LAST 30 DAYS` when no sport is filtered. */

@@ -30,6 +30,7 @@ import {
   asOfLabel,
   avatarHue,
   avatarInitials,
+  drawNeonTrophy,
   drawPanel,
   loadRecapFonts,
   oklch,
@@ -60,9 +61,123 @@ export type AdminRecapRenderInput = {
 const BRAND_LINE_OFFSET = 262;
 const CONTENT_BOTTOM_OFFSET = BRAND_LINE_OFFSET + 36;
 
+/**
+ * The crown-and-cup sign the capper calendar draws, set behind a block of
+ * content as a watermark. The owners asked for it behind the capper table
+ * and behind the podium cards; it is the same path, so the two graphics
+ * cannot drift apart.
+ *
+ * The path is authored in a 120x120 box, so the region is squared off and
+ * centred rather than stretched to whatever shape the block happens to be.
+ */
+function drawTrophyWatermark(
+  x: CanvasRenderingContext2D,
+  left: number,
+  top: number,
+  regionWidth: number,
+  regionHeight: number,
+  strength: number,
+  /** Share of the region's width the sign may take. */
+  spread = 0.78,
+) {
+  const size = Math.min(regionWidth * spread, regionHeight * 0.96);
+  if (size <= 0) return;
+  drawNeonTrophy(
+    x,
+    left + (regionWidth - size) / 2,
+    top + (regionHeight - size) / 2,
+    size,
+    size,
+    strength,
+  );
+}
+
 const MEDAL_LABELS = ["1ST", "2ND", "3RD"] as const;
 /** Gold, silver, bronze are the medal's own colours, not SCL palette. */
 const MEDAL_COLORS = ["#F4C24A", "#C9D2DE", "#CE8B52"] as const;
+/**
+ * Each place as struck metal: a catch-light, the body colour, the shadowed
+ * metal of the rim, and the ink the numeral is stamped in. A flat disc with
+ * one gradient read as a sticker; the owners asked for something closer to
+ * the medals on their own graphics.
+ */
+const MEDAL_METAL = [
+  { light: "#FFF3CE", base: "#F4C24A", dark: "#8A6212", ink: "#3A2706" },
+  { light: "#FFFFFF", base: "#C9D2DE", dark: "#67727F", ink: "#2A313B" },
+  { light: "#F9DCBE", base: "#CE8B52", dark: "#7A4A22", ink: "#351C08" },
+] as const;
+
+/** A medal roundel: knurled rim, bevel, inset face, catch-light, numeral. */
+function drawMedal(
+  x: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  index: number,
+  fonts: RecapFonts,
+) {
+  const metal = MEDAL_METAL[index] ?? MEDAL_METAL[2]!;
+  x.save();
+
+  // Knurling: short ticks around the rim, so the edge catches the eye as
+  // milled rather than cut.
+  x.strokeStyle = metal.dark;
+  x.lineWidth = Math.max(2, r * 0.05);
+  for (let i = 0; i < 36; i += 1) {
+    const angle = (i / 36) * Math.PI * 2;
+    x.beginPath();
+    x.moveTo(cx + Math.cos(angle) * r * 0.9, cy + Math.sin(angle) * r * 0.9);
+    x.lineTo(cx + Math.cos(angle) * r * 1.01, cy + Math.sin(angle) * r * 1.01);
+    x.stroke();
+  }
+
+  // The rim, lit from the upper left.
+  const rim = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  rim.addColorStop(0, metal.light);
+  rim.addColorStop(0.42, metal.base);
+  rim.addColorStop(1, metal.dark);
+  x.beginPath();
+  x.arc(cx, cy, r * 0.93, 0, Math.PI * 2);
+  x.fillStyle = rim;
+  x.fill();
+  x.lineWidth = Math.max(2, r * 0.045);
+  x.strokeStyle = "#00000055";
+  x.stroke();
+
+  // The face sits below the rim, so the bevel between them reads as depth:
+  // its gradient runs the other way, which is what a dished surface does.
+  const faceR = r * 0.72;
+  const face = x.createLinearGradient(
+    cx + faceR,
+    cy + faceR,
+    cx - faceR,
+    cy - faceR,
+  );
+  face.addColorStop(0, metal.light);
+  face.addColorStop(0.5, metal.base);
+  face.addColorStop(1, metal.dark);
+  x.beginPath();
+  x.arc(cx, cy, faceR, 0, Math.PI * 2);
+  x.fillStyle = face;
+  x.fill();
+  x.lineWidth = Math.max(1.5, r * 0.03);
+  x.strokeStyle = "#00000044";
+  x.stroke();
+
+  // One catch-light across the top left, the cue that says polished metal.
+  x.beginPath();
+  x.arc(cx, cy, r * 0.84, Math.PI * 0.86, Math.PI * 1.52);
+  x.lineWidth = Math.max(2, r * 0.07);
+  x.strokeStyle = "#FFFFFFAA";
+  x.stroke();
+
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.fillStyle = metal.ink;
+  x.font = `${snapWeight("display", 700)} ${Math.round(r * 0.62)}px ${fonts.display}`;
+  x.fillText(MEDAL_LABELS[index] ?? `${index + 1}`, cx, cy + r * 0.03);
+  x.restore();
+}
 
 function loadImage(source: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -230,12 +345,20 @@ function drawFooter(
   const tickW = tickFor(size);
   let cursor = width / 2 - (tickW + claimW + gap + urlW) / 2;
 
-  // A drawn check, so the mark never depends on a font's glyph coverage.
+  /**
+   * A drawn check, so the mark never depends on a font's glyph coverage.
+   *
+   * The text beside it is drawn with `textBaseline = "middle"`, so `baseline`
+   * is the middle of the line, not its foot. The tick was authored against a
+   * foot baseline and so floated about half its own height above the words.
+   * Its box spans -17k..-4k, centred on -10.5k, so it comes down by that much.
+   */
   const k = size / 22;
+  const tickMid = 10.5 * k;
   x.beginPath();
-  x.moveTo(cursor + k, baseline - 9 * k);
-  x.lineTo(cursor + 6 * k, baseline - 4 * k);
-  x.lineTo(cursor + 17 * k, baseline - 17 * k);
+  x.moveTo(cursor + k, baseline - 9 * k + tickMid);
+  x.lineTo(cursor + 6 * k, baseline - 4 * k + tickMid);
+  x.lineTo(cursor + 17 * k, baseline - 17 * k + tickMid);
   x.lineWidth = 2.6 * k;
   x.lineCap = "round";
   x.lineJoin = "round";
@@ -431,42 +554,104 @@ async function drawLeaderboard(
   const MIN_STEP = 52;
   const fits = Math.max(1, Math.floor(room / MIN_STEP));
   const rows = data.rows.slice(0, Math.min(LEADERBOARD_RECAP_ROWS, fits));
-  // Rows fill what is left rather than sitting on a fixed step, so a short
-  // board does not leave a band of dead space above the footer.
-  const step = Math.min(96, Math.floor(room / (rows.length || 1)));
+  /**
+   * Rows fill the room they are given. The cap used to be a flat 96px, which
+   * story (1920 tall) hit with 200px to spare — the board bunched into the
+   * middle of the canvas with a dead band under it, which is the "scrunched"
+   * the owners reported. 132 is loose enough for story to breathe and still
+   * stops a three-row board drawing rows the height of a phone.
+   */
+  const step = Math.min(132, Math.floor(room / (rows.length || 1)));
+  /**
+   * Type scales with the step but is clamped at both ends: a floor so the
+   * portrait board is legible at thumbnail size, which is what the owners
+   * asked for, and a ceiling so story does not render a leaderboard in
+   * headline type.
+   */
+  const clamp = (value: number, min: number, max: number) =>
+    Math.round(Math.max(min, Math.min(max, value)));
+  const rankSize = clamp(step * 0.58, 30, 58);
+  const handleMax = clamp(step * 0.52, 24, 46);
+  const recordSize = clamp(step * 0.44, 22, 36);
+  const figureSize = clamp(step * 0.52, 24, 44);
 
-  const colRank = left + 44;
+  /**
+   * When the cap binds, the leftover room is split above and below rather
+   * than all of it piling up under the last row.
+   */
+  const slack = Math.max(0, room - step * rows.length);
+  const tableTop = top + Math.floor(slack / 2);
+
+  /**
+   * Rank, logo and handle are laid out left to right off the widest rank at
+   * its real size. At a fixed 44px centre a two-digit 10 ran into the logo
+   * once the type grew.
+   */
+  const tile = Math.round(step * 0.62);
+  x.font = `${snapWeight("display", 700)} ${rankSize}px ${fonts.display}`;
+  const rankW = Math.max(
+    0,
+    ...rows.map((row) => x.measureText(String(row.rank)).width),
+  );
+  const colRank = Math.round(left + 20 + rankW / 2);
+  const tileX = Math.round(left + 20 + rankW + 18);
   const colUnits = right - 26;
-  const colRecord = right - 250;
-  const colCapper = left + 118;
+  const colCapper = tileX + tile + 18;
+  /**
+   * The record used to sit at a fixed `right - 250`. With the type now
+   * scaling, a long record on a story canvas ran into the units beside it,
+   * so both figure columns are laid out from the right edge off their own
+   * measured widths and keep a 44px gutter whatever size they render at.
+   */
+  const figures = rows.map((row) =>
+    o.metric === "roi" ? formatRoi(row.roi) : formatUnits(row.units),
+  );
+  const records = rows.map((row) =>
+    formatRecord(row.record.w, row.record.l, row.record.p),
+  );
+  x.font = `${snapWeight("data", 700)} ${figureSize}px ${fonts.data}`;
+  const figureW = Math.max(0, ...figures.map((v) => x.measureText(v).width));
+  x.font = `${snapWeight("data", 600)} ${recordSize}px ${fonts.data}`;
+  const recordW = Math.max(0, ...records.map((v) => x.measureText(v).width));
+  const colRecord = Math.round(colUnits - figureW - 44 - recordW / 2);
+
+  // Behind the rows, not over them: the rows paint their own bands on top.
+  drawTrophyWatermark(
+    x,
+    left,
+    tableTop + headerH,
+    right - left,
+    bottom - tableTop - headerH,
+    0.26,
+  );
 
   x.textBaseline = "middle";
   x.font = `${snapWeight("ui", 700)} 25px ${fonts.ui}`;
   x.letterSpacing = "3px";
   x.fillStyle = OG.mutedData;
   x.textAlign = "center";
-  x.fillText("#", colRank, top + headerH / 2);
+  x.fillText("#", colRank, tableTop + headerH / 2);
   x.textAlign = "left";
-  x.fillText("CAPPER", colCapper, top + headerH / 2);
+  x.fillText("CAPPER", colCapper, tableTop + headerH / 2);
   x.textAlign = "center";
-  x.fillText("RECORD", colRecord, top + headerH / 2);
+  x.fillText("RECORD", colRecord, tableTop + headerH / 2);
   x.textAlign = "right";
   x.fillText(
     o.metric === "roi" ? "ROI%" : "UNITS",
     colUnits,
-    top + headerH / 2,
+    tableTop + headerH / 2,
   );
   x.letterSpacing = "0px";
 
   x.strokeStyle = OG.line;
   x.lineWidth = 2;
   x.beginPath();
-  x.moveTo(left, top + headerH);
-  x.lineTo(right, top + headerH);
+  x.moveTo(left, tableTop + headerH);
+  x.lineTo(right, tableTop + headerH);
   x.stroke();
 
   for (const [index, row] of rows.entries()) {
-    const y = top + headerH + 14 + index * step + step / 2;
+    const y = tableTop + headerH + 14 + index * step + step / 2;
     if (index % 2 === 0) {
       x.fillStyle = OG.card + "99";
       x.beginPath();
@@ -476,19 +661,18 @@ async function drawLeaderboard(
 
     x.textAlign = "center";
     x.fillStyle = index < 3 ? MEDAL_COLORS[index]! : OG.mutedData;
-    x.font = `${snapWeight("display", 700)} ${Math.round(step * 0.5)}px ${fonts.display}`;
+    x.font = `${snapWeight("display", 700)} ${rankSize}px ${fonts.display}`;
     x.fillText(String(row.rank), colRank, y);
 
-    const tile = Math.round(step * 0.62);
-    await drawIdentity(x, row, left + 62, y - tile / 2, tile, fonts);
+    await drawIdentity(x, row, tileX, y - tile / 2, tile, fonts);
 
     x.textAlign = "left";
     x.fillStyle = OG.text;
     const handleSize = fitFont(
       x,
       row.handle,
-      colRecord - colCapper - 110,
-      Math.round(step * 0.38),
+      colRecord - recordW / 2 - colCapper - 28,
+      handleMax,
       600,
       "ui",
       fonts,
@@ -499,20 +683,14 @@ async function drawLeaderboard(
 
     x.textAlign = "center";
     x.fillStyle = OG.mutedData;
-    x.font = `${snapWeight("data", 600)} ${Math.round(step * 0.33)}px ${fonts.data}`;
-    x.fillText(
-      formatRecord(row.record.w, row.record.l, row.record.p),
-      colRecord,
-      y,
-    );
+    x.font = `${snapWeight("data", 600)} ${recordSize}px ${fonts.data}`;
+    x.fillText(records[index]!, colRecord, y);
 
-    const figure =
-      o.metric === "roi" ? formatRoi(row.roi) : formatUnits(row.units);
     const positive = (o.metric === "roi" ? row.roi : row.units) >= 0;
     x.textAlign = "right";
     x.fillStyle = positive ? OG.win : OG.loss;
-    x.font = `${snapWeight("data", 700)} ${Math.round(step * 0.38)}px ${fonts.data}`;
-    x.fillText(figure, colUnits, y);
+    x.font = `${snapWeight("data", 700)} ${figureSize}px ${fonts.data}`;
+    x.fillText(figures[index]!, colUnits, y);
   }
 
   drawBrandLine(x, width, height - BRAND_LINE_OFFSET, fonts);
@@ -535,30 +713,7 @@ async function drawPodium(
   if (!row) return;
 
   // Medal roundel, top left, outside the centred head block.
-  const medalR = 62;
-  const medalX = 104;
-  const medalY = 168;
-  const medal = x.createLinearGradient(
-    medalX - medalR,
-    medalY - medalR,
-    medalX + medalR,
-    medalY + medalR,
-  );
-  medal.addColorStop(0, "#FFFFFF");
-  medal.addColorStop(0.45, MEDAL_COLORS[index] ?? MEDAL_COLORS[2]!);
-  medal.addColorStop(1, "#6A4A12");
-  x.beginPath();
-  x.arc(medalX, medalY, medalR, 0, Math.PI * 2);
-  x.fillStyle = medal;
-  x.fill();
-  x.lineWidth = 4;
-  x.strokeStyle = "#00000055";
-  x.stroke();
-  x.textAlign = "center";
-  x.textBaseline = "middle";
-  x.fillStyle = "#2A1B02";
-  x.font = `${snapWeight("display", 700)} 44px ${fonts.display}`;
-  x.fillText(MEDAL_LABELS[index] ?? `${index + 1}`, medalX, medalY + 2);
+  drawMedal(x, 104, 168, 62, index, fonts);
 
   /**
    * The tile used to be a fixed 230px, which on the square canvas pushed the
@@ -566,19 +721,35 @@ async function drawPodium(
    * the head and the footer leave, so portrait and story are unchanged and
    * the square shrinks the logo instead of overflowing.
    */
-  const tileTop = headBottom + 22;
-  const tile = Math.max(
-    120,
-    Math.min(
-      230,
-      Math.round((height - CONTENT_BOTTOM_OFFSET - tileTop) * 0.36),
-    ),
+  /**
+   * Logo, handle and the four plates are sized against the room the head
+   * and footer leave, then the block is centred in it. The caps used to be
+   * flat (230 logo, 126 plate), which story cleared with 600px to spare:
+   * the card read as bunched under the header with a dead half beneath.
+   */
+  const contentTop = headBottom + 22;
+  const contentBottom = height - CONTENT_BOTTOM_OFFSET;
+  // 24px stays unspent so the lower plates never crowd the brand line.
+  const avail = Math.max(0, contentBottom - contentTop - 24);
+  const gap = 22;
+  const cellW = (width - 128 - gap) / 2;
+  const handleGap = 54;
+  const tile = Math.max(120, Math.min(340, Math.round(avail * 0.36)));
+  // No floor on the plate: a floor here is what put it over the brand line.
+  const cellH = Math.min(
+    190,
+    Math.floor((avail - tile - handleGap * 2 - gap) / 2),
   );
+  const blockH = tile + handleGap * 2 + cellH * 2 + gap;
+  const tileTop = contentTop + Math.max(0, Math.floor((avail - blockH) / 2));
+
+  // Behind the logo and the four plates, as the owners asked.
+  drawTrophyWatermark(x, 64, contentTop, width - 128, avail, 0.34, 1);
   await drawIdentity(x, row, (width - tile) / 2, tileTop, tile, fonts);
 
   x.textAlign = "center";
   x.textBaseline = "middle";
-  const handleY = tileTop + tile + 54;
+  const handleY = tileTop + tile + handleGap;
   const handleSize = fitFont(
     x,
     row.handle.toUpperCase(),
@@ -602,16 +773,12 @@ async function drawPodium(
     ["SPORTS", (o.sport === "ALL" ? "ALL" : sportLabel).toUpperCase(), OG.text],
     ["ROI%", formatRoi(row.roi), row.roi >= 0 ? OG.win : OG.loss],
   ];
-  const gridTop = handleY + 54;
-  const gridBottom = height - CONTENT_BOTTOM_OFFSET;
-  const gap = 22;
-  const cellW = (width - 128 - gap) / 2;
-  // No floor: a floor here is what put the plates over the brand line.
-  const cellH = Math.min(126, Math.floor((gridBottom - gridTop - gap) / 2));
+  const gridTop = handleY + handleGap;
 
   // One fitted size shared by every value, sized by the longest, so a long
-  // record does not render smaller than the ROI beside it.
-  let valueSize = Math.round(cellH * 0.46);
+  // record does not render smaller than the ROI beside it. The ceiling
+  // keeps a tall story plate from dwarfing its own label.
+  let valueSize = Math.min(76, Math.round(cellH * 0.46));
   for (const [, value] of cells) {
     valueSize = Math.min(
       valueSize,
@@ -660,47 +827,73 @@ function drawHonors(
   const top = headBottom + 26;
   const bottom = height - CONTENT_BOTTOM_OFFSET;
   const headerH = 56;
-  // Six categories fit every size today; computed rather than floored so a
-  // seventh could never run through the brand line.
+  /**
+   * Six categories fit every size today; computed rather than floored so a
+   * seventh could never run through the brand line. The 92px cap story used
+   * to hit left 600px of dead canvas under the last plate, the same
+   * bunching the owners reported on the board.
+   */
   const step = Math.min(
-    92,
+    186,
     Math.floor((bottom - top - headerH - 14) / (rows.length || 1)),
   );
+  /**
+   * The plate itself stops growing before the step does: on story the six
+   * categories then sit at a readable height with air between them, rather
+   * than as six tall empty slabs or as a bunched block with a dead band
+   * beneath it.
+   */
+  const panelH = Math.min(step - 8, 132);
+  const clamp = (value: number, min: number, max: number) =>
+    Math.round(Math.max(min, Math.min(max, value)));
+  const categoryMax = clamp(step * 0.44, 24, 48);
+  const handleMax = clamp(step * 0.38, 21, 42);
+  const valueSize = clamp(step * 0.42, 23, 44);
+
+  const slack = Math.max(0, bottom - top - headerH - 14 - step * rows.length);
+  const tableTop = top + Math.floor(slack / 2);
 
   const colCategory = left + 18;
   const colCapper = left + 300;
   const colValue = right - 24;
+  // The value column reserves its own measured width, so a bigger figure
+  // cannot push into the handle beside it.
+  const values = rows.map((honor) =>
+    o.metric === "roi" ? formatRoi(honor.roi) : formatUnits(honor.units),
+  );
+  x.font = `${snapWeight("data", 700)} ${valueSize}px ${fonts.data}`;
+  const valueW = Math.max(0, ...values.map((v) => x.measureText(v).width));
 
   x.textBaseline = "middle";
   x.font = `${snapWeight("ui", 700)} 25px ${fonts.ui}`;
   x.letterSpacing = "3px";
   x.fillStyle = OG.mutedData;
   x.textAlign = "left";
-  x.fillText("CATEGORY", colCategory, top + headerH / 2);
-  x.fillText("CAPPER", colCapper, top + headerH / 2);
+  x.fillText("CATEGORY", colCategory, tableTop + headerH / 2);
+  x.fillText("CAPPER", colCapper, tableTop + headerH / 2);
   x.textAlign = "right";
   x.fillText(
     o.metric === "roi" ? "ROI%" : "UNITS",
     colValue,
-    top + headerH / 2,
+    tableTop + headerH / 2,
   );
   x.letterSpacing = "0px";
 
   x.strokeStyle = OG.line;
   x.lineWidth = 2;
   x.beginPath();
-  x.moveTo(left, top + headerH);
-  x.lineTo(right, top + headerH);
+  x.moveTo(left, tableTop + headerH);
+  x.lineTo(right, tableTop + headerH);
   x.stroke();
 
   for (const [index, honor] of rows.entries()) {
-    const y = top + headerH + 14 + index * step + step / 2;
+    const y = tableTop + headerH + 14 + index * step + step / 2;
     drawPanel(
       x,
       left,
-      y - step / 2 + 4,
+      y - panelH / 2,
       right - left,
-      step - 8,
+      panelH,
       brandRamp(x, left, y, right, y),
     );
 
@@ -710,7 +903,7 @@ function drawHonors(
       x,
       honor.categoryLabel.toUpperCase(),
       colCapper - colCategory - 40,
-      Math.round(step * 0.4),
+      categoryMax,
       700,
       "display",
       fonts,
@@ -722,16 +915,16 @@ function drawHonors(
     x.strokeStyle = OG.line;
     x.lineWidth = 2;
     x.beginPath();
-    x.moveTo(colCapper - 22, y - step * 0.26);
-    x.lineTo(colCapper - 22, y + step * 0.26);
+    x.moveTo(colCapper - 22, y - panelH * 0.28);
+    x.lineTo(colCapper - 22, y + panelH * 0.28);
     x.stroke();
 
     x.fillStyle = OG.text;
     const handleSize = fitFont(
       x,
       honor.handle,
-      colValue - colCapper - 190,
-      Math.round(step * 0.34),
+      colValue - 14 - valueW - 36 - colCapper,
+      handleMax,
       600,
       "ui",
       fonts,
@@ -740,13 +933,11 @@ function drawHonors(
     x.font = `${snapWeight("ui", 600)} ${handleSize}px ${fonts.ui}`;
     x.fillText(honor.handle, colCapper, y);
 
-    const value =
-      o.metric === "roi" ? formatRoi(honor.roi) : formatUnits(honor.units);
     const positive = (o.metric === "roi" ? honor.roi : honor.units) >= 0;
     x.textAlign = "right";
     x.fillStyle = positive ? OG.win : OG.loss;
-    x.font = `${snapWeight("data", 700)} ${Math.round(step * 0.38)}px ${fonts.data}`;
-    x.fillText(value, colValue - 14, y);
+    x.font = `${snapWeight("data", 700)} ${valueSize}px ${fonts.data}`;
+    x.fillText(values[index]!, colValue - 14, y);
   }
 
   drawBrandLine(x, width, height - BRAND_LINE_OFFSET, fonts);
