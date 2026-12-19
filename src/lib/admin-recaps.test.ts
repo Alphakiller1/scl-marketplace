@@ -71,6 +71,22 @@ test("the range label closes on the last completed day", () => {
   assert.equal(adminRecapRangeLabel("all", NOW), "");
 });
 
+test("Yesterday names one day, not a range ending on today", () => {
+  // `1d` is the only window with an explicit end, and that end is exclusive:
+  // the ET midnight that opens today. Printing it made the owners' Yesterday
+  // recap read "DEC 16 - DEC 17".
+  const morning = new Date("2026-12-17T11:21:00Z"); // 6:21am ET
+  assert.equal(adminRecapRangeLabel("1d", morning), "DEC 16, 2026");
+});
+
+test("an evening render still closes on yesterday", () => {
+  // 8pm ET is the next UTC day. The close used to be `now` minus 24 hours
+  // read in UTC, so after 7pm ET every window named today as its last day.
+  const evening = new Date("2026-12-18T01:00:00Z"); // 8pm ET on the 17th
+  assert.equal(adminRecapRangeLabel("1d", evening), "DEC 16, 2026");
+  assert.equal(adminRecapRangeLabel("30d", evening), "NOV 18 – DEC 16, 2026");
+});
+
 test("a range spanning new year names both years", () => {
   const label = adminRecapRangeLabel("90d", new Date("2027-02-01T17:00:00Z"));
   assert.match(label, /2026 – .*2027$/);
