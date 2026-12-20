@@ -1,12 +1,12 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LogIn } from "lucide-react";
-import { getSession, signIn } from "next-auth/react";
+import { getSession, signIn, signOut } from "next-auth/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -33,12 +33,41 @@ function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const callbackUrl = getSafeCallbackPath(params.get("callbackUrl"));
+  // The verify screen passes the handle it just activated. Prefilling it keeps a
+  // browser's saved login for another account (often an admin) from being the
+  // one that gets submitted.
+  const prefilledIdentifier =
+    params.get("identifier")?.trim().slice(0, 254) ?? "";
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { identifier: prefilledIdentifier, password: "" },
+  });
+
+  // Name the account this browser is already signed in as, so nobody is
+  // carried into someone else's workspace without noticing.
+  const [activeHandle, setActiveHandle] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    getSession()
+      .then((session) => {
+        if (active) setActiveHandle(session?.user?.name ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function switchAccount() {
+    await signOut({ redirect: false });
+    setActiveHandle(null);
+    router.refresh();
+  }
 
   async function onSubmit(values: LoginInput) {
     try {
@@ -91,6 +120,27 @@ function LoginForm() {
         title="Welcome back"
         description="Sign in with your username or email, and your password."
       />
+
+      {activeHandle ? (
+        <div
+          role="status"
+          className="border-border bg-muted/40 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
+        >
+          <span className="text-muted-foreground">
+            Signed in as{" "}
+            <span className="text-foreground font-medium">@{activeHandle}</span>
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-10"
+            onClick={switchAccount}
+          >
+            Sign out to switch
+          </Button>
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="space-y-1.5">

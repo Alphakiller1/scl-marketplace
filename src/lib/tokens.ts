@@ -94,6 +94,7 @@ export async function createVerificationToken(
 export async function consumeVerificationToken(token: string): Promise<{
   userId: string;
   email: string;
+  username: string | null;
   marketingOptOut: boolean;
 } | null> {
   const tokenHash = hashToken(token);
@@ -118,6 +119,7 @@ export async function consumeVerificationToken(token: string): Promise<{
       select: {
         id: true,
         email: true,
+        username: true,
         accountStatus: true,
         marketingOptOut: true,
       },
@@ -136,6 +138,7 @@ export async function consumeVerificationToken(token: string): Promise<{
     return {
       userId: user.id,
       email: user.email,
+      username: user.username,
       marketingOptOut: user.marketingOptOut,
     };
   });
