@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+
+import { formatEtInstant } from "@/lib/et-day";
 import { useState } from "react";
 import { LifeBuoy } from "lucide-react";
 
@@ -83,7 +85,11 @@ export function GradingWorkQueue({
                 ) : null}
                 <p className="text-muted-foreground scl-data text-xs [overflow-wrap:anywhere] tabular-nums">
                   @{play.handle ?? "?"} · {play.oddsAmerican} · {play.units}U ·
-                  start {play.eventStartsAt ?? "unknown"} · {play.id}
+                  start{" "}
+                  <span title={play.eventStartsAt ?? undefined}>
+                    {formatEtInstant(play.eventStartsAt) ?? "unknown"}
+                  </span>{" "}
+                  · {play.id}
                 </p>
               </Link>
             </li>
