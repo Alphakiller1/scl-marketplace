@@ -8,6 +8,33 @@ export function etYmd(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: ET }).format(date);
 }
 
+const ET_INSTANT = new Intl.DateTimeFormat("en-US", {
+  timeZone: ET,
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+});
+
+/**
+ * "Dec 15, 2026, 7:30 PM EST" — an instant on the operations clock.
+ *
+ * Admin surfaces used to print the stored instant as a raw UTC ISO string.
+ * Every tip-off after 7pm Eastern then carried the *next* day's date, so a
+ * game played on the 15th read as the 16th and looked like bad data. The
+ * zone abbreviation is kept so the reading can never be ambiguous again.
+ */
+export function formatEtInstant(
+  value: Date | string | null | undefined,
+): string | null {
+  if (value == null) return null;
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return null;
+  return ET_INSTANT.format(date);
+}
+
 /** UTC instant when an ET calendar day (YYYY-MM-DD) begins. */
 export function startOfEtYmd(ymd: string): Date {
   const [y, m, d] = ymd.split("-").map(Number);

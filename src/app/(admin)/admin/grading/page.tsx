@@ -17,6 +17,7 @@ import { SportTag } from "@/components/scl/badges";
 import { SectionHeader } from "@/components/scl/section";
 import { getGradingHealthReport } from "@/lib/grading-health";
 import { adminGradingHref } from "@/lib/admin-grading-link";
+import { formatEtInstant } from "@/lib/et-day";
 import {
   getRecentCronRuns,
   getRecentGradingAudits,
@@ -211,8 +212,11 @@ export default async function AdminGradingPage() {
                   </p>
                   <p className="text-muted-foreground scl-data text-xs tabular-nums">
                     @{p.handle ?? "?"} · {p.oddsAmerican} · {p.units}U · event{" "}
-                    {p.eventId ?? "null"} · start {p.eventStartsAt ?? "null"} ·{" "}
-                    {p.id}
+                    {p.eventId ?? "null"} · start{" "}
+                    <span title={p.eventStartsAt ?? undefined}>
+                      {formatEtInstant(p.eventStartsAt) ?? "null"}
+                    </span>{" "}
+                    · {p.id}
                   </p>
                 </Link>
               </li>
