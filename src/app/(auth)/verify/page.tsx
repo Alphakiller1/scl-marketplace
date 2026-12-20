@@ -8,6 +8,8 @@ import { consumeVerificationToken } from "@/lib/tokens";
 import { appUrl } from "@/lib/app-url";
 import { signUnsubscribeToken } from "@/lib/broadcast";
 import { sendWelcomeEmail } from "@/lib/email";
+import { auth } from "@/auth";
+import { signOutAndContinue } from "@/lib/actions/switch-account.action";
 
 export const metadata = { title: "Verify email" };
 
@@ -68,6 +70,19 @@ export default async function VerifyPage({
     });
   }
 
+  // Prefill the verified handle so a browser that autofills a different saved
+  // login (e.g. an admin's) doesn't silently sign the capper in as that account.
+  const loginParams = new URLSearchParams({
+    callbackUrl: "/dashboard/profile",
+  });
+  if (claimed?.username) loginParams.set("identifier", claimed.username);
+  const loginHref = `/login?${loginParams.toString()}`;
+
+  const session = await auth();
+  const signedInElsewhere = Boolean(
+    session?.user?.id && (!claimed || session.user.id !== claimed.userId),
+  );
+
   // `consumeVerificationToken` DELETES the token and answers only the caller
   // that deleted it, so the overwhelmingly common way to land here without a
   // claim is opening a link that already worked — a second tap, the reminder
@@ -102,13 +117,33 @@ export default async function VerifyPage({
             : "Log in below. If the link expired before you opened it, send yourself a new one."
         }
       />
-      <Button
-        render={<Link href="/login?callbackUrl=/dashboard/profile" />}
-        nativeButton={false}
-        className="mt-5 min-h-10 w-full"
-      >
-        {verified ? "Continue to log in" : "Log in"}
-      </Button>
+      {signedInElsewhere ? (
+        // This browser is still signed in as a different account (often an
+        // admin). A plain link to /login keeps that session alive, so the
+        // capper ends up in its workspace — reported as "verified, clicked
+        // continue, landed on the admin console". Sign it out first.
+        <form action={signOutAndContinue} className="mt-5">
+          <input type="hidden" name="next" value={loginHref} />
+          <p className="text-muted-foreground mb-2 text-sm">
+            This browser is signed in as{" "}
+            <span className="font-medium">
+              @{session?.user?.name ?? "another account"}
+            </span>
+            . Continuing signs that account out.
+          </p>
+          <Button type="submit" className="min-h-10 w-full">
+            Continue to log in
+          </Button>
+        </form>
+      ) : (
+        <Button
+          render={<Link href={loginHref} />}
+          nativeButton={false}
+          className="mt-5 min-h-10 w-full"
+        >
+          {verified ? "Continue to log in" : "Log in"}
+        </Button>
+      )}
       {verified ? null : (
         <Button
           render={<Link href="/resend-verification" />}
