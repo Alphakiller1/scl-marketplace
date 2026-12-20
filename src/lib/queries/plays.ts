@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Outcome } from "@prisma/client";
 
+import { cachedQuery } from "@/lib/cached-query";
 import { withTransientDatabaseRetry } from "@/lib/database-retry";
 import { prisma } from "@/lib/prisma";
 import {
@@ -400,6 +401,11 @@ export async function getPublicRecentPicksResult(
  * route start both requests together rather than adding the feed latency to
  * the leaderboard latency during navigation.
  */
+/**
+ * Uncached. `/api/health/deep` probes the database through this, so it must
+ * keep reaching Postgres — a cached liveness check reports healthy through an
+ * outage. Public page reads go through `getCachedPublicRecentPickRows` below.
+ */
 export async function getPublicRecentPickRows(
   take = 8,
   filters: PublicPicksLedgerFilters = DEFAULT_PUBLIC_PICKS_FILTERS,
@@ -455,6 +461,54 @@ export async function getPublicRecentPickRows(
     return { plays: visible, failed: false };
   } catch (error) {
     console.error("[getPublicRecentPicks] database unavailable:", error);
+    return { plays: [], failed: true };
+  }
+}
+
+const loadCachedPublicRecentPickRows = cachedQuery(
+  async (cacheKey: string) => {
+    const { take, filters, nowMs } = JSON.parse(cacheKey) as {
+      take: number;
+      filters: PublicPicksLedgerFilters;
+      nowMs: number;
+    };
+    const result = await getPublicRecentPickRows(
+      take,
+      filters,
+      new Date(nowMs),
+    );
+    // Never cache a degraded read: throwing leaves the cache empty so the next
+    // request retries, instead of pinning an empty ledger for a full minute.
+    if (result.failed) throw new Error("public picks feed unavailable");
+    return result;
+  },
+  ["public-recent-pick-rows-v1"],
+  { revalidate: 60, tags: ["leaderboard", "public-picks"] },
+);
+
+/**
+ * The public ledger's feed, cached for 60s per filter combination.
+ *
+ * `/picks` is dynamic (it reads `searchParams`), so its `revalidate = 60` never
+ * applied and every visitor paid for this read. The filter space is small and
+ * bounded — window × sport × status — so a key per combination is cheap.
+ *
+ * `now` is bucketed to the minute. Passing the raw clock would mint a fresh key
+ * on every request and cache nothing; the bucket matches the 60s revalidate, so
+ * a window boundary is at most that stale. Dates survive the JSON round trip
+ * because `cachedQuery` revives them centrally.
+ */
+export async function getCachedPublicRecentPickRows(
+  take = 8,
+  filters: PublicPicksLedgerFilters = DEFAULT_PUBLIC_PICKS_FILTERS,
+  now: Date = new Date(),
+): Promise<{ plays: PublicPlayJoinRow[]; failed: boolean }> {
+  const nowMs = Math.floor(now.getTime() / 60_000) * 60_000;
+  try {
+    return await loadCachedPublicRecentPickRows(
+      JSON.stringify({ take, filters, nowMs }),
+    );
+  } catch {
     return { plays: [], failed: true };
   }
 }

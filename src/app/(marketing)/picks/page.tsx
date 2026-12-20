@@ -7,7 +7,7 @@ import { VerificationLegend } from "@/components/scl/verification-legend";
 import { getGradingHealth } from "@/lib/grading-health";
 import { parsePublicPicksLedgerFilters } from "@/lib/public-picks-ledger";
 import { getLeaderboardResult } from "@/lib/queries/leaderboard";
-import { getPublicRecentPickRows } from "@/lib/queries/plays";
+import { getCachedPublicRecentPickRows } from "@/lib/queries/plays";
 import { joinPlaysToPublicPicks, publicFeedCappers } from "@/lib/public-picks";
 
 export const metadata: Metadata = {
@@ -27,10 +27,13 @@ export default async function PicksPage({
   const filters = parsePublicPicksLedgerFilters(params);
   const now = new Date();
   // Keep this request's heavier reads sequential so concurrent Fluid Compute
-  // requests retain capacity in the shared five-connection pool.
+  // requests retain capacity in the shared five-connection pool. All three are
+  // cached for 60s, so a warm request makes no database round trip at all —
+  // which is what took this page from ~2.3s to its shell time. Do not
+  // parallelise these to chase the cold case; the pool is the reason.
   const board = await getLeaderboardResult();
   const gradingHealthy = await getGradingHealth();
-  const feed = await getPublicRecentPickRows(24, filters, now);
+  const feed = await getCachedPublicRecentPickRows(24, filters, now);
   const { cappers, unranked, failed: leaderboardFailed } = board;
   const picks = joinPlaysToPublicPicks(
     feed.plays,
