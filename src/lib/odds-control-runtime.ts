@@ -30,6 +30,8 @@ export type ClaimedOddsRun = {
    * button, which skips the hourly spacing between automatic top-ups.
    */
   topUp?: { force: boolean };
+  /** An owner's expanded run: re-ask today's boards for late props now. */
+  propForce?: boolean;
 };
 
 export async function managedOddsSchedulingEnabled(): Promise<boolean> {
@@ -622,7 +624,9 @@ export async function claimManualOddsRun(input: {
               maxEventsPerRun: policy.maxEventsPerRun,
               cadenceMinutes,
               estimatedCredits: estimate,
-              ...(input.topUp ? { topUp: input.topUp } : {}),
+              ...(input.topUp
+                ? { topUp: input.topUp }
+                : { propForce: input.tier === "expanded" }),
             },
           };
         },

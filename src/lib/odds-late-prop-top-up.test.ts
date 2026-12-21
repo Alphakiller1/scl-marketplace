@@ -5,6 +5,8 @@ import { expandedCatchUpRunAt } from "@/lib/manual-odds-population";
 import {
   LATE_PROP_TOP_UP_SPORTS,
   latePropTopUpAt,
+  MANUAL_PROP_ASK_INTERVAL_MINUTES,
+  manualPropAskDue,
   PROPLESS_PROP_RETRY_HORIZON_HOURS,
   propTopUpDueAt,
   TOPUP_LAST_CALL_HOURS,
@@ -149,4 +151,29 @@ test("prop-less hourly retry stays NHL-only and inside the game-day horizon", ()
     propTopUpDueAt("NHL", [], false, Date.parse(puckDrop) + 1, puckDrop),
     null,
   );
+});
+
+test("a manual expanded run asks for late props before the last-call window", () => {
+  // Tobias Harris, 2026-12-21: 16:47 ET press, 20:10 ET tip.
+  const tip = "2026-12-22T01:10:00Z";
+  const pressed = Date.parse("2026-12-21T21:47:00Z");
+  const auto = propTopUpDueAt("NBA", [], true, pressed, tip);
+  assert.ok(auto != null && auto > pressed, "the automatic ask is not open");
+  assert.equal(manualPropAskDue([], pressed, tip), true);
+  // The early ask leaves the automatic last-call ask in place.
+  assert.equal(propTopUpDueAt("NBA", [pressed], true, pressed, tip), auto);
+});
+
+test("a manual prop ask is spaced, same-day, and pregame only", () => {
+  const tip = "2026-12-22T01:10:00Z";
+  const pressed = Date.parse("2026-12-21T21:47:00Z");
+  const spacing = MANUAL_PROP_ASK_INTERVAL_MINUTES * 60_000;
+  assert.equal(manualPropAskDue([pressed], pressed + 60_000, tip), false);
+  assert.equal(manualPropAskDue([pressed], pressed + spacing, tip), true);
+  assert.equal(manualPropAskDue([], Date.parse(tip), tip), false);
+  assert.equal(
+    manualPropAskDue([], Date.parse(tip) - 24 * 3_600_000, tip),
+    false,
+  );
+  assert.equal(manualPropAskDue([], pressed, null), false);
 });
