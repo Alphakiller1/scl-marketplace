@@ -67,6 +67,7 @@ import {
   HARD_MAX_EVENT_BUYS_PER_DAY,
   LATE_PROP_TOP_UP_SPORTS,
   nextTopUpAt,
+  manualPropAskDue,
   propTopUpDueAt,
 } from "@/lib/odds-event-buy-budget";
 import { ALTERNATE_TEAM_TOTAL_MARKET_KEY } from "@/lib/team-total-markets";
@@ -317,6 +318,9 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
   const teamTotalTopUpOnly =
     req.nextUrl.searchParams.get("topUp") === "teamTotals";
   const topUpForce = req.nextUrl.searchParams.get("topUpForce") === "1";
+  // The owner's "run now" on expanded markets: ask today's boards for late
+  // props immediately instead of waiting for the last-call window.
+  const propForce = req.nextUrl.searchParams.get("propForce") === "1";
 
   const expandedMaxAgeMinutes = parseExpandedMaxAgeMinutes(
     req.nextUrl.searchParams.get("expandedMaxAgeMinutes"),
@@ -517,7 +521,16 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
               cached.savedAt,
               expandedMaxAgeMinutes,
             ));
-        if (propDueAt != null && propDueAt <= Date.now() && wontRebuy) {
+        const propAskDue =
+          (propDueAt != null && propDueAt <= Date.now()) ||
+          (propForce &&
+            latePropMarkets.length > 0 &&
+            manualPropAskDue(
+              cached.propTopUps,
+              Date.now(),
+              event.commenceTime,
+            ));
+        if (propAskDue && wontRebuy) {
           const ladderDueAt = topUpMarkets?.length
             ? nextTopUpAt(cached.topUps, Date.now(), event.commenceTime)
             : null;

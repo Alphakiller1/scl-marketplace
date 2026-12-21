@@ -203,6 +203,11 @@ posted later that day.
   The ask costs at most 22 credits a game (the eleven-key card plus
   alternates), and trimming NBA prop keys in the dashboard trims it too.
 
+- An owner's manual expanded run (`propForce=1`) asks today's boards for late
+  props straight away instead of waiting for that window, at most once every 15
+  minutes a game, for every sport in `LATE_PROP_TOP_UP_SPORTS`. It costs the same
+  per game and does not use up the automatic ask.
+
 Net: ~53 credits a game (one buy plus one late ask) instead of ~62 for two
 buys, and the card includes role players whose lines follow the injury report.
 
