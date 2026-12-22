@@ -86,3 +86,23 @@ test("a degraded feed read is not cached either", () => {
     /if \(result\.failed\) throw new Error\("public picks feed unavailable"\)/,
   );
 });
+
+test("machine callers invalidate commerce in the background, people immediately", () => {
+  const commerce = readFileSync("src/lib/revalidate-commerce.ts", "utf8");
+  const whopCron = readFileSync("src/app/api/cron/whop-sync/route.ts", "utf8");
+  const whopHook = readFileSync("src/app/api/webhooks/whop/route.ts", "utf8");
+  const storeAction = readFileSync("src/lib/actions/store.action.ts", "utf8");
+
+  // Both paths must stay available: "max" marks the shared `leaderboard` tag
+  // stale, `{ expire: 0 }` forces the next request to block on a full rebuild.
+  assert.match(commerce, /revalidateTag\("leaderboard", "max"\)/);
+  assert.match(commerce, /revalidateTag\("leaderboard", \{ expire: 0 \}\)/);
+
+  // The five-minute cron and the webhook must not hand a public visitor a
+  // blocking board rebuild — nothing is waiting to read its own write there.
+  assert.match(whopCron, /freshness: "background"/);
+  assert.match(whopHook, /freshness: "background"/);
+
+  // A capper editing their own storefront still gets read-your-writes.
+  assert.doesNotMatch(storeAction, /freshness: "background"/);
+});

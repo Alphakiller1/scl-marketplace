@@ -78,6 +78,8 @@ async function maybeSyncWhopProducts(event: WhopWebhookEnvelope) {
   revalidateCommerceSurfaces({
     username: capper?.capper.user.username,
     capperUserId: capper?.capper.user.id,
+    // Whop calls this, not a person waiting on a page.
+    freshness: "background",
   });
 }
 
