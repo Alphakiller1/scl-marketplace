@@ -53,7 +53,11 @@ test("grader has independent Plan C, key rollover, stale-lock recovery and hard 
   assert.match(route, /overdueParlayLegs\.length === 0/);
   assert.match(route, /status: gradeOk \? 200 : 503/);
   assert.match(route, /status: gradeOk \? "SUCCESS" : "FAILED"/);
-  assert.match(route, /revalidateTag\("leaderboard", \{ expire: 0 \}\)/);
+  // "max" (stale-while-revalidate), never `{ expire: 0 }`: the latter is
+  // documented as forcing "a blocking revalidate/cache miss" on the next
+  // request, which handed one visitor the full board rebuild every 15 minutes.
+  assert.match(route, /revalidateTag\("leaderboard", "max"\)/);
+  assert.doesNotMatch(route, /revalidateTag\("leaderboard", \{ expire: 0 \}\)/);
   assert.match(route, /revalidatePath\("\/cappers\/\[handle\]", "page"\)/);
   assert.match(route, /getGradingResultsProvider/);
   assert.match(route, /x-scl-odds-key/);

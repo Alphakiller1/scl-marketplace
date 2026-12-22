@@ -177,7 +177,27 @@ async function runGrade(req: NextRequest) {
       },
     });
 
-    revalidateTag("leaderboard", { expire: 0 });
+    /**
+     * `"max"` marks the tag stale instead of expiring it. `{ expire: 0 }` —
+     * what this used to pass — is documented as making "the next request to
+     * that resource a blocking revalidate/cache miss", so every 15 minutes
+     * this cron handed one unlucky visitor the full uncached rebuild of the
+     * board. Stale-while-revalidate serves the previous board instantly and
+     * refreshes it in the background; `unstable_cache`, which `cachedQuery`
+     * wraps, honours that ("if the entry is stale we return it but revalidate
+     * the entry in the background").
+     *
+     * The cost is that a freshly graded result can appear one request later
+     * than it does today. That is the staleness these caches already accept
+     * via `revalidate: 60`, and the `revalidatePath` calls below still expire
+     * the pages themselves, so each page re-renders at once — just against
+     * data it no longer has to wait for.
+     *
+     * `updateTag` is the read-your-writes alternative, but it throws outside a
+     * Server Action ("updateTag can only be called from within a Server
+     * Action"), so it is not available to this route handler.
+     */
+    revalidateTag("leaderboard", "max");
     revalidatePath("/admin/grading");
     revalidatePath("/admin/plays");
     revalidatePath("/dashboard");
