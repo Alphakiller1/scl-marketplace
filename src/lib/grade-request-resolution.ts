@@ -1,5 +1,6 @@
 import "server-only";
 
+import { notifyGradeRequestDecisions } from "@/lib/grade-request-decision";
 import { GRADE_REQUEST_RESOLUTION_NOTE_MAX } from "@/lib/grade-requests";
 import { prisma } from "@/lib/prisma";
 
@@ -27,7 +28,10 @@ export async function resolveGradeRequestsForPicks(input: {
   const parlayIds = [...new Set(input.parlayIds)];
   if (playIds.length === 0 && parlayIds.length === 0) return 0;
   try {
-    const { count } = await prisma.gradeRequest.updateMany({
+    // Which rows are about to close is read first so the cappers behind them
+    // can be told. `updateMany` returns a count and no ids, and after the write
+    // the same filter matches nothing — the rows are no longer OPEN.
+    const matched = await prisma.gradeRequest.findMany({
       where: {
         status: "OPEN",
         OR: [
@@ -45,6 +49,12 @@ export async function resolveGradeRequestsForPicks(input: {
             : []),
         ],
       },
+      select: { id: true },
+    });
+    if (matched.length === 0) return 0;
+    const ids = matched.map((row) => row.id);
+    const { count } = await prisma.gradeRequest.updateMany({
+      where: { id: { in: ids }, status: "OPEN" },
       data: {
         status: "RESOLVED",
         resolvedAt: new Date(),
@@ -52,6 +62,7 @@ export async function resolveGradeRequestsForPicks(input: {
         resolutionNote: input.note.slice(0, GRADE_REQUEST_RESOLUTION_NOTE_MAX),
       },
     });
+    await notifyGradeRequestDecisions(ids, "RESOLVED");
     return count;
   } catch (error) {
     console.error("[grade-requests] auto-resolve after correction failed", {

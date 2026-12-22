@@ -183,7 +183,12 @@ function lastRunLabel(run: AdminLastOddsRun | undefined): string {
   if (!run) return "No run recorded";
   const started = formatEasternDateTime(run.startedAt);
   if (run.status === "RUNNING") return `${started} · running`;
-  const outcome = run.status === "COMPLETED" ? "completed" : "failed";
+  const outcome =
+    run.status === "COMPLETED"
+      ? "completed"
+      : run.status === "NOOP"
+        ? "nothing due"
+        : "failed";
   const manual = run.trigger === "MANUAL" ? " · manual" : "";
   return `${started} · ${outcome} · ${run.credits.toLocaleString()} credits${manual}`;
 }

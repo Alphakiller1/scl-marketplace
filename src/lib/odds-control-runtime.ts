@@ -645,6 +645,8 @@ export async function completeOddsRun(
   id: string,
   result: {
     ok: boolean;
+    /** Reached the provider, had nothing due. Not a failure. */
+    idle?: boolean;
     credits: number;
     remaining: number | null;
     details: unknown;
@@ -654,7 +656,7 @@ export async function completeOddsRun(
   const row = await prisma.oddsApiRun.update({
     where: { id },
     data: {
-      status: result.ok ? "COMPLETED" : "FAILED",
+      status: result.ok ? "COMPLETED" : result.idle ? "NOOP" : "FAILED",
       credits: Math.max(0, Math.round(result.credits)),
       remaining: result.remaining,
       reservedCredits: 0,
@@ -708,7 +710,8 @@ function logRunFinished(
     durationMs: finishedAt.getTime() - row.startedAt.getTime(),
     ...(error ? { error } : {}),
   };
-  if (row.status === "COMPLETED") {
+  // NOOP is a healthy outcome: warning on it is what buried the real failures.
+  if (row.status === "COMPLETED" || row.status === "NOOP") {
     console.info("[odds-control] run finished", payload);
   } else {
     console.warn("[odds-control] run finished", payload);

@@ -735,6 +735,30 @@ export function expandedPassLookedAtSlate(
   return rows.some((row) => row.events > 0);
 }
 
+/**
+ * True when an expanded pass had nothing due, rather than failing to look.
+ *
+ * `expandedPassLookedAtSlate` answers "did this pass write anything", which a
+ * targeted run needs (#673: an owner's "Run expanded now" reported success
+ * while writing nothing). It cannot tell that apart from the ordinary case of
+ * a slate with nothing in its buy window yet, and the ordinary case is most of
+ * them: NBA and WNBA do not open until 08:00 ET on the game's own buy day
+ * (`SAME_BUY_DAY_WINDOW_SPORTS`), and an out-of-season sport has no fixtures
+ * at all. Scored as failures, those filled the run log with daily false alarms
+ * — NBA every morning, and CFL, MMA, TENNIS, WNBA and MLB around the clock —
+ * and a real failure became impossible to pick out. A pass that selected no
+ * event is idle, and the run log says so in its own word.
+ */
+export function expandedPassFoundNothingDue(
+  expandedLimit: number,
+  expanded: Readonly<Record<string, { events: number }>>,
+): boolean {
+  if (expandedLimit <= 0) return false;
+  const rows = Object.values(expanded);
+  if (rows.length === 0) return false;
+  return rows.every((row) => row.events === 0);
+}
+
 /** Sports serving a board older than the freshness window. */
 export function staleSurfaceSports(
   surfaces: Readonly<Record<string, SurfaceOutcome>>,

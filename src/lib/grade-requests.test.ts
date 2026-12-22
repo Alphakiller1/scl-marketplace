@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { renderGradeRequestDecisionEmail } from "@/lib/grade-request-decision-email";
 import {
   adminGradeRequestPath,
   renderGradeRequestEmail,
@@ -351,4 +352,106 @@ test("request buttons render only on the capper's own dashboard lists", () => {
     );
     assert.match(source, /<PlayListItem[\s\S]*?dashboard[\s\S]*?openRequests=/);
   }
+});
+
+// --- the decision email: what SCL sends back when a request is closed ---
+
+const decisionBase = {
+  requestId: "req_1",
+  type: "INJURY_PROTECTION" as const,
+  capper: { handle: "sharpshooter", displayName: "Sharp", email: "a@b.com" },
+  pickSummary:
+    "Jaylen Wells Over 2.5 Rebounds · Memphis Grizzlies @ New Orleans Pelicans",
+  resolutionNote: "Voided - confirmed player injured",
+  outcome: "VOID" as const,
+  profitUnits: 0,
+  decidedAt: new Date("2026-12-22T20:16:34.651Z"),
+};
+
+test("an applied injury protection names the decision and the result", () => {
+  const mail = renderGradeRequestDecisionEmail(
+    { ...decisionBase, decision: "RESOLVED" },
+    "https://sportscappersleaderboard.com",
+  );
+  assert.match(mail.subject, /^Injury Protection Request applied — /);
+  assert.ok(mail.subject.length <= 110, mail.subject);
+  assert.match(mail.html, /Applied/);
+  assert.match(mail.html, /Voided - confirmed player injured/);
+  assert.equal(
+    mail.picksUrl,
+    "https://sportscappersleaderboard.com/dashboard/picks",
+  );
+  assert.match(mail.text, /Result on record: /);
+  assert.match(
+    mail.text,
+    /View my picks: https:\/\/sportscappersleaderboard\.com\/dashboard\/picks/,
+  );
+});
+
+test("a declined request says the result stands and carries no note block", () => {
+  const mail = renderGradeRequestDecisionEmail(
+    {
+      ...decisionBase,
+      type: "REGRADE",
+      decision: "DECLINED",
+      resolutionNote: null,
+      outcome: "LOSS",
+      profitUnits: -1.1,
+    },
+    "https://sportscappersleaderboard.com",
+  );
+  assert.match(mail.subject, /^Regrade Request declined — /);
+  assert.match(mail.html, /result stands/i);
+  assert.doesNotMatch(mail.html, /What SCL found/);
+  assert.doesNotMatch(mail.text, /What SCL found/);
+});
+
+test("a request closed before the pick settles claims no result", () => {
+  const mail = renderGradeRequestDecisionEmail(
+    { ...decisionBase, decision: "RESOLVED", outcome: "PENDING" },
+    "https://sportscappersleaderboard.com",
+  );
+  assert.doesNotMatch(mail.text, /Result on record/);
+  assert.doesNotMatch(mail.text, /Pending/);
+});
+
+test("the decision email escapes the pick and the note", () => {
+  const mail = renderGradeRequestDecisionEmail(
+    {
+      ...decisionBase,
+      decision: "RESOLVED",
+      pickSummary: "<script>alert(1)</script>",
+      resolutionNote: "note with <b>markup</b>",
+    },
+    "https://sportscappersleaderboard.com",
+  );
+  assert.doesNotMatch(mail.html, /<script>/);
+  assert.doesNotMatch(mail.html, /<b>markup<\/b>/);
+  assert.match(mail.html, /&lt;script&gt;/);
+});
+
+test("a capper with no handle is still addressed", () => {
+  const mail = renderGradeRequestDecisionEmail(
+    {
+      ...decisionBase,
+      decision: "RESOLVED",
+      capper: { handle: null, displayName: null, email: "a@b.com" },
+    },
+    "https://sportscappersleaderboard.com",
+  );
+  assert.match(mail.html, /Hi there/);
+});
+
+test("both closing paths send the decision email", () => {
+  const review = readFileSync(
+    "src/lib/actions/grade-request.action.ts",
+    "utf8",
+  );
+  const auto = readFileSync("src/lib/grade-request-resolution.ts", "utf8");
+  // The owner-reported gap: a void was applied and nothing reached the capper.
+  assert.match(
+    review,
+    /notifyGradeRequestDecisions\(\[requestId\], decision\)/,
+  );
+  assert.match(auto, /notifyGradeRequestDecisions\(ids, "RESOLVED"\)/);
 });
