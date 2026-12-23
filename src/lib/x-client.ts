@@ -156,7 +156,10 @@ async function uploadMedia(png: Buffer, accessToken: string): Promise<string> {
   if (!response.ok || !id) {
     const detail =
       payload?.detail ?? payload?.title ?? `HTTP ${response.status}`;
-    // 403 here is almost always a token minted without `media.write`.
+    // 403 here is almost always a token minted without the `media` scope.
+    // Note the name: X's authorization server advertises `media`, not
+    // `media.write` -- the docs say the latter, the token endpoint does not
+    // accept it. Verified against /.well-known/oauth-authorization-server.
     throw new XConnectionError(
       `X media upload failed: ${detail}`,
       response.status === 403,
