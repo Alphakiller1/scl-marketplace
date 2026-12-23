@@ -1,6 +1,9 @@
 import "server-only";
 
+import type { AdminRecapRenderInput } from "@/lib/admin-recap-graphic";
 import type { AdminRecapSchedule } from "@/lib/admin-recaps";
+import { renderAdminRecapServer } from "@/lib/og/recap-canvas-server";
+import { postRecapToX, xConfigured } from "@/lib/x-client";
 
 /**
  * Social publishing for scheduled recaps.
@@ -18,10 +21,11 @@ import type { AdminRecapSchedule } from "@/lib/admin-recaps";
  *    precedent). Until both exist, a due schedule produces a *plan*: the
  *    captions and the studio link that reproduces the exact graphic.
  */
-export type RecapPublishProvider = "buffer" | "metricool" | "none";
+export type RecapPublishProvider = "x" | "buffer" | "metricool" | "none";
 
 export function recapPublishProvider(): RecapPublishProvider {
   const configured = process.env.RECAP_PUBLISH_PROVIDER?.trim().toLowerCase();
+  if (configured === "x") return "x";
   if (configured === "buffer" || configured === "metricool") return configured;
   return "none";
 }
@@ -34,12 +38,23 @@ export type RecapPublishPlan = {
   captionInstagram: string;
   captionX: string;
   rowCount: number;
+  /**
+   * Everything needed to draw the graphic on the server. Carried on the plan
+   * so a scheduled post renders the same artwork the studio shows, rather
+   * than posting a caption with nothing attached.
+   */
+  render: AdminRecapRenderInput;
 };
 
 export type RecapPublishOutcome =
   | { status: "not_configured"; plan: RecapPublishPlan; reason: string }
   | { status: "no_rows"; plan: RecapPublishPlan; reason: string }
-  | { status: "posted"; plan: RecapPublishPlan; provider: string };
+  | {
+      status: "posted";
+      plan: RecapPublishPlan;
+      provider: string;
+      url?: string;
+    };
 
 /**
  * Hand a due recap to the configured provider.
@@ -49,7 +64,7 @@ export type RecapPublishOutcome =
  * would go quiet for the rest of the day with nothing published.
  */
 export const RECAP_NOT_CONFIGURED_REASON =
-  "No social publishing provider is connected. Set RECAP_PUBLISH_PROVIDER and the provider's token, and add a server-side recap renderer, before scheduled posts can go out.";
+  "No social publishing provider is connected. Set RECAP_PUBLISH_PROVIDER=x and the X client credentials, and seed the X connection, before scheduled posts can go out.";
 
 export async function publishRecap(
   plan: RecapPublishPlan,
@@ -62,13 +77,52 @@ export async function publishRecap(
       reason: RECAP_NOT_CONFIGURED_REASON,
     };
   }
-  // A provider token alone is not enough: the post needs the PNG, and nothing
-  // on the server can draw it yet. Refusing here is honest; returning
-  // "posted" would put a false record in the schedule list.
+  if (provider === "x") {
+    if (!xConfigured()) {
+      return {
+        status: "not_configured",
+        plan,
+        reason:
+          "X is selected but X_CLIENT_ID / X_CLIENT_SECRET are not set. Nothing was posted.",
+      };
+    }
+    let png: Buffer;
+    try {
+      ({ png } = await renderAdminRecapServer(plan.render));
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "render failed";
+      console.error(
+        "[recap-publish] server render failed",
+        plan.scheduleId,
+        error,
+      );
+      return {
+        status: "not_configured",
+        plan,
+        reason: `The recap graphic could not be drawn, so nothing was posted: ${reason}`,
+      };
+    }
+    const result = await postRecapToX({ text: plan.captionX, png });
+    if (!result.ok) {
+      return {
+        status: "not_configured",
+        plan,
+        // `needsReauthorize` is the one an owner has to act on, so it is said
+        // in words rather than left as a provider error code.
+        reason: result.needsReauthorize
+          ? `${result.error} The X connection must be re-authorized in the developer portal before recaps can post.`
+          : result.error,
+      };
+    }
+    return { status: "posted", plan, provider: "x", url: result.url };
+  }
+  // Buffer and Metricool were never wired: both need an account token this
+  // platform does not hold. Refusing here is honest; returning "posted" would
+  // put a false record in the schedule list.
   return {
     status: "not_configured",
     plan,
-    reason: `${provider} is configured, but scheduled recaps still need a server-side renderer for the graphic. Nothing was posted.`,
+    reason: `${provider} is not connected. Nothing was posted.`,
   };
 }
 

@@ -33,9 +33,11 @@ import {
   drawNeonTrophy,
   drawPanel,
   loadRecapFonts,
+  loadRecapImage as loadImage,
   oklch,
   RECAP_DIMENSIONS,
   RECAP_FONTS,
+  type RecapCanvas,
   snapWeight,
   type Face,
   type RecapFonts,
@@ -177,25 +179,6 @@ function drawMedal(
   x.font = `${snapWeight("display", 700)} ${Math.round(r * 0.62)}px ${fonts.display}`;
   x.fillText(MEDAL_LABELS[index] ?? `${index + 1}`, cx, cy + r * 0.03);
   x.restore();
-}
-
-function loadImage(source: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    const timeout = setTimeout(
-      () => reject(Error("Recap image request timed out")),
-      10000,
-    );
-    image.onload = () => {
-      clearTimeout(timeout);
-      resolve(image);
-    };
-    image.onerror = () => {
-      clearTimeout(timeout);
-      reject(Error("Recap image unavailable"));
-    };
-    image.src = source;
-  });
 }
 
 /** Step the size down until the text fits; never condense glyphs. */
@@ -948,7 +931,7 @@ function drawHonors(
  * admin approves on screen is exactly what posts.
  */
 export async function renderAdminRecap(
-  canvas: HTMLCanvasElement,
+  canvas: RecapCanvas,
   input: AdminRecapRenderInput,
 ) {
   const { data, options: o, sportLabel } = input;

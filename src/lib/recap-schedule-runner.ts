@@ -7,6 +7,7 @@ import {
   type AdminRecapSchedule,
 } from "@/lib/admin-recaps";
 import { etYmd } from "@/lib/et-day";
+import { sportLabel } from "@/lib/legacy-sport-records";
 import { prisma } from "@/lib/prisma";
 import { getAdminRecapPayload } from "@/lib/queries/admin-recaps";
 import {
@@ -123,6 +124,19 @@ async function runOne(
       captionInstagram: schedule.captionInstagram,
       captionX: schedule.captionX,
       rowCount: count,
+      render: {
+        data: {
+          today: payload.today,
+          rows,
+          honors,
+          honorsPeriodLabel: payload.honorsPeriodLabel,
+        },
+        options: schedule.options,
+        sportLabel:
+          schedule.options.sport === "ALL"
+            ? "All sports"
+            : sportLabel(schedule.options.sport),
+      },
     };
 
     // An empty board is not a failure to report as one, but it is never a

@@ -1382,3 +1382,32 @@ model RecapSchedule {
   @@index([active, minuteOfDayEt])
   @@index([createdAt])
 }
+
+/// The posting credentials for one social provider, currently X.
+///
+/// A row, not environment variables, because OAuth 2.0 rotates the refresh
+/// token on every use: each refresh returns a new one and invalidates the old.
+/// Vercel config cannot be rewritten at runtime, so a refresh token kept there
+/// would be dead after the first scheduled post. The client id and secret stay
+/// in the environment; only the rotating pair lives here.
+model SocialToken {
+  /// Provider key, e.g. `X`. One row per provider.
+  provider        String    @id
+  /// The account these tokens post as, captured at connect time so a run can
+  /// prove it is posting as the handle the owners expect.
+  accountId       String?
+  accountHandle   String?
+  accessToken     String
+  refreshToken    String
+  /// When the access token stops working; a run refreshes before this.
+  expiresAt       DateTime
+  /// Scopes actually granted, so a missing `tweet.write` is diagnosable
+  /// without reading a 403 from the provider.
+  scope           String
+  lastRefreshedAt DateTime?
+  /// Set when a refresh fails. Non-null means the connection needs a human to
+  /// re-authorize it in the X portal; the admin recaps panel surfaces this.
+  lastError       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
