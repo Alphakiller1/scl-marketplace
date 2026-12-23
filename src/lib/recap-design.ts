@@ -229,7 +229,13 @@ export async function createRecapDesign(
   const size = (square: number, portrait: number, story: number) =>
     format === "story" ? story : format === "square" ? square : portrait;
   const top = size(60, 73, 139),
-    foot = height - size(144, 159, 234),
+    /*
+     * A story reserves its bottom ~250px for Instagram's reply bar. The
+     * footer used to end 108px from the frame, which put the disclaimer -
+     * the one line that declares the card a past-performance claim - under
+     * that chrome. Portrait and square carry no such overlay.
+     */
+    foot = height - size(144, 159, 390),
     begin = top + size(42, 53, 67);
   function rect(
     left: number,
@@ -546,7 +552,11 @@ export async function createRecapDesign(
   function footer(verified: boolean, coverage = "") {
     rect(0, foot, width, height - foot, bg + "f5");
     rule(56, foot, 1024, foot);
-    const center = foot + size(53, 60, 75);
+    // A story's footer band is far taller than its contents, because the
+    // frame below is Instagram's. Anchor the block just under the rule
+    // rather than centring it in that band, which would push the
+    // disclaimer back down into the chrome.
+    const center = foot + size(53, 60, 56);
     const url = "www." + SCL_PUBLIC_DOMAIN;
     if (coverage) {
       txt(coverage, 540, center - 27, 22, mist, "ui", 500, "center", 940);
@@ -588,7 +598,7 @@ export async function createRecapDesign(
     txt(
       RECAP_DISCLAIMER,
       540,
-      center + size(43, 46, 51),
+      center + size(43, 46, 47),
       23,
       mist,
       "ui",
@@ -608,6 +618,8 @@ export async function createRecapDesign(
     rule,
     ramp,
     txt,
+    measure,
+    fitFont,
     avatar,
     needsIdentityRow,
     identity,

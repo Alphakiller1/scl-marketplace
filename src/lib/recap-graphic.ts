@@ -315,18 +315,38 @@ function drawCalendar(
   const used = (first + s.days.length) % 7;
   if (showUnits && used > 0 && used <= 2) {
     const y = gridY + (weeks - 0.5) * step + gap / 2;
-    for (const [i, tag] of ["Positive", "Negative", "No results"].entries()) {
-      const left = [418, 605, 801][i];
-      rect(
-        left,
-        y - 10,
-        20,
-        20,
-        [C.winCell, C.lossCell, C.emptyCell][i],
-        5,
-        [OG.win, OG.lossOnTint, OG.mutedData][i],
+    /*
+     * A break-even day draws its own cell colour, which the key never named.
+     * It is named only when the month actually has one, so the common
+     * three-key row keeps the approved spacing and a fourth chip never
+     * crowds the row for nothing.
+     */
+    const evens = s.days.some(
+      (day) => day.stats.settled > 0 && displayValue(day.stats.units, 2) === 0,
+    );
+    const keys: [string, string, string][] = [
+      ["Positive", C.winCell, OG.win],
+      ["Negative", C.lossCell, OG.lossOnTint],
+      ...(evens
+        ? [["Break even", C.pushCell, OG.push] as [string, string, string]]
+        : []),
+      ["No results", C.emptyCell, OG.mutedData],
+    ];
+    const lefts = evens ? [344, 512, 694, 862] : [418, 605, 801];
+    for (const [i, [tag, fill, edge]] of keys.entries()) {
+      const left = lefts[i]!;
+      rect(left, y - 10, 20, 20, fill, 5, edge);
+      txt(
+        tag,
+        left + 34,
+        y,
+        size(21, 23, 25),
+        OG.mutedData,
+        "ui",
+        600,
+        "left",
+        970 - left,
       );
-      txt(tag, left + 34, y, size(21, 23, 25), OG.mutedData, "ui", 600);
     }
   }
   metrics(fields, summaryY, summaryH, 3, size(42, 51, 55));

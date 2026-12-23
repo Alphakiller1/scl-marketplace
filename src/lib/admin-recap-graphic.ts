@@ -149,17 +149,49 @@ async function drawTable(
   o: AdminRecapOptions,
   load: RecapImageLoader,
 ) {
-  const { size, foot, rect, rule, txt, avatar } = design;
+  const { size, foot, rect, rule, txt, avatar, measure, fitFont } = design;
   const board = o.kind === "leaderboard";
   const th = size(45, 57, 69),
     end = foot - size(20, 33, 52);
   const room = end - top - th;
-  const step = Math.min(
-    room / Math.max(1, rows.length),
-    board ? size(124, 158, 205) : size(150, 190, 240),
-  );
-  // Sparse boards share leftover room above and below the table.
+  const dense = board ? size(124, 158, 205) : size(150, 190, 240);
+  /*
+   * Row pitch used to stop at full-board spacing however few cappers there
+   * were, so a two-row board centred a short table inside 271px of empty
+   * canvas (20% of the frame) and a three-row board inside 192px. A sparse
+   * table now grows into the room it has, and `grow` scales its contents
+   * with it so the rows read deliberate rather than stretched. A board of
+   * five or more is already limited by the room, so `grow` is exactly 1 and
+   * nothing about the full board moves.
+   */
+  const step = Math.min(room / Math.max(1, rows.length), dense * 1.75);
+  const grow = Math.max(1, step / dense);
+  // Whatever is still left over is shared above and below the table.
   const tableTop = top + (room - step * rows.length) / 2;
+  /*
+   * Records align on their first digit, so wins scan straight down the
+   * column while the block stays centred under its heading. Centring each
+   * record on its own put the hyphen somewhere different on every row as
+   * soon as one capper had a push and another did not.
+   */
+  const records = rows.map((row) =>
+    "record" in row
+      ? formatRecord(row.record.w, row.record.l, row.record.p)
+      : "",
+  );
+  const recordPx = size(23, 28, 32) * grow;
+  const recordSize = records.reduce(
+    (at, value) =>
+      value ? Math.min(at, fitFont(value, recordPx, "data", 500, 215)) : at,
+    recordPx,
+  );
+  const recordLeft =
+    716 -
+    records.reduce(
+      (wide, value) => Math.max(wide, measure(value, recordSize, "data", 500)),
+      0,
+    ) /
+      2;
   const label = (str: string, a: number, align: CanvasTextAlign = "left") =>
     txt(
       str,
@@ -197,18 +229,50 @@ async function drawTable(
         String(i + 1).padStart(2, "0"),
         102,
         y,
-        size(25, 29, 34),
+        size(25, 29, 34) * grow,
         i === 0 ? rose : i < 3 ? white : mist,
         "data",
         600,
         "center",
         65,
       );
-      const side = Math.min(96, Math.round(step * 0.65));
+      const side = Math.min(96 * grow, Math.round(step * 0.65));
       const left = 153 + avatar(row, logos[i], 153, y, side) + 20;
-      if (step >= 110) {
-        txt(row.name, left, y - 19, 35, white, "ui", 700, "left", 575 - left);
-        txt(row.handle, left, y + 24, 26, mist, "ui", 500, "left", 575 - left);
+      /*
+       * Both lines whenever the row can hold them, at type scaled to the
+       * row. The fixed 35/26 pair demanded a 110px row, so the ten-row
+       * story board - whose own approved mockup carries display name over
+       * handle at its 103px pitch - dropped every display name, leaving a
+       * board of bare handles. The proportions below reproduce 35/26 at
+       * that pitch.
+       */
+      if (step >= 84) {
+        const nameSize = Math.min(step * 0.34, 62),
+          handleSize = Math.min(step * 0.25, 46);
+        // Offsets come off the type, not the row, so the pair stays a block
+        // once the sizes reach their ceiling on a tall sparse row.
+        txt(
+          row.name,
+          left,
+          y - handleSize * 0.735,
+          nameSize,
+          white,
+          "ui",
+          700,
+          "left",
+          575 - left,
+        );
+        txt(
+          row.handle,
+          left,
+          y + nameSize * 0.685,
+          handleSize,
+          mist,
+          "ui",
+          500,
+          "left",
+          575 - left,
+        );
       } else
         txt(
           row.handle,
@@ -221,16 +285,15 @@ async function drawTable(
           "left",
           575 - left,
         );
-      const { w, l, p } = row.record;
       txt(
-        formatRecord(w, l, p),
-        716,
+        records[i],
+        recordLeft,
         y,
-        size(23, 28, 32),
+        recordSize,
         white,
         "data",
         500,
-        "center",
+        "left",
         215,
       );
     } else {
@@ -238,13 +301,13 @@ async function drawTable(
         row.categoryLabel,
         118,
         y,
-        Math.min(size(55, 67, 83), step * 0.76),
+        Math.min(size(55, 67, 83) * grow, step * 0.76),
       );
       txt(
         row.categoryLabel.toUpperCase(),
         size(175, 181, 192),
         y,
-        Math.min(size(34, 41, 48), step * 0.62),
+        Math.min(size(34, 41, 48) * grow, step * 0.62),
         white,
         "display",
         700,
@@ -255,7 +318,7 @@ async function drawTable(
         row.handle,
         512,
         y,
-        Math.min(size(26, 29, 33), step * 0.56),
+        Math.min(size(26, 29, 33) * grow, step * 0.56),
         white,
         "ui",
         600,
@@ -266,8 +329,8 @@ async function drawTable(
     const roi = o.metric === "roi";
     const value = roi ? displayValue(row.roi, 1) : displayValue(row.units, 2);
     const px = board
-      ? size(23, 31, 36)
-      : Math.min(size(25, 32, 37), step * 0.56);
+      ? size(23, 31, 36) * grow
+      : Math.min(size(25, 32, 37) * grow, step * 0.56);
     txt(
       roi ? formatRoi(value) : formatUnits(value),
       995,

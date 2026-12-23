@@ -27,7 +27,9 @@ import {
 import {
   computeVerifiedShare,
   allLegsVerified,
+  describedLegs,
   isVerifiedTier,
+  PARLAY_LEG_SCAN,
 } from "@/lib/verification";
 import type { CapperSummary, FormResult } from "@/lib/mock";
 import { resolveStorefrontIdentity } from "@/lib/storefront";
@@ -198,10 +200,9 @@ async function fetchRankableProfiles(
           profitUnits: true,
           createdAt: true,
           gradedAt: true,
-          _count: { select: { legs: true } },
           legs: {
             select: { sport: true, verificationTier: true },
-            take: 12,
+            take: PARLAY_LEG_SCAN,
             orderBy: { id: "asc" },
           },
         },
@@ -339,12 +340,12 @@ function summarize(
       .filter((pa) =>
         filterSport === "ALL"
           ? true
-          : parlayReportingSport(pa.legs) === filterSport,
+          : parlayReportingSport(describedLegs(pa)) === filterSport,
       )
       .map((pa) => {
         const stake = stakeFromStored(pa.units, pa.profitUnits);
         return {
-          sport: parlayReportingSport(pa.legs),
+          sport: parlayReportingSport(describedLegs(pa)),
           outcome: pa.outcome,
           units: stake.units,
           profitUnits: stake.profitUnits,
@@ -574,7 +575,7 @@ async function loadPublicCapperEvidence(
             ...profile.parlays.map((parlay) => {
               const stake = stakeFromStored(parlay.units, parlay.profitUnits);
               return {
-                sport: parlayReportingSport(parlay.legs),
+                sport: parlayReportingSport(describedLegs(parlay)),
                 outcome: parlay.outcome,
                 units: stake.units,
                 profitUnits: stake.profitUnits,

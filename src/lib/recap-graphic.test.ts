@@ -5,6 +5,7 @@ import {
   defaultRecapOptions,
   summarizeRecap,
   type RecapData,
+  type RecapPosition,
 } from "@/lib/recaps";
 import { computeCapperStats } from "@/lib/stats";
 import { RECAP_CALENDAR } from "@/lib/og/tokens";
@@ -55,8 +56,13 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
     };
     for (const kind of ["performance", "calendar"] as const)
       for (const format of ["square", "portrait", "story"] as const) {
-        const texts: { value: string; x: number; y: number; size: number }[] =
-            [],
+        const texts: {
+            value: string;
+            x: number;
+            y: number;
+            size: number;
+            face: string;
+          }[] = [],
           images: number[][] = [];
         const rotations: number[] = [];
         const daySurfaces = new Set<string>();
@@ -73,7 +79,13 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
         const context = new Proxy(
           {
             fillText: (value: string, x: number, y: number) =>
-              texts.push({ value, x, y, size: sizeOf(state.font) }),
+              texts.push({
+                value,
+                x,
+                y,
+                size: sizeOf(state.font),
+                face: state.font,
+              }),
             rotate: (angle: number) => rotations.push(angle),
             roundRect: (
               left: number,
@@ -173,12 +185,20 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
         assert(texts.indexOf(backdrop.at(-1)!) < texts.indexOf(identity));
         // The masthead pairs the brand with its as-of date. Diagonal copies
         // remain inside crops even when the header falls outside the frame.
-        const marks = texts.filter((t) => t.value === label && t.size !== 36);
+        // The masthead is the brand set in the display face; every other
+        // copy is the tiled UI-face watermark. Identifying it by face, rather
+        // than by "any size but the tile's", keeps the assertion exact.
+        const marks = texts.filter(
+          (t) => t.value === label && t.face.includes("Arial Black"),
+        );
         assert.equal(
           marks.length,
           1,
           format + ": one brand line besides the tiled field",
         );
+        // 32px asked for, fitted to the masthead's 599px column.
+        assert.equal(marks[0].size, 29, format + ": masthead type drifted");
+        assert(backdrop.every((t) => !t.face.includes("Arial Black")));
         const asOf = texts.find((t) => t.value === "AS OF DEC 9, 2026");
         assert(asOf && marks[0].x < asOf.x && marks[0].y < identity.y);
         assert(Math.abs(marks[0].y - asOf.y) < 12);
@@ -282,7 +302,8 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             new Set([RECAP_CALENDAR.winCell, RECAP_CALENDAR.emptyCell]),
           );
           assert(
-            identity.size >= 22 && identity.x > month.x,
+            identity.size === { square: 22, portrait: 23, story: 26 }[format] &&
+              identity.x > month.x,
             format + ": handle has its own column",
           );
           assert.equal(
@@ -812,4 +833,121 @@ test("the initials tile is the same colour the site's avatar would paint", async
     );
     assert.notEqual(a.colour, c.colour, "a different name must look different");
   });
+});
+
+test("the calendar key names a break-even day only when the month has one", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "Image");
+  class DecodedImage {
+    naturalWidth = 400;
+    naturalHeight = 200;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    set src(_value: string) {
+      queueMicrotask(() => this.onload?.());
+    }
+  }
+  Object.defineProperty(globalThis, "Image", {
+    value: DecodedImage,
+    configurable: true,
+  });
+  const push: RecapPosition = {
+    date: "2026-08-14",
+    sport: "NBA",
+    outcome: "PUSH",
+    verified: true,
+    units: 1,
+    profitUnits: 0,
+  };
+  const win: RecapPosition = {
+    ...push,
+    date: "2026-08-01",
+    outcome: "WIN",
+    profitUnits: 0.91,
+  };
+  async function key(positions: RecapPosition[]) {
+    const texts: string[] = [];
+    const surfaces = new Set<string>();
+    const chips = new Set<string>();
+    const state = { font: "", fillStyle: "" };
+    const context = new Proxy(
+      {
+        fillText: (value: string) => texts.push(value),
+        roundRect: (_l: number, _t: number, width: number, height: number) => {
+          if (!Object.values<string>(RECAP_CALENDAR).includes(state.fillStyle))
+            return;
+          if (width === 20 && height === 20) chips.add(state.fillStyle);
+          else if (width > 20 && state.fillStyle !== RECAP_CALENDAR.backdrop)
+            surfaces.add(state.fillStyle);
+        },
+        measureText: (value: string) => ({
+          width:
+            value.length *
+            (Number(/(\d+)px/.exec(state.font)?.[1] ?? 16) * 0.56),
+        }),
+      },
+      {
+        get: (target, k) =>
+          Reflect.get(target, k) ?? (() => ({ addColorStop() {} })),
+        set: (target, k, value) => {
+          if (k === "font") state.font = String(value);
+          if (k === "fillStyle") state.fillStyle = String(value);
+          return Reflect.set(target, k, value);
+        },
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    const data: RecapData = {
+      userId: "qa",
+      name: "Sample",
+      handle: "sample",
+      avatarUrl: null,
+      today: "2026-12-09",
+      positions,
+      career: computeCapperStats([]),
+      careerBySport: [],
+      hasLegacy: false,
+    };
+    const options = {
+      ...defaultRecapOptions(data.today),
+      kind: "calendar" as const,
+      format: "portrait" as const,
+      month: "2026-08",
+      period: "custom" as const,
+      from: "2026-08-01",
+      to: "2026-08-31",
+    };
+    await renderRecap(
+      {
+        width: 0,
+        height: 0,
+        getContext: () => context,
+      } as unknown as HTMLCanvasElement,
+      data,
+      options,
+      summarizeRecap(data, options),
+      "All sports",
+    );
+    return { texts, surfaces, chips };
+  }
+  try {
+    const plain = await key([win]);
+    assert(!plain.texts.includes("Break even"));
+    assert(
+      plain.texts.includes("Positive") && plain.texts.includes("No results"),
+    );
+    const even = await key([win, push]);
+    assert(
+      even.surfaces.has(RECAP_CALENDAR.pushCell),
+      "no break-even cell drawn",
+    );
+    assert(
+      even.texts.includes("Break even"),
+      "the key left a drawn colour unnamed",
+    );
+    // Whatever a day cell is painted, the key accounts for it.
+    for (const surface of even.surfaces)
+      assert(even.chips.has(surface), "unnamed day colour " + surface);
+  } finally {
+    if (original) Object.defineProperty(globalThis, "Image", original);
+    else Reflect.deleteProperty(globalThis, "Image");
+  }
 });

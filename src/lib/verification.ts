@@ -51,14 +51,34 @@ export const VERIFICATION_TIER_META: Record<
   },
 };
 
+/**
+ * Legs a recap or leaderboard row may describe, and the number a query
+ * reads to find them.
+ *
+ * One past the limit, so a ticket with more legs than were read identifies
+ * itself from the rows that came back. Counting the relation instead meant
+ * a second pass over `Play`, which carries no index on `parlayId`: the
+ * board paid for two sequential scans where one will do.
+ */
+export const PARLAY_LEG_LIMIT = 12;
+export const PARLAY_LEG_SCAN = PARLAY_LEG_LIMIT + 1;
+
+/**
+ * The legs a ticket is allowed to describe. The extra row a query reads
+ * exists only to reveal truncation, and must never reach the reporting
+ * sport, the slate instant, or anything else a card prints.
+ */
+export function describedLegs<T>(parlay: { legs: readonly T[] }): T[] {
+  return parlay.legs.slice(0, PARLAY_LEG_LIMIT);
+}
+
 /** A limited query cannot attest to unseen parlay legs. */
 export function allLegsVerified(parlay: {
   legs: readonly { verificationTier: VerificationTier }[];
-  _count: { legs: number };
 }) {
   return (
     parlay.legs.length > 0 &&
-    parlay.legs.length === parlay._count.legs &&
+    parlay.legs.length <= PARLAY_LEG_LIMIT &&
     parlay.legs.every((leg) => isVerifiedTier(leg.verificationTier))
   );
 }

@@ -1,5 +1,10 @@
 import "server-only";
-import { allLegsVerified, isVerifiedTier } from "@/lib/verification";
+import {
+  allLegsVerified,
+  describedLegs,
+  isVerifiedTier,
+  PARLAY_LEG_SCAN,
+} from "@/lib/verification";
 import { cache } from "react";
 
 import { cachedQuery } from "@/lib/cached-query";
@@ -83,14 +88,13 @@ async function loadHonors(): Promise<HonorAward[]> {
               profitUnits: true,
               createdAt: true,
               isSupermax: true,
-              _count: { select: { legs: true } },
               legs: {
                 select: {
                   sport: true,
                   eventStartsAt: true,
                   verificationTier: true,
                 },
-                take: 12,
+                take: PARLAY_LEG_SCAN,
                 orderBy: { id: "asc" },
               },
             },
@@ -139,10 +143,11 @@ async function loadHonors(): Promise<HonorAward[]> {
     }
     for (const parlay of profile.parlays) {
       const stake = stakeFromStored(parlay.units, parlay.profitUnits);
+      const legs = describedLegs(parlay);
       positions.push({
         capperId: profile.id,
-        sport: parlayReportingSport(parlay.legs),
-        at: parlayLeaderboardSlateInstant(parlay),
+        sport: parlayReportingSport(legs),
+        at: parlayLeaderboardSlateInstant({ ...parlay, legs }),
         outcome: parlay.outcome,
         verified: allLegsVerified(parlay),
         isSupermax: parlay.isSupermax,
