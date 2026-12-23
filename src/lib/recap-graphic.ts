@@ -291,7 +291,46 @@ export const RECAP_DIMENSIONS = {
   square: [1080, 1080],
   story: [1080, 1920],
 } as const;
-function loadImage(source: string): Promise<HTMLImageElement> {
+/**
+ * The surface a recap draws on.
+ *
+ * Structural, not `HTMLCanvasElement`, because the same drawing code now runs
+ * twice: in the studio against the browser's canvas, and on the server against
+ * a native one, so a scheduled post is the identical graphic rather than a
+ * second implementation that drifts from it.
+ */
+export type RecapCanvas = {
+  width: number;
+  height: number;
+  getContext(contextId: "2d"): CanvasRenderingContext2D | null;
+};
+
+/**
+ * A loaded image, as the drawing code uses it: intrinsic size plus a source
+ * `drawImage` accepts. Declared as the DOM type because that is what the
+ * studio passes and what every call site here reads (`naturalWidth`). A
+ * server canvas supplies a native image that matches it at runtime; the one
+ * cast that asserts so lives in the server renderer, not in this file.
+ */
+export type RecapImage = HTMLImageElement;
+
+type RecapImageLoader = (source: string) => Promise<RecapImage>;
+let imageLoader: RecapImageLoader | null = null;
+
+/**
+ * Point avatar loading at something other than the DOM.
+ *
+ * A server render has no `Image`, and the avatar URLs the drawing code builds
+ * are site-relative (`/_next/image?...`), which only a browser can resolve.
+ * The server renderer installs a loader that resolves them against the public
+ * origin and decodes the bytes itself.
+ */
+export function setRecapImageLoader(loader: RecapImageLoader | null) {
+  imageLoader = loader;
+}
+
+export function loadRecapImage(source: string): Promise<RecapImage> {
+  if (imageLoader) return imageLoader(source);
   return new Promise((resolve, reject) => {
     const image = new Image(),
       timeout = setTimeout(
@@ -309,6 +348,7 @@ function loadImage(source: string): Promise<HTMLImageElement> {
     image.src = source;
   });
 }
+const loadImage = loadRecapImage;
 // Use the displayed precision for both the sign and the performance color.
 function displayValue(value: number, digits: number) {
   return Number(value.toFixed(digits)) || 0;

@@ -52,6 +52,14 @@ const nextConfig: NextConfig = {
    * package so a sharp upgrade that renames the binary cannot silently
    * re-break it.
    */
+  /**
+   * Load the recap canvas natively instead of bundling it.
+   *
+   * `@napi-rs/canvas` resolves a platform `.node` binary at require time.
+   * Webpack has no loader for one, so bundling it fails the build outright —
+   * the same shape of problem `sharp` has above, and the same cure.
+   */
+  serverExternalPackages: ["@napi-rs/canvas"],
   outputFileTracingIncludes: {
     "/dashboard/profile": ["./node_modules/@img/**/*"],
     "/admin/messages": ["./node_modules/@img/**/*"],
@@ -59,6 +67,12 @@ const nextConfig: NextConfig = {
     "/api/*": ["./node_modules/@img/**/*"],
     "/api/og/honor/**": [
       "./data/og/honor-neon-plate.jpg",
+      "./data/og/fonts/*.ttf",
+    ],
+    // The scheduler draws the recap graphic server-side, so the native canvas
+    // and every brand face it registers must ship with that function.
+    "/api/cron/recap-schedules": [
+      "./node_modules/@napi-rs/canvas*/**/*",
       "./data/og/fonts/*.ttf",
     ],
     "/api/cron/odds-replay": [
