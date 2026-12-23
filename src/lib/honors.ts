@@ -34,6 +34,7 @@ export const ALL_SPORTS = "ALL";
 export const SUPERMAX = "SUPERMAX";
 
 export type HonorWinner = {
+  resultsVerified?: boolean;
   id: string;
   name: string;
   handle: string;
@@ -286,6 +287,7 @@ export type HonorCapper = {
 
 /** One position of record (straight pick or whole parlay). */
 export type HonorPosition = {
+  verified?: boolean;
   capperId: string;
   /** Reporting sport: the play's sport, or the parlay's reporting sport. */
   sport: string;
@@ -372,6 +374,10 @@ function rankWinner(
     }
     const candidate: HonorWinner = {
       ...capper,
+      resultsVerified:
+        !carried &&
+        plays.length > 0 &&
+        plays.every((play) => play.verified === true),
       record: { w: stats.wins, l: stats.losses, p: stats.pushes },
       settled: stats.settled,
       units: Math.round(stats.units * 100) / 100,

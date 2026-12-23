@@ -60,6 +60,7 @@ export type CapperSummary = {
    * should fall back to `settledPicks`.
    */
   lifetimeGraded?: number;
+  resultsVerified?: boolean;
   verifiedShare?: number; // 0–100: share of tracked picks that are market-verified
   /** Average CLV pts on board-verified graded plays with a close (null = unavailable). */
   avgClv?: number | null;

@@ -38,6 +38,8 @@ function toRow(
     units: number;
     roi: number;
     verified: boolean;
+    resultsVerified?: boolean;
+    legacyCarriedResults?: number;
   },
   rank: number,
 ): AdminRecapRow {
@@ -50,6 +52,8 @@ function toRow(
     units: capper.units,
     roi: capper.roi,
     verified: capper.verified,
+    resultsVerified: capper.resultsVerified,
+    includesLegacy: (capper.legacyCarriedResults ?? 0) > 0,
   };
 }
 
@@ -66,6 +70,7 @@ function honorRows(
     .filter((award) => award.metric === metric)
     .map((award) => ({
       categoryLabel: honorSportLabel(award.sport),
+      resultsVerified: award.winner.resultsVerified,
       handle: award.winner.handle.startsWith("@")
         ? award.winner.handle
         : `@${award.winner.handle}`,

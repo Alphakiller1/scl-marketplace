@@ -24,7 +24,11 @@ import {
   type SportStats,
   type StatsBaseline,
 } from "@/lib/stats";
-import { computeVerifiedShare } from "@/lib/verification";
+import {
+  computeVerifiedShare,
+  allLegsVerified,
+  isVerifiedTier,
+} from "@/lib/verification";
 import type { CapperSummary, FormResult } from "@/lib/mock";
 import { resolveStorefrontIdentity } from "@/lib/storefront";
 import {
@@ -194,8 +198,9 @@ async function fetchRankableProfiles(
           profitUnits: true,
           createdAt: true,
           gradedAt: true,
+          _count: { select: { legs: true } },
           legs: {
-            select: { sport: true },
+            select: { sport: true, verificationTier: true },
             take: 12,
             orderBy: { id: "asc" },
           },
@@ -327,6 +332,7 @@ function summarize(
         profitUnits: stake.profitUnits,
         createdAt: pl.createdAt,
         gradedAt: pl.gradedAt,
+        verified: isVerifiedTier(pl.verificationTier),
       };
     }),
     ...p.parlays
@@ -344,6 +350,7 @@ function summarize(
           profitUnits: stake.profitUnits,
           createdAt: pa.createdAt,
           gradedAt: pa.gradedAt,
+          verified: allLegsVerified(pa),
         };
       }),
   ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
@@ -422,6 +429,15 @@ function summarize(
     avatarUrl: p.avatarUrl ?? undefined,
     bannerUrl: p.bannerUrl ?? undefined,
     verified: p.user.emailVerified != null,
+    resultsVerified:
+      stats.settled > 0 &&
+      !legacyBaseline &&
+      countedPositions.every(
+        (position) =>
+          position.outcome === "VOID" ||
+          position.outcome === "PENDING" ||
+          position.verified,
+      ),
     // A scoped board describes only the period: a profile's listed sports
     // are not a claim that the capper picked them this week.
     topSport: topSport(relevantSports, applyBaseline ? p.sports[0] : undefined),

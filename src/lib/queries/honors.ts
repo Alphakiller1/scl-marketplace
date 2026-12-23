@@ -1,4 +1,5 @@
 import "server-only";
+import { allLegsVerified, isVerifiedTier } from "@/lib/verification";
 import { cache } from "react";
 
 import { cachedQuery } from "@/lib/cached-query";
@@ -60,6 +61,7 @@ async function loadHonors(): Promise<HonorAward[]> {
             },
             select: {
               sport: true,
+              verificationTier: true,
               outcome: true,
               units: true,
               profitUnits: true,
@@ -81,8 +83,13 @@ async function loadHonors(): Promise<HonorAward[]> {
               profitUnits: true,
               createdAt: true,
               isSupermax: true,
+              _count: { select: { legs: true } },
               legs: {
-                select: { sport: true, eventStartsAt: true },
+                select: {
+                  sport: true,
+                  eventStartsAt: true,
+                  verificationTier: true,
+                },
                 take: 12,
                 orderBy: { id: "asc" },
               },
@@ -125,6 +132,7 @@ async function loadHonors(): Promise<HonorAward[]> {
         sport: play.sport,
         at: leaderboardSlateInstant(play),
         outcome: play.outcome,
+        verified: isVerifiedTier(play.verificationTier),
         isSupermax: play.isSupermax,
         ...stake,
       });
@@ -136,6 +144,7 @@ async function loadHonors(): Promise<HonorAward[]> {
         sport: parlayReportingSport(parlay.legs),
         at: parlayLeaderboardSlateInstant(parlay),
         outcome: parlay.outcome,
+        verified: allLegsVerified(parlay),
         isSupermax: parlay.isSupermax,
         ...stake,
       });

@@ -60,7 +60,7 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           images: number[][] = [];
         const rotations: number[] = [];
         const daySurfaces = new Set<string>();
-        const trophyTips: { y: number; at: number }[] = [];
+        const cells: { width: number; top: number; bottom: number }[] = [];
         const panels: {
           top: number;
           bottom: number;
@@ -75,17 +75,23 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             fillText: (value: string, x: number, y: number) =>
               texts.push({ value, x, y, size: sizeOf(state.font) }),
             rotate: (angle: number) => rotations.push(angle),
-            arc: (_x: number, y: number, radius: number) => {
-              if (radius === 11) trophyTips.push({ y, at: texts.length });
-            },
             roundRect: (
               left: number,
               top: number,
               width: number,
               height: number,
             ) => {
-              if (width === 112) daySurfaces.add(state.fillStyle);
-              if (left === 68 && width === 944)
+              if (
+                width > 20 &&
+                Object.values<string>(RECAP_CALENDAR).includes(
+                  state.fillStyle,
+                ) &&
+                state.fillStyle !== RECAP_CALENDAR.backdrop
+              ) {
+                daySurfaces.add(state.fillStyle);
+                cells.push({ width, top, bottom: top + height });
+              }
+              if (state.fillStyle === RECAP_CALENDAR.backdrop)
                 panels.push({
                   top,
                   bottom: top + height,
@@ -165,27 +171,18 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
         );
         const identity = texts.find((t) => t.value === "@sample")!;
         assert(texts.indexOf(backdrop.at(-1)!) < texts.indexOf(identity));
-        const marks = texts.filter((t) => t.value === label && t.size === 20);
+        // The masthead pairs the brand with its as-of date. Diagonal copies
+        // remain inside crops even when the header falls outside the frame.
+        const marks = texts.filter((t) => t.value === label && t.size !== 36);
         assert.equal(
           marks.length,
           1,
-          `${format}: expected one centered brand line`,
+          format + ": one brand line besides the tiled field",
         );
-        assert(
-          !texts.some((t) => /^SCL\b/.test(t.value)),
-          `${format}: the watermark should not abbreviate the brand`,
-        );
-        const watermark = marks[0]!;
-        // It sits in the body, under the identity and above the results, so
-        // it is not the first thing a crop takes.
-        assert(
-          watermark.y > texts.find((t) => t.value === "@sample")!.y,
-          `${format}: watermark should sit under the identity block`,
-        );
-        assert(
-          watermark.y < canvas.height * 0.5,
-          `${format}: watermark drifted into the footer half`,
-        );
+        const asOf = texts.find((t) => t.value === "AS OF DEC 9, 2026");
+        assert(asOf && marks[0].x < asOf.x && marks[0].y < identity.y);
+        assert(Math.abs(marks[0].y - asOf.y) < 12);
+        assert(!texts.some((t) => /^SCL\b/.test(t.value)));
         const verification = texts.find(
           (t) => t.value === "Independently verified at",
         )!;
@@ -257,10 +254,10 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             `${format}: monthly summary clears the footer by only ${verification.y - value.y}px`,
           );
           assert(record.y < value.y, `${format}: label must sit above value`);
+          const month = texts.find((t) => t.value === "AUGUST 2026");
           assert(
-            texts.some((t) => t.value === "AUGUST") &&
-              texts.some((t) => t.value === "2026"),
-            `${format}: calendar header must read month then year`,
+            month && month.y < identity.y,
+            format + ": month with year next to the identity",
           );
           const weekday = texts.find((t) => t.value === "SUN")!;
           const panel = panels[0]!;
@@ -271,19 +268,22 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           );
           assert(panel.top < weekday.y && panel.bottom > value.y);
           assert(texts.indexOf(backdrop.at(-1)!) < panel.at);
-          const month = texts.find((t) => t.value === "AUGUST")!;
-          assert(panel.at <= texts.indexOf(month));
-          assert.equal(trophyTips.length, 5);
-          for (const tip of trophyTips) {
-            assert(tip.y < weekday.y && tip.at <= texts.indexOf(month));
-          }
+          assert(texts.indexOf(month) < panel.at);
+          assert.equal(cells.length, 31);
+          assert(
+            cells.every(
+              (cell) => cell.top > weekday.y && cell.bottom < record.y,
+            ),
+          );
+          assert.equal(new Set(cells.map((cell) => cell.top)).size, 6);
+          assert.equal(new Set(cells.map((cell) => cell.width)).size, 1);
           assert.deepEqual(
             daySurfaces,
             new Set([RECAP_CALENDAR.winCell, RECAP_CALENDAR.emptyCell]),
           );
-          assert.equal(
-            texts.find((t) => t.value === "@sample")!.size,
-            format === "square" ? 34 : 36,
+          assert(
+            identity.size >= 22 && identity.x > month.x,
+            format + ": handle has its own column",
           );
           assert.equal(
             texts.some((t) => t.value === "WIN RATE"),
@@ -490,8 +490,8 @@ test("the sport never takes a panel, because the headline already carries it", a
     );
     const base = defaultRecapOptions(data.today);
     for (const [sport, label, headline] of [
-      ["NBA", "NBA", "NBA LAST 30 DAYS RECAP"],
-      ["ALL", "All sports", "LAST 30 DAYS RECAP"],
+      ["NBA", "NBA", "NBA   /   LAST 30 DAYS"],
+      ["ALL", "All sports", "LAST 30 DAYS"],
     ] as const) {
       const { canvas, texts } = probe();
       const options = { ...base, sport };
@@ -503,7 +503,8 @@ test("the sport never takes a panel, because the headline already carries it", a
         label,
       );
       assert(
-        texts.some((t) => t.value === headline),
+        texts.some((t) => t.value === headline) &&
+          texts.some((t) => t.value === "PERFORMANCE RECAP"),
         `${sport}: the headline should read "${headline}"`,
       );
       assert(
@@ -715,7 +716,7 @@ test("the identity plate takes the logo's shape instead of letterboxing it", asy
 
   const initials = await plate(0, 0);
   assert.equal(initials.result.usedFallback, true);
-  // The two photo halves and nothing else: the plate is drawn, not imaged.
+  // The single photo and nothing else: the plate is drawn, not imaged.
   assert.equal(initials.drawn.length, 1, "no logo, only the plate is drawn");
   assert.equal(square.drawn.length, 2, "a logo adds exactly one draw");
   assert.equal(

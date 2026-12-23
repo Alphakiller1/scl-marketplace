@@ -51,6 +51,18 @@ export const VERIFICATION_TIER_META: Record<
   },
 };
 
+/** A limited query cannot attest to unseen parlay legs. */
+export function allLegsVerified(parlay: {
+  legs: readonly { verificationTier: VerificationTier }[];
+  _count: { legs: number };
+}) {
+  return (
+    parlay.legs.length > 0 &&
+    parlay.legs.length === parlay._count.legs &&
+    parlay.legs.every((leg) => isVerifiedTier(leg.verificationTier))
+  );
+}
+
 /** Account-level Verified badge (profile / identity) — not a pick authenticity claim. */
 export const ACCOUNT_VERIFIED_TOOLTIP =
   "Verified Account — identity confirmed and record tracked by SCL. Pick odds and record results are verified separately.";
