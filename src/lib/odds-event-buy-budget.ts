@@ -343,3 +343,36 @@ export function propTopUpDueAt(
   if (hourly == null) return late;
   return late == null ? hourly : Math.min(hourly, late);
 }
+
+/**
+ * How soon after a prop ask an owner's manual run may ask the same game again.
+ * Long enough that a double press, or a press just after the automatic ask,
+ * does not bill the slate twice.
+ */
+export const MANUAL_PROP_ASK_INTERVAL_MINUTES = 15;
+
+/**
+ * Whether an owner pressing "run now" on expanded markets re-asks this game's
+ * props straight away.
+ *
+ * On 2026-12-21 Tobias Harris's rebound ladder posted after the morning buy.
+ * The owner re-ran expanded markets at 16:47 ET, but the automatic ask for the
+ * 20:10 tip did not open until 17:10, so the run skipped every complete board
+ * and spent nothing. A manual run is someone saying a line is missing, so it
+ * does not wait for the last-call window. An ask made before that window does
+ * not use up the automatic one inside it. Tomorrow's games are left alone.
+ */
+export function manualPropAskDue(
+  propTopUps: readonly number[] | undefined,
+  now: number = Date.now(),
+  commenceTime?: string | null,
+): boolean {
+  const kickoff = commenceTime ? Date.parse(commenceTime) : Number.NaN;
+  if (!Number.isFinite(kickoff) || now >= kickoff) return false;
+  if (now < kickoff - PROPLESS_PROP_RETRY_HORIZON_HOURS * 3_600_000) {
+    return false;
+  }
+  return !(propTopUps ?? []).some(
+    (at) => now - at < MANUAL_PROP_ASK_INTERVAL_MINUTES * 60_000,
+  );
+}

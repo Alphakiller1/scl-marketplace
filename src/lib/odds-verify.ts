@@ -17,14 +17,20 @@
  */
 
 import {
+  firstHalfMarketKeysForSport,
   periodMarketKeysForLabel,
   periodMarketKeysForSport,
 } from "@/lib/period-markets";
 import {
   BTTS_MARKET_KEY,
   DOUBLE_CHANCE_MARKET_KEY,
+  DRAW_NO_BET_MARKET_KEY,
+  FIRST_HALF_RESULT_MARKET_KEY,
   isBttsMarket,
   isDoubleChanceMarket,
+  isDrawNoBetMarket,
+  isFirstHalfResultMarket,
+  SOCCER_EXTRA_MARKET_KEYS,
 } from "@/lib/soccer-markets";
 import {
   isTeamTotalMarket,
@@ -63,6 +69,22 @@ export const PRIMARY_MLB_PROP_MARKETS = [
   "pitcher_earned_runs",
   "batter_hits",
   "batter_total_bases",
+] as const;
+
+/**
+ * The NFL prop families a board must carry before it counts as covered.
+ *
+ * Anytime Touchdown posts first. On 2026-11-21 the 01:45 ET pass bought five
+ * Sunday boards while the books were pricing scorers and nothing else, and
+ * "has props" called them complete: every later pass skipped them, so the
+ * passing, rushing and receiving cards stayed off SCL all day while DraftKings
+ * had them up by the afternoon.
+ */
+export const PRIMARY_NFL_PROP_MARKETS = [
+  "player_pass_yds",
+  "player_rush_yds",
+  "player_reception_yds",
+  "player_receptions",
 ] as const;
 
 /**
@@ -206,18 +228,17 @@ export function verificationMarkets(sclSport: string): string[] {
 }
 
 /**
- * Soccer's non-surface markets: Double Chance and Both Teams To Score.
+ * Soccer's non-surface markets: Double Chance, Both Teams To Score, Draw No
+ * Bet, 1st Half Result and 1st Half goal totals.
  *
  * Deliberately narrow. Soccer is a wide, cheap-to-browse board — ten leagues,
  * eighty fixtures — so every market key added here is eighty credits a refresh.
- * Each earns its slot because it is a soccer bet cappers post that the three
- * surface markets cannot express.
+ * Each earns its slot as a soccer bet cappers post that the three surface
+ * markets cannot express, and each has a settlement path of its own.
  */
-const SOCCER_EXTRA_MARKETS = [DOUBLE_CHANCE_MARKET_KEY, BTTS_MARKET_KEY];
-
 function soccerExtraMarkets(sclSport: string): string[] {
   return sclSport.trim().toUpperCase() === "SOCCER"
-    ? [...SOCCER_EXTRA_MARKETS]
+    ? [...SOCCER_EXTRA_MARKET_KEYS]
     : [];
 }
 
@@ -259,9 +280,8 @@ export function expandedBoardMarkets(sclSport: string): string[] {
     return ["spreads", "totals", "alternate_spreads", "alternate_totals"];
   }
   // Surface h2h/spreads/totals already carry soccer's game lines; the per-event
-  // call adds only Double Chance and BTTS, which the bulk endpoint does not
-  // serve.
-  if (sclSport === "SOCCER") return [...SOCCER_EXTRA_MARKETS];
+  // call adds the soccer extras, which the bulk endpoint does not serve.
+  if (sclSport === "SOCCER") return [...SOCCER_EXTRA_MARKET_KEYS];
   // NFL's catalog is halves and player props plus the owner-toggled game
   // ladder (alt spreads/totals and team totals). Halves already grade off
   // ESPN quarter line-scores; the ladder keys are billed only when an owner
@@ -284,11 +304,22 @@ export function expandedBoardMarkets(sclSport: string): string[] {
     return ["alternate_spreads", "alternate_totals"];
   }
   // College basketball has a much wider daily slate than the pro leagues, so
-  // keep the scheduled card focused on the two owner-requested game ladders.
-  // Player points remain available to on-demand verification, but are not
-  // pre-bought for every NCAAB fixture.
+  // the scheduled card stays focused: the two owner-requested game ladders plus
+  // the FIRST-half lines, which are a headline college market rather than an
+  // extra. Player points remain available to on-demand verification, but are
+  // not pre-bought for every NCAAB fixture.
+  //
+  // First half only. The second half is an in-game market that books do not
+  // post pre-tip, and on a slate this wide asking for it would pay the catalog
+  // read for a key nothing is pricing, every fixture of the day. Both halves
+  // already GRADE (`halfBox` treats NCAAB halves as single line-score periods),
+  // so this is a buying decision, not a grading limit.
   if (sclSport === "NCAAB") {
-    return ["alternate_spreads", "alternate_totals"];
+    return [
+      "alternate_spreads",
+      "alternate_totals",
+      ...firstHalfMarketKeysForSport(sclSport),
+    ];
   }
   if (sclSport === "NHL") {
     return [
@@ -347,11 +378,34 @@ export function withFeaturedGameLineCompanions(
  * so owners can turn it on, but a run that has not been told to buy it
  * still spends only halves and player props.
  */
+/**
+ * NCAAB alternate first-half ladders owners can switch on from Admin → API
+ * Credits.
+ *
+ * The featured first-half spread, total and moneyline ARE bought by default —
+ * they are what a capper logs. The alternate rungs are not: college basketball
+ * runs to two hundred fixtures a day, the request list stays under
+ * `CATALOG_WORTH_READING_MARKETS` so every key is billed whether a book prices
+ * it or not, and US books rarely post an alternate first-half ladder outside
+ * the majors. Two keys a game across that slate buys very little.
+ */
+export const NCAAB_OPT_IN_HALF_LADDER_MARKETS = [
+  "alternate_spreads_h1",
+  "alternate_totals_h1",
+] as const;
+
+/** Keys registered for the dashboard toggle but kept off the default buy. */
+const OPT_IN_EXPANDED_MARKETS: Record<string, readonly string[]> = {
+  NFL: NFL_OPT_IN_GAME_LADDER_MARKETS,
+  NCAAB: NCAAB_OPT_IN_HALF_LADDER_MARKETS,
+};
+
 export function defaultExpandedBoardMarkets(sclSport: string): string[] {
   const markets = expandedBoardMarkets(sclSport);
-  if (sclSport !== "NFL") return markets;
-  const optIn = new Set<string>(NFL_OPT_IN_GAME_LADDER_MARKETS);
-  return markets.filter((key) => !optIn.has(key));
+  const optIn = OPT_IN_EXPANDED_MARKETS[sclSport.trim().toUpperCase()];
+  if (!optIn) return markets;
+  const skip = new Set<string>(optIn);
+  return markets.filter((key) => !skip.has(key));
 }
 
 /**
@@ -453,6 +507,10 @@ export const GAME_MARKET_KEYS: Record<string, string[]> = {
 export function marketKeysForMarket(market: string): string[] {
   const m = market.trim();
   if (GAME_MARKET_KEYS[m]) return GAME_MARKET_KEYS[m];
+  // Before the period lookup: "1st Half Result" parses as a half with no kind,
+  // which that lookup cannot price.
+  if (isFirstHalfResultMarket(m)) return [FIRST_HALF_RESULT_MARKET_KEY];
+  if (isDrawNoBetMarket(m)) return [DRAW_NO_BET_MARKET_KEY];
   // Checked before the prop table: a period label is a game line, not a prop,
   // and it has no `_alternate` variant to bundle.
   const periodKeys = periodMarketKeysForLabel(m);

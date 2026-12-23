@@ -6,6 +6,7 @@ import {
   buildCapperProfileMetadata,
 } from "@/lib/capper-profile-seo";
 import type { CapperSummary } from "@/lib/mock";
+import { RECAP_PERIOD_WINDOW } from "@/lib/recaps";
 
 function stub(over: Partial<CapperSummary> = {}): CapperSummary {
   return {
@@ -61,4 +62,52 @@ test("handle-only metadata preserves profile identity without profile hydration"
     String(meta.alternates?.canonical),
     /\/cappers\/InevitablePicks$/,
   );
+});
+
+test("a scoped profile link unfurls a card for that same scope", () => {
+  const meta = buildCapperHandleMetadata("@InevitablePicks", "30d");
+  const image = String(
+    (meta.openGraph?.images as { url: string }[] | undefined)?.[0]?.url,
+  );
+
+  assert.match(String(meta.title), /Last 30 Days Record/);
+  assert.match(image, /\/api\/og\/capper\/InevitablePicks\?window=30d$/);
+  assert.match(
+    String(meta.openGraph?.url),
+    /\/cappers\/InevitablePicks\?window=30d$/,
+  );
+  // One canonical per profile: the scopes are the same page, pre-selected.
+  assert.match(
+    String(meta.alternates?.canonical),
+    /\/cappers\/InevitablePicks$/,
+  );
+  assert.deepEqual(
+    (meta.twitter as { images?: string[] } | undefined)?.images,
+    [image],
+  );
+});
+
+test("an unknown window is ignored rather than trusted", () => {
+  for (const window of ["", "7", "forever", "1D", null, undefined]) {
+    const meta = buildCapperHandleMetadata("@InevitablePicks", window);
+    const image = String(
+      (meta.openGraph?.images as { url: string }[] | undefined)?.[0]?.url,
+    );
+    assert.doesNotMatch(image, /window/, `"${window}" reached the card`);
+    assert.doesNotMatch(String(meta.openGraph?.url), /window/);
+    assert.match(String(meta.title), /^@InevitablePicks Record/);
+  }
+});
+
+test("every recap period maps to a window the profile metadata accepts", () => {
+  for (const window of Object.values(RECAP_PERIOD_WINDOW)) {
+    const image = String(
+      (
+        buildCapperHandleMetadata("@demo", window).openGraph?.images as
+          | { url: string }[]
+          | undefined
+      )?.[0]?.url,
+    );
+    assert.match(image, new RegExp(`\\?window=${window}$`), window);
+  }
 });

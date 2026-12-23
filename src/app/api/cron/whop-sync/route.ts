@@ -163,6 +163,8 @@ export async function GET(req: NextRequest) {
             revalidateCommerceSurfaces({
               username: connection.capper.user.username,
               capperUserId: connection.capper.user.id,
+              // Every five minutes; no one is waiting to read their own write.
+              freshness: "background",
             });
           }
           return {

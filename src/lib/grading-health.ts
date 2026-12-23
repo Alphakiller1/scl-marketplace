@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cachedQuery } from "@/lib/cached-query";
 import { UNIT_MIN } from "@/lib/constants";
 import { withTransientDatabaseRetry } from "@/lib/database-retry";
 import { prisma } from "@/lib/prisma";
@@ -205,11 +206,27 @@ export async function getGradingHealthReport(
  * Unknown health resolves to NOT healthy on purpose. The flag decides between
  * "GRADES AUTOMATICALLY" and "GRADING DELAYED" on a public receipt, and the
  * first is a promise — one we have no basis to make when the probe just failed.
+ *
+ * Cached for 60s, because `/picks` awaited the full report on every request to
+ * read this one boolean. The report is six sequential round trips (a test-handle
+ * probe, two counts, three inventories); each executes in about 2ms, but on the
+ * pooler the per-trip overhead dominates, and together they were most of a
+ * ~2.3s page. `getGradingHealthReport` itself stays uncached so admin
+ * diagnostics and the grading cron keep reading live state.
+ *
+ * The try/catch sits OUTSIDE the cache on purpose: a loader that throws caches
+ * nothing, so a transient outage degrades this one request rather than pinning
+ * "GRADING DELAYED" onto every public receipt for the next minute.
  */
+const getCachedGradingHealth = cachedQuery(
+  async () => (await getGradingHealthReport()).healthy,
+  ["grading-health-public-v1"],
+  { revalidate: 60, tags: ["leaderboard", "grading-health"] },
+);
+
 export async function getGradingHealth(): Promise<boolean> {
   try {
-    const report = await getGradingHealthReport();
-    return report.healthy;
+    return await getCachedGradingHealth();
   } catch (error) {
     console.error("[getGradingHealth] database unavailable:", error);
     return false;

@@ -17,6 +17,7 @@ const ADMIN_NAV = [
   { href: "/admin/store-setup", label: "Storefronts & Packages" },
   { href: "/admin/policies", label: "Policies" },
   { href: "/admin/emails", label: "Email Cappers" },
+  { href: "/admin/recaps", label: "Recaps" },
 ];
 
 async function AdminGate({ children }: { children: React.ReactNode }) {

@@ -84,17 +84,76 @@ export function verifyPageMarker(
   }
 }
 
-async function fetchText(url, headers = {}) {
-  const response = await fetch(url, {
-    headers: { "cache-control": "no-cache", ...headers },
-    signal: AbortSignal.timeout(30_000),
-  });
-  const body = await response.text();
-  if (!response.ok) {
-    throw new Error(
-      `${new URL(url).pathname} returned HTTP ${response.status}: ${body.slice(0, 500)}`,
-    );
+/**
+ * A request that never answered, as opposed to one that answered wrongly.
+ *
+ * `AbortSignal.timeout` raises `TimeoutError`; older runtimes and some fetch
+ * implementations report the same thing as an `AbortError` whose message names
+ * the timeout. Only this shape is retried — an HTTP error or a failed content
+ * assertion is a real answer and still fails the release on the spot.
+ */
+export function isTimeoutError(error) {
+  if (!error) return false;
+  if (error.name === "TimeoutError") return true;
+  return (
+    error.name === "AbortError" && /aborted due to timeout/i.test(error.message)
+  );
+}
+
+/**
+ * Retry a request that timed out, and nothing else.
+ *
+ * The first deep round lands on a deployment whose routes have never been
+ * rendered, and `/picks` and `/packages` are the slowest two: twice in one day
+ * a release that production was already serving correctly failed its own gate
+ * on a cold render, and a human had to re-run the job to turn it green. A gate
+ * that cries wolf on every deploy is a gate nobody reads.
+ *
+ * The retry is narrow on purpose. A timeout proves nothing either way, so
+ * asking again is free of meaning-loss; every other failure is evidence and is
+ * raised immediately.
+ */
+export async function withTimeoutRetry(
+  operation,
+  { attempts = 3, delayMs = 3_000, label = "request", sleep } = {},
+) {
+  const wait =
+    sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!isTimeoutError(error) || attempt >= attempts) throw error;
+      console.info(
+        JSON.stringify({
+          event: "production_release_fetch_retry",
+          label,
+          attempt,
+          attempts,
+        }),
+      );
+      if (delayMs > 0) await wait(delayMs);
+    }
   }
+}
+
+async function fetchText(url, headers = {}) {
+  const body = await withTimeoutRetry(
+    async () => {
+      const response = await fetch(url, {
+        headers: { "cache-control": "no-cache", ...headers },
+        signal: AbortSignal.timeout(30_000),
+      });
+      const text = await response.text();
+      if (!response.ok) {
+        throw new Error(
+          `${new URL(url).pathname} returned HTTP ${response.status}: ${text.slice(0, 500)}`,
+        );
+      }
+      return text;
+    },
+    { label: new URL(url).pathname },
+  );
   return body;
 }
 

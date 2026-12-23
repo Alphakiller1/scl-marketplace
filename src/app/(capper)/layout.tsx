@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { CAPPER_NAV } from "@/lib/capper-navigation";
 
 import { requireCapperAccess } from "@/lib/session";
 import { AppHeader } from "@/components/app-header";
@@ -7,17 +8,7 @@ import { NewPickFab } from "@/components/scl/new-pick-fab";
 import { PasswordUpdateNotice } from "@/components/scl/password-update-notice";
 import { countUnreadStorefrontMessagesForCapper } from "@/lib/queries/storefront-messages";
 
-const CAPPER_NAV = [
-  { href: "/dashboard/picks/new", label: "New Pick" },
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/dashboard/picks", label: "My Picks" },
-  { href: "/dashboard/monetization", label: "Storefront" },
-  { href: "/dashboard/profile", label: "Profile" },
-  // /dashboard/security is deliberately not here — a sixth label overflows the
-  // desktop nav at `sm`. It's reached from the profile page, the password
-  // prompt below, and the emailed notice.
-];
-
+// Recaps follows Profile; compact workspace navigation is used below xl.
 async function CapperChrome({ children }: { children: React.ReactNode }) {
   const account = await requireCapperAccess();
   const unreadMessages = await countUnreadStorefrontMessagesForCapper(

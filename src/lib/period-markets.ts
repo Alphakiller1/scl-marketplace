@@ -129,8 +129,11 @@ export function halfMarketLabel(
 export function segmentShortLabel(market: string): string {
   const parsed = parsePeriodMarket(market);
   if (!parsed) return market;
-  const kind =
-    parsed.kind === "moneyline"
+  // A soccer three-way half ("1st Half Result") carries no moneyline/spread/
+  // total kind; without this it fell to the final branch and read "H1 Total".
+  const kind = /\bresult\b/i.test(market)
+    ? "Result"
+    : parsed.kind === "moneyline"
       ? "ML"
       : parsed.kind === "spread"
         ? "Spread"
@@ -186,6 +189,29 @@ export function periodMarketKeysForSport(sclSport: string): string[] {
         if (alternate) keys.push(alternate);
       }
     }
+  }
+  return keys;
+}
+
+/**
+ * Every FIRST-half key for a sport that has halves ([] when it has none).
+ *
+ * Separate from {@link periodMarketKeysForSport} because the two halves are not
+ * equally worth buying. US books post a first-half line with the rest of the
+ * card; a second-half line is an in-game market that mostly does not exist
+ * pre-tip. Asking for both on a slate the size of college basketball's pays the
+ * catalog read for a key no book is pricing, on every fixture of the day.
+ *
+ * A sport that genuinely wants both (NFL does) keeps using the full helper.
+ */
+export function firstHalfMarketKeysForSport(sclSport: string): string[] {
+  const sport = sclSport.trim().toUpperCase();
+  if (!HALF_SPORTS.has(sport)) return [];
+  const keys: string[] = [];
+  for (const kind of Object.keys(KIND_LABEL) as PeriodMarketKind[]) {
+    keys.push(halfMarketKey(1, kind));
+    const alternate = alternatePeriodMarketKey("h1", kind);
+    if (alternate) keys.push(alternate);
   }
   return keys;
 }

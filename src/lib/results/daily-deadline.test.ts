@@ -167,6 +167,14 @@ test("real health stays red for an uncapped manual-only backlog after the deadli
   }));
   const health = loadTestModule<typeof Health>("src/lib/grading-health.ts", {
     "server-only": {},
+    // Pass-through: the public boolean is cached for 60s in production, and
+    // these cases assert the uncached report's logic.
+    "@/lib/cached-query": {
+      cachedQuery:
+        (loader: (...args: unknown[]) => unknown) =>
+        (...args: unknown[]) =>
+          loader(...args),
+    },
     "@/lib/constants": { UNIT_MIN: 0.1 },
     "@/lib/database-retry": {
       withTransientDatabaseRetry: async (read: () => Promise<unknown>) =>

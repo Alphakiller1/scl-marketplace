@@ -38,6 +38,8 @@ export async function sendBrevoCampaignEmail(input: {
   name?: string | null;
   subject: string;
   html: string;
+  /** Plain-text twin of `html`; sent alongside it, never instead of it. */
+  text?: string;
   broadcastId: string;
   recipientId: string;
   /** RFC 8058 one-click target; mass campaigns only. */
@@ -71,6 +73,7 @@ export async function sendBrevoCampaignEmail(input: {
       : undefined,
     subject: input.subject,
     htmlContent: input.html,
+    textContent: input.text,
     tags: ["scl-admin-broadcast"],
     headers,
   });

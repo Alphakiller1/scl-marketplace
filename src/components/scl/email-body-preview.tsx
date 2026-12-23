@@ -1,6 +1,7 @@
 "use client";
 
 import { parseEmailBodyBlocks } from "@/lib/email-image";
+import { SCL_POSTAL_ADDRESS_LINES } from "@/lib/email-postal-address";
 
 /**
  * The message as an inbox will lay it out.
@@ -77,15 +78,24 @@ export function EmailBodyPreview({
             })
           )}
 
-          {unsubscribeNote && blocks.length > 0 ? (
+          {blocks.length > 0 ? (
             <>
               <hr className="my-5 border-neutral-200" />
+              {unsubscribeNote ? (
+                <p className="mb-3 text-xs text-neutral-500">
+                  You are receiving this because you have an SCL capper account.{" "}
+                  <span className="underline">
+                    Unsubscribe from announcements
+                  </span>{" "}
+                  — account and security emails will still reach you.
+                </p>
+              ) : null}
               <p className="text-xs text-neutral-500">
-                You are receiving this because you have an SCL capper account.{" "}
-                <span className="underline">
-                  Unsubscribe from announcements
-                </span>{" "}
-                — account and security emails will still reach you.
+                {SCL_POSTAL_ADDRESS_LINES.map((line) => (
+                  <span key={line} className="block">
+                    {line}
+                  </span>
+                ))}
               </p>
             </>
           ) : null}

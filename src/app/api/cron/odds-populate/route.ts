@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { MMA_WINNING_METHOD } from "@/lib/mma-winning-method";
 
 import {
   fetchUpcomingOdds,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/odds-event-board-cache";
 import {
   draftKingsCompanionGapMarkets,
+  halfGapMarkets,
   onlyTopUpGaps,
   summarizeEventMarketCoverage,
   teamTotalGapMarkets,
@@ -65,6 +67,7 @@ import {
   HARD_MAX_EVENT_BUYS_PER_DAY,
   LATE_PROP_TOP_UP_SPORTS,
   nextTopUpAt,
+  manualPropAskDue,
   propTopUpDueAt,
 } from "@/lib/odds-event-buy-budget";
 import { ALTERNATE_TEAM_TOTAL_MARKET_KEY } from "@/lib/team-total-markets";
@@ -128,7 +131,12 @@ function selectedValues(req: NextRequest, header: string): string[] {
   ];
 }
 
-type SurfaceRow = { events: number; source: string; stale: boolean };
+type SurfaceRow = {
+  events: number;
+  source: string;
+  stale: boolean;
+  winningMethodSelections?: number;
+};
 type ExpandedRow = {
   events: number;
   populated: number;
@@ -194,10 +202,21 @@ async function loadSurface(
   }
   const board = await updateOddsBoardSegment(sport, undefined, fresh);
   boardEvents.set(sport, board.events);
+  const winningMethodSelections =
+    sport === "MMA"
+      ? fresh.reduce(
+          (count, event) =>
+            count +
+            event.selections.filter((row) => row.market === MMA_WINNING_METHOD)
+              .length,
+          0,
+        )
+      : undefined;
   surface[sport] = {
     events: board.events.length,
     source: board.source,
     stale: board.stale,
+    winningMethodSelections,
   };
 }
 
@@ -299,6 +318,9 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
   const teamTotalTopUpOnly =
     req.nextUrl.searchParams.get("topUp") === "teamTotals";
   const topUpForce = req.nextUrl.searchParams.get("topUpForce") === "1";
+  // The owner's "run now" on expanded markets: ask today's boards for late
+  // props immediately instead of waiting for the last-call window.
+  const propForce = req.nextUrl.searchParams.get("propForce") === "1";
 
   const expandedMaxAgeMinutes = parseExpandedMaxAgeMinutes(
     req.nextUrl.searchParams.get("expandedMaxAgeMinutes"),
@@ -434,9 +456,17 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         // own and added to the board without moving a price it already holds.
         const teamTotalGap = teamTotalGapMarkets(coverage.missing);
         const draftKingsGap = draftKingsCompanionGapMarkets(coverage.missing);
-        // Both at once. Picking one let a DK gap that never closes (DK prices
+        // Half lines are chased the same way, and for the same reason: books
+        // post a college first half after the full-game line, so a board bought
+        // early carries the gap all day unless something asks again.
+        const halfGap = halfGapMarkets(coverage.missing, sport, sportMarkets);
+        // All at once. Picking one let a DK gap that never closes (DK prices
         // the featured line only) starve the ladder for the whole day.
-        const combinedGap = [...(draftKingsGap ?? []), ...(teamTotalGap ?? [])];
+        const combinedGap = [
+          ...(draftKingsGap ?? []),
+          ...(teamTotalGap ?? []),
+          ...(halfGap ?? []),
+        ];
         const targetedGap = teamTotalTopUpOnly
           ? teamTotalGap
           : combinedGap.length
@@ -491,7 +521,16 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
               cached.savedAt,
               expandedMaxAgeMinutes,
             ));
-        if (propDueAt != null && propDueAt <= Date.now() && wontRebuy) {
+        const propAskDue =
+          (propDueAt != null && propDueAt <= Date.now()) ||
+          (propForce &&
+            latePropMarkets.length > 0 &&
+            manualPropAskDue(
+              cached.propTopUps,
+              Date.now(),
+              event.commenceTime,
+            ));
+        if (propAskDue && wontRebuy) {
           const ladderDueAt = topUpMarkets?.length
             ? nextTopUpAt(cached.topUps, Date.now(), event.commenceTime)
             : null;
@@ -732,7 +771,15 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         // cadence happened to come round — often after first pitch.
         const draftKingsGap = draftKingsCompanionGapMarkets(gaps);
         if (draftKingsGap?.length) draftKingsGaps += 1;
-        if (!teamTotalGapMarkets(gaps)?.length && !draftKingsGap?.length) {
+        // A half gap has to wake a retry too, or the top-up added above would
+        // only ever run when the ordinary cadence happened to come round —
+        // which for a late-posted first half is usually after tip-off.
+        const halfGap = halfGapMarkets(gaps, sport, sportMarkets);
+        if (
+          !teamTotalGapMarkets(gaps)?.length &&
+          !draftKingsGap?.length &&
+          !halfGap?.length
+        ) {
           continue;
         }
         ladderGaps += 1;

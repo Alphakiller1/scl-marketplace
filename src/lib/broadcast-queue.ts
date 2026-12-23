@@ -7,13 +7,14 @@ import {
   sendBrevoCampaignEmail,
 } from "@/lib/brevo";
 import { normalizeBrevoMessageId } from "@/lib/brevo-message-id";
+import { broadcastStatusFromRollup } from "@/lib/broadcast-status";
 import {
   BREVO_MAX_ATTEMPTS,
   brevoEventTime,
   normalizeBrevoEvent,
 } from "@/lib/brevo-send";
 import { queuedRecipientBlock, signUnsubscribeToken } from "@/lib/broadcast";
-import { renderBroadcastHtml } from "@/lib/email";
+import { renderBroadcastHtml, renderBroadcastText } from "@/lib/email";
 import { emailImageUrlResolver } from "@/lib/email-image-url";
 import { prisma } from "@/lib/prisma";
 import { listCampaignSuppressedAddresses } from "@/lib/queries/admin-audience";
@@ -80,6 +81,8 @@ type Rollup = {
   delivered: number;
   opened: number;
   bounced: number;
+  /** Hard bounce, blocked or invalid — a soft bounce is not counted here. */
+  permanentBounces: number;
   failed: number;
   unsubscribed: number;
   queued: number;
@@ -102,6 +105,10 @@ async function refreshBroadcastCounts(
       count(*) FILTER (WHERE "deliveredAt" IS NOT NULL)::int AS "delivered",
       count(*) FILTER (WHERE "openedAt" IS NOT NULL)::int AS "opened",
       count(*) FILTER (WHERE "bouncedAt" IS NOT NULL)::int AS "bounced",
+      count(*) FILTER (
+        WHERE "bouncedAt" IS NOT NULL
+          AND ("error" IS DISTINCT FROM 'soft_bounce')
+      )::int AS "permanentBounces",
       count(*) FILTER (WHERE "status" = 'FAILED')::int AS "failed",
       count(*) FILTER (WHERE "unsubscribedAt" IS NOT NULL)::int AS "unsubscribed",
       count(*) FILTER (WHERE "status" = 'QUEUED')::int AS "queued"
@@ -114,16 +121,18 @@ async function refreshBroadcastCounts(
   if (!counts || !current) return;
 
   const finished = counts.queued === 0;
-  const status =
-    current.status === "CANCELLED"
-      ? "CANCELLED"
-      : finished
-        ? counts.failed + counts.bounced > 0
-          ? "PARTIAL_FAILED"
-          : "COMPLETED"
-        : fromWorker
-          ? "QUEUED"
-          : current.status;
+  const status = broadcastStatusFromRollup(
+    {
+      queued: counts.queued,
+      failed: counts.failed,
+      // A soft bounce is Brevo's to retry and leaves the address in the
+      // audience, so it is reported in `bouncedCount` without condemning the
+      // campaign. See `broadcast-status.ts`.
+      permanentBounces: counts.permanentBounces,
+    },
+    current.status,
+    { fromWorker },
+  );
 
   await prisma.adminBroadcast.update({
     where: { id: broadcastId },
@@ -335,6 +344,10 @@ async function sendClaimedBroadcast(
       html: renderBroadcastHtml({
         body: broadcast.body,
         imageUrl,
+        unsubscribeUrl,
+      }),
+      text: renderBroadcastText({
+        body: broadcast.body,
         unsubscribeUrl,
       }),
       broadcastId: broadcast.id,

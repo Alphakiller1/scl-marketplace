@@ -3,10 +3,15 @@ import { parsePeriodMarket } from "@/lib/period-markets";
 import {
   expandedBoardMarkets,
   PRIMARY_MLB_PROP_MARKETS,
+  PRIMARY_NFL_PROP_MARKETS,
   PROP_MARKET_LABEL,
   propMarketLabel,
 } from "@/lib/odds-verify";
-import { isDoubleChanceMarket } from "@/lib/soccer-markets";
+import {
+  isDoubleChanceMarket,
+  isDrawNoBetMarket,
+  isFirstHalfResultMarket,
+} from "@/lib/soccer-markets";
 import {
   ALTERNATE_TEAM_TOTAL_MARKET_KEY,
   isTeamTotalMarket,
@@ -43,6 +48,8 @@ export const TEAM_TOTALS_GAP = "team totals";
 export const ALTERNATE_TEAM_TOTALS_GAP = "alternate team totals";
 export const DRAFTKINGS_ALTERNATE_SPREADS_GAP = "DraftKings alternate spreads";
 export const DRAFTKINGS_ALTERNATE_TOTALS_GAP = "DraftKings alternate totals";
+/** Gap label for half lines the board asked for but does not carry. */
+export const HALVES_GAP = "halves";
 
 function requestsHalves(markets: readonly string[]): boolean {
   return markets.some((key) => /_h[12]$/.test(key));
@@ -111,6 +118,7 @@ export function summarizeEventMarketCoverage(
   const teamTotalLines = new Set<number>();
   const teamTotalLinesByClub = new Map<string, Set<number>>();
   let doubleChance = 0;
+  let soccerExtras = 0;
   let f3 = 0;
   let f5 = 0;
   let f7 = 0;
@@ -156,6 +164,12 @@ export function summarizeEventMarketCoverage(
       }
     }
     if (isDoubleChanceMarket(selection.market)) doubleChance++;
+    if (
+      isDrawNoBetMarket(selection.market) ||
+      isFirstHalfResultMarket(selection.market)
+    ) {
+      soccerExtras++;
+    }
     if (period?.innings === 3) f3++;
     if (period?.innings === 5) f5++;
     if (period?.innings === 7) f7++;
@@ -175,12 +189,15 @@ export function summarizeEventMarketCoverage(
       missing.push("totals");
     }
   } else if (sport === "SOCCER") {
-    // Soccer's expanded call asks for Double Chance and BTTS and nothing else,
-    // so an alternate-ladder rule here would mark every fixture incomplete
-    // forever and make `skipPopulated` re-bill the whole slate on every run.
-    // BTTS is not required either: books skip it on smaller competitions, and
-    // demanding it would re-buy those fixtures every run for nothing.
-    if (doubleChance === 0) missing.push("double chance");
+    // Soccer's expanded call asks only for its extras (Double Chance, BTTS,
+    // Draw No Bet, 1st Half Result and totals), so an alternate-ladder rule
+    // here would mark every fixture incomplete forever and make
+    // `skipPopulated` re-bill the whole slate on every run. Books do not all
+    // price every extra — BTTS and the half markets are often skipped on
+    // smaller competitions — so any one of them counts as a populated board.
+    if (doubleChance + soccerExtras + halves === 0) {
+      missing.push("soccer markets");
+    }
   } else {
     // Only demand markets this sport's expanded board actually fetches.
     // NCAAF asks for alternate spreads/totals and nothing else; requiring
@@ -233,6 +250,21 @@ export function summarizeEventMarketCoverage(
       }
     }
   }
+  // Same gap on a football board, where Anytime Touchdown posts hours before
+  // the yardage card. Only the families the owner's list asks for are
+  // demanded, so unticking one cannot leave a board incomplete forever.
+  if (sport === "NFL" && props > 0) {
+    const normalizedPresent = new Set(
+      [...propMarkets].map((market) => market.trim().toLowerCase()),
+    );
+    for (const key of PRIMARY_NFL_PROP_MARKETS) {
+      if (!wanted.includes(key)) continue;
+      const label = propMarketLabel(key);
+      if (label && !normalizedPresent.has(label.toLowerCase())) {
+        missing.push(`${label} props`);
+      }
+    }
+  }
   // Counted since this report was written, but never checked — so a game whose
   // snapshot came back with no team totals was reported fullyCovered and the
   // warmer never returned to fill them. Every other expanded market has a rule
@@ -269,7 +301,7 @@ export function summarizeEventMarketCoverage(
     }
   }
   if (requestsHalves(wanted) && halves === 0) {
-    missing.push("halves");
+    missing.push(HALVES_GAP);
   }
 
   return {
@@ -355,11 +387,40 @@ export function teamTotalGapMarkets(
   return null;
 }
 
+/**
+ * The half keys this sport asks for, when its board is missing them.
+ *
+ * Derived from the request list, never a second sport set, so the top-up cannot
+ * ask for a half the board never wanted — NCAAB buys the first half only, the
+ * football sports buy both, and this follows whichever it is.
+ *
+ * Books post a college first-half line AFTER the full-game line, the same way
+ * Caesars posts the MLB team-total ladder late. Without this, a board bought
+ * before the half went up carried a permanent "halves" gap: not a top-up gap,
+ * so `onlyTopUpGaps` was false and the only repair was a full rebuy — which the
+ * one-buy-a-day cap had usually already spent. The lines then arrived the next
+ * day, long after the capper needed them.
+ */
+export function halfGapMarkets(
+  missing: readonly string[],
+  sport: string,
+  wantedMarkets?: readonly string[],
+): string[] | null {
+  if (!missing.includes(HALVES_GAP)) return null;
+  const keys = requestedMarketsForSport(sport, wantedMarkets).filter((key) =>
+    /_h[12]$/.test(key),
+  );
+  return keys.length > 0 ? keys : null;
+}
+
 const TOP_UP_GAPS = new Set([
   TEAM_TOTALS_GAP,
   ALTERNATE_TEAM_TOTALS_GAP,
   DRAFTKINGS_ALTERNATE_SPREADS_GAP,
   DRAFTKINGS_ALTERNATE_TOTALS_GAP,
+  // A half line is a few keys on a board that already exists — exactly the
+  // shape a top-up is for, and far cheaper than rebuying the card to get it.
+  HALVES_GAP,
 ]);
 
 /**

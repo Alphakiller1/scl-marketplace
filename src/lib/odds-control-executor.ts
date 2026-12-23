@@ -55,6 +55,7 @@ export async function executeClaimedOddsRun(
     target.searchParams.set("topUp", "teamTotals");
     if (run.topUp.force) target.searchParams.set("topUpForce", "1");
   }
+  if (run.propForce) target.searchParams.set("propForce", "1");
   const headers = new Headers({
     authorization: `Bearer ${secret}`,
     "x-scl-managed-run": "1",

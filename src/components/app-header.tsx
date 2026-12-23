@@ -1,11 +1,13 @@
 import Link from "next/link";
 
 import { AppNav } from "@/components/app-nav";
+import { navIsCompact } from "@/lib/app-nav-breakpoint";
 import { SclLogo } from "@/components/scl-logo";
 import { MobileAppNav } from "@/components/scl/mobile-navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SignOutButton } from "@/components/sign-out-button";
 import { SCL_BRAND_NAME } from "@/lib/brand";
+import { cn } from "@/lib/utils";
 
 export function AppHeader({
   area,
@@ -28,7 +30,13 @@ export function AppHeader({
             <span className="scl-display max-w-[8.75rem] text-xs leading-tight font-bold tracking-[0.02em] sm:max-w-none sm:text-sm">
               {SCL_BRAND_NAME}
             </span>
-            <span className="bg-surface-3 text-muted-foreground hidden max-w-20 truncate rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold tracking-wide uppercase md:inline-flex">
+            {/* A six-label nav needs this width back between lg and xl. */}
+            <span
+              className={cn(
+                "bg-surface-3 text-muted-foreground hidden max-w-20 truncate rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold tracking-wide uppercase",
+                navIsCompact(nav) ? "xl:inline-flex" : "md:inline-flex",
+              )}
+            >
               {area}
             </span>
           </Link>

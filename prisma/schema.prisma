@@ -77,6 +77,7 @@ model User {
   packageAudits             PackageAuditEvent[]        @relation("PackageAuditActor")
   storefrontMessages        StorefrontMessage[]        @relation("StorefrontMessageSender")
   broadcastsSent            AdminBroadcast[]           @relation("AdminBroadcastSender")
+  recapSchedules            RecapSchedule[]            @relation("RecapScheduleAuthor")
   broadcastsReceived        AdminBroadcastRecipient[]  @relation("AdminBroadcastRecipientUser")
   audienceGroupsCreated     AudienceGroup[]            @relation("AudienceGroupCreator")
   oddsControlUpdates        OddsControlConfig[]        @relation("OddsControlUpdatedBy")
@@ -175,6 +176,16 @@ model RequestThrottle {
   count           Int
   windowStartedAt DateTime
   updatedAt       DateTime @updatedAt
+}
+
+/// Anonymous browser visits, deduplicated within each Eastern calendar day.
+model SiteVisit {
+  day         String   @db.VarChar(10)
+  sessionHash String   @db.VarChar(64)
+  createdAt   DateTime @default(now())
+
+  @@id([day, sessionHash])
+  @@index([createdAt])
 }
 
 // ---------- Admin-managed policy documents ----------
@@ -771,8 +782,8 @@ model Play {
   verificationTier VerificationTier @default(SELF_REPORTED) // public trust tier (M2-3)
   status           PickStatus       @default(COMMITTED) // DRAFT is editable; COMMITTED is locked (C4)
 
-  capper       CapperProfile  @relation(fields: [capperId], references: [id], onDelete: Cascade)
-  parlay       Parlay?        @relation(fields: [parlayId], references: [id], onDelete: SetNull)
+  capper        CapperProfile  @relation(fields: [capperId], references: [id], onDelete: Cascade)
+  parlay        Parlay?        @relation(fields: [parlayId], references: [id], onDelete: SetNull)
   audits        GradingAudit[]
   packageLinks  PlayPackage[]
   gradeRequests GradeRequest[]
@@ -799,8 +810,8 @@ model Parlay {
   createdAt            DateTime  @default(now())
   gradedAt             DateTime?
 
-  capper       CapperProfile        @relation(fields: [capperId], references: [id], onDelete: Cascade)
-  legs         Play[]
+  capper        CapperProfile        @relation(fields: [capperId], references: [id], onDelete: Cascade)
+  legs          Play[]
   audits        ParlayGradingAudit[]
   packageLinks  ParlayPackage[]
   gradeRequests GradeRequest[]
@@ -1330,4 +1341,44 @@ model AdminBroadcastRecipient {
   @@index([status, createdAt])
   @@index([providerMessageId])
   @@index([sentAt])
+}
+
+/// A site-admin recap the scheduler posts on its own cadence.
+///
+/// The graphic itself is never stored: it is re-rendered from the live
+/// leaderboard at post time, so a scheduled recap can never publish a board
+/// that the site has since corrected.
+model RecapSchedule {
+  id               String    @id @default(cuid())
+  name             String
+  active           Boolean   @default(true)
+  /// "daily" or "weekly". A string, not an enum: adding a cadence must not
+  /// need a type migration against production.
+  cadence          String    @default("daily")
+  /// 0-6, Sunday first. Read only when the cadence is weekly.
+  weekday          Int       @default(1)
+  /// Minutes past midnight Eastern, so 8:30am ET is 510.
+  minuteOfDayEt    Int       @default(510)
+  /// Inclusive ET slate days the schedule may fire between, `YYYY-MM-DD`.
+  startsOn         String?
+  endsOn           String?
+  /// `AdminRecapOptions` as stored by the studio: kind, window, sport,
+  /// metric, honors period and format.
+  options          Json
+  captionInstagram String    @default("")
+  captionX         String    @default("")
+  /// Keep only cappers whose units and ROI are both positive.
+  positiveOnly     Boolean   @default(true)
+  /// ET slate day of the last post. One post per schedule per day: a cron
+  /// that retries, or fires twice in a minute, must not post twice.
+  lastPostedDay    String?
+  lastPostedAt     DateTime?
+  lastError        String?
+  createdById      String?
+  createdBy        User?     @relation("RecapScheduleAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([active, minuteOfDayEt])
+  @@index([createdAt])
 }

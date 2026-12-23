@@ -42,6 +42,9 @@ async function loadPayload(
     `/api/og/capper/${encodeURIComponent(handle)}/payload`,
     req.url,
   );
+  // Carried through so a scoped profile link unfurls a card for that scope.
+  const window = new URL(req.url).searchParams.get("window");
+  if (window) url.searchParams.set("window", window);
   const res = await fetch(url, {
     headers: { accept: "application/json" },
     next: { revalidate: 3600 },

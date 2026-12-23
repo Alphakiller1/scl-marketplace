@@ -8,6 +8,7 @@ import { EvidenceBrief } from "@/components/scl/evidence-brief";
 import { ProfileTopPackages } from "@/components/scl/profile-top-packages";
 import { buildCapperHandleMetadata } from "@/lib/capper-profile-seo";
 import { identityDisplayLinesFromCapper } from "@/lib/identity";
+import { isProfilePerfWindow } from "@/lib/profile-performance-windows";
 import type { ProfilePackageInsight } from "@/lib/package-register";
 import { getCapperAccolades } from "@/lib/queries/capper-accolades";
 import { getPublicCapperByHandle } from "@/lib/queries/capper";
@@ -20,19 +21,32 @@ import { getAllHonors } from "@/lib/queries/honors";
 import { getCapperSupermaxStats } from "@/lib/queries/supermax";
 import { SupermaxSummary } from "@/components/scl/supermax-summary";
 
-type ProfileParams = { params: Promise<{ handle: string }> };
+type ProfileParams = {
+  params: Promise<{ handle: string }>;
+  searchParams?: Promise<{ window?: string }>;
+};
 
 export const revalidate = 60;
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: ProfileParams): Promise<Metadata> {
   const { handle } = await params;
-  return buildCapperHandleMetadata(handle);
+  return buildCapperHandleMetadata(handle, (await searchParams)?.window);
 }
 
-export default async function CapperProfilePage({ params }: ProfileParams) {
+export default async function CapperProfilePage({
+  params,
+  searchParams,
+}: ProfileParams) {
   const { handle } = await params;
+  /**
+   * A recap's caption links here with the window it was built from, so the
+   * reader lands on the period the graphic claims rather than on this
+   * capper's best-qualifying default. Anything unrecognised is ignored.
+   */
+  const requested = (await searchParams)?.window;
   const data = await getPublicCapperByHandle(handle);
   if (!data) notFound();
 
@@ -110,7 +124,9 @@ export default async function CapperProfilePage({ params }: ProfileParams) {
           windowStats={windowStats}
           windowSportBreakdown={windowSportBreakdown}
           clvTrackerByWindow={clvTrackerByWindow}
-          defaultWindow={defaultWindow}
+          defaultWindow={
+            isProfilePerfWindow(requested) ? requested : defaultWindow
+          }
           historyNextCursor={historyNextCursor}
           emptyName={identity.primary}
         />

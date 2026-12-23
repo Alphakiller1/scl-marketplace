@@ -1,4 +1,6 @@
 import { resolveExpandedEventLimit } from "@/lib/manual-odds-population";
+import { isMmaRoundMarket } from "@/lib/mma-round-markets";
+import { MMA_WINNING_METHOD } from "@/lib/mma-winning-method";
 import { DEFAULT_EVENT_BUYS_PER_DAY } from "@/lib/odds-event-buy-budget";
 import {
   defaultExpandedBoardMarkets,
@@ -136,6 +138,12 @@ export function expandedMarketGroups(sport: string): OddsMarketGroup[] {
       markets: take(markets, (key) => key === "double_chance"),
     },
     {
+      id: "draw-no-bet",
+      label: "Draw no bet",
+      description: "Soccer match winner with the stake returned on a draw.",
+      markets: take(markets, (key) => key === "draw_no_bet"),
+    },
+    {
       id: "btts",
       label: "Both teams to score",
       description: "Yes/No on whether both soccer sides score.",
@@ -176,6 +184,8 @@ export function expandedMarketLabel(marketKey: string): string {
     team_totals: "Team totals",
     alternate_team_totals: "Team totals — alternate",
     double_chance: "Double chance",
+    draw_no_bet: "Draw no bet",
+    h2h_3_way_h1: "1st Half Result (3-way)",
     btts: "Both teams to score",
   };
   return (
@@ -589,6 +599,10 @@ export function selectionAllowedForMarkets(
   markets: readonly string[],
 ): boolean {
   const allowed = new Set(markets);
+  if (selection.market === MMA_WINNING_METHOD) return allowed.has("h2h");
+  // Sourced from the same free ESPN bout response as the winning method, so it
+  // rides the same gate: if the fight winner is publishable, so is this.
+  if (isMmaRoundMarket(selection.market)) return allowed.has("h2h");
   if (selection.market === "Spread") {
     return selection.featured === false
       ? allowed.has("alternate_spreads")

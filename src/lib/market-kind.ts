@@ -1,9 +1,18 @@
 import { isPeriodMarket, PERIOD_MARKET_LABEL } from "@/lib/period-markets";
 import {
+  allMmaRoundMarketLabels,
+  isMmaRoundMarket,
+} from "@/lib/mma-round-markets";
+import { MMA_WINNING_METHOD } from "@/lib/mma-winning-method";
+import {
   BTTS_LABEL,
   DOUBLE_CHANCE_LABEL,
+  DRAW_NO_BET_LABEL,
+  FIRST_HALF_RESULT_LABEL,
   isBttsMarket,
   isDoubleChanceMarket,
+  isDrawNoBetMarket,
+  isFirstHalfResultMarket,
 } from "@/lib/soccer-markets";
 import { isTeamTotalMarket, TEAM_TOTAL_LABEL } from "@/lib/team-total-markets";
 
@@ -46,7 +55,15 @@ export function isGameLineMarket(market: string): boolean {
     isPeriodMarket(m) ||
     isTeamTotalMarket(m) ||
     isDoubleChanceMarket(m) ||
-    isBttsMarket(m)
+    isDrawNoBetMarket(m) ||
+    isFirstHalfResultMarket(m) ||
+    isBttsMarket(m) ||
+    m === MMA_WINNING_METHOD ||
+    // A rounds market is a game line, not a player prop. The fighter named in
+    // "Gane Round 2" is a competitor, not a prop subject, and the prop bucket
+    // groups by `s.player` and discards anything without one — the market
+    // would render nothing at all.
+    isMmaRoundMarket(m)
   );
 }
 
@@ -61,6 +78,10 @@ export function allGameLineLabels(): string[] {
     ...new Set(Object.values(PERIOD_MARKET_LABEL)),
     TEAM_TOTAL_LABEL,
     DOUBLE_CHANCE_LABEL,
+    DRAW_NO_BET_LABEL,
+    FIRST_HALF_RESULT_LABEL,
     BTTS_LABEL,
+    MMA_WINNING_METHOD,
+    ...allMmaRoundMarketLabels(),
   ];
 }

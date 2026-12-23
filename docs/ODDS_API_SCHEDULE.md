@@ -203,6 +203,11 @@ posted later that day.
   The ask costs at most 22 credits a game (the eleven-key card plus
   alternates), and trimming NBA prop keys in the dashboard trims it too.
 
+- An owner's manual expanded run (`propForce=1`) asks today's boards for late
+  props straight away instead of waiting for that window, at most once every 15
+  minutes a game, for every sport in `LATE_PROP_TOP_UP_SPORTS`. It costs the same
+  per game and does not use up the automatic ask.
+
 Net: ~53 credits a game (one buy plus one late ask) instead of ~62 for two
 buys, and the card includes role players whose lines follow the injury report.
 
@@ -249,6 +254,10 @@ runs included. The platform log carries the same timestamps:
 sport, so a pass over an empty slate is no longer silent. `last*RunAt` on
 `OddsSportControl` now moves only when a run actually starts, not when it is
 blocked on credits.
+
+## MMA winning methods
+
+When the MMA moneyline is enabled, its scheduled surface refresh also reads DraftKings winning-method prices from ESPN for matching UFC bouts. The board offers KO/TKO/DQ, submission, and decision for each fighter with a published price. ESPN's final bout status supplies the method for automatic grading. The closing-line job skips these selections because The Odds API does not provide this market.
 
 ## NHL expanded coverage (November 4, 2026)
 

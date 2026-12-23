@@ -3,6 +3,7 @@ import "server-only";
 import type { Outcome } from "@prisma/client";
 
 import { settleParlay } from "@/lib/grading";
+import { MMA_WINNING_METHOD } from "@/lib/mma-winning-method";
 import { profitUnitsForOutcome } from "@/lib/odds";
 import { loadCachedEventBoard } from "@/lib/odds-event-board-cache";
 import { loadOddsEventIdentity } from "@/lib/odds-event-identity-cache";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/results/cached-fixture";
 import { clvPtsForGrade } from "@/lib/results/closing-snapshot";
 import { parsePeriodMarket } from "@/lib/period-markets";
+import { isFirstHalfResultMarket } from "@/lib/soccer-markets";
 import {
   isDeferredProp,
   parseSpreadFromSelection,
@@ -32,6 +34,7 @@ import {
   parsePeriodTotal,
   periodScores,
   resolvePeriodMoneyline,
+  resolvePeriodThreeWay,
   resolvePeriodSpread,
   resolvePeriodTotal,
   halfBox,
@@ -108,7 +111,10 @@ type FixtureCache = Map<string, Promise<RecoveredFixture | null>>;
 function resultsQueryScopeFor(
   plays: readonly {
     sport: string;
+    market?: string;
     league?: string | null;
+    homeTeam?: string | null;
+    awayTeam?: string | null;
     eventStartsAt?: Date | null;
     createdAt?: Date;
   }[],
@@ -122,6 +128,21 @@ function resultsQueryScopeFor(
     ),
   ];
   return {
+    mmaWinningMethodBouts: plays.flatMap((play) =>
+      play.sport === "MMA" &&
+      play.market === MMA_WINNING_METHOD &&
+      play.homeTeam &&
+      play.awayTeam &&
+      play.eventStartsAt
+        ? [
+            {
+              home: play.homeTeam,
+              away: play.awayTeam,
+              startsAt: play.eventStartsAt.getTime(),
+            },
+          ]
+        : [],
+    ),
     soccerLeagues: tagsFor("SOCCER"),
     tennisTours: tagsFor("TENNIS"),
     tennisEventDates: [
@@ -457,6 +478,11 @@ async function resolvePeriodPlay(
   }
   if (period.kind === "moneyline") {
     return resolvePeriodMoneyline(box, segmentPeriods, side);
+  }
+  // Soccer's 1st Half Result parses as a half with no kind. It is three-way, so
+  // a level half-time is the Draw outcome, never a push.
+  if (isFirstHalfResultMarket(play.market)) {
+    return resolvePeriodThreeWay(box, segmentPeriods, side);
   }
   // Segment known but not the market kind (carried-over "First Five Innings"
   // rows) — only the total form is safe to infer, from the selection text.
@@ -1205,7 +1231,15 @@ async function autoGradePendingRound(
       outcome: "PENDING",
       OR: [{ eventStartsAt: null }, { eventStartsAt: { lte: now } }],
     },
-    select: { sport: true, league: true, eventStartsAt: true, createdAt: true },
+    select: {
+      sport: true,
+      market: true,
+      league: true,
+      eventStartsAt: true,
+      createdAt: true,
+      homeTeam: true,
+      awayTeam: true,
+    },
     take: GRADE_BATCH_SIZE * 2,
   });
   const sports = [...new Set(targets.map((play) => play.sport))];

@@ -92,6 +92,25 @@ export function resolvePeriodMoneyline(
   return pickedHome === scores.home > scores.away ? "WIN" : "LOSS";
 }
 
+/**
+ * A three-way segment result (soccer's 1st Half Result).
+ *
+ * Unlike {@link resolvePeriodMoneyline}, a level segment is not a push: Draw is
+ * one of the three outcomes, so it WINS for a Draw pick and LOSES for a team.
+ */
+export function resolvePeriodThreeWay(
+  box: BoxScore,
+  periods: number,
+  pickedHome: boolean | null,
+): Outcome | null {
+  const scores = periodScores(box, periods);
+  if (!scores) return null;
+  const tied = scores.home === scores.away;
+  if (pickedHome === null) return tied ? "WIN" : "LOSS";
+  if (tied) return "LOSS";
+  return pickedHome === scores.home > scores.away ? "WIN" : "LOSS";
+}
+
 /** First-N-innings spread/run line. `line` is the handicap on the picked side. */
 export function resolvePeriodSpread(
   box: BoxScore,
@@ -138,6 +157,8 @@ export function resolvePeriodTotal(
   return overUnderOutcome(scores.home + scores.away, line, side);
 }
 
+const ONE_PERIOD_HALF_SPORTS = new Set(["NCAAB", "SOCCER"]);
+
 /**
  * One half of a game's line-scores, or null when it cannot be read.
  *
@@ -147,13 +168,16 @@ export function resolvePeriodTotal(
  * PUSHed instead of winning, and every 2H total came in three points short.
  * College basketball plays two halves, not four quarters, so its first half is
  * ONE period; slicing two there graded a "1st Half" bet on the whole game.
+ * Soccer is the same: ESPN writes one line-score entry per half.
  */
 export function halfBox(
   box: BoxScore,
   sport: string,
   secondHalf: boolean,
 ): BoxScore | null {
-  const perHalf = sport.trim().toUpperCase() === "NCAAB" ? 1 : 2;
+  const perHalf = ONE_PERIOD_HALF_SPORTS.has(sport.trim().toUpperCase())
+    ? 1
+    : 2;
   const cut = (periods: number[]) =>
     secondHalf ? periods.slice(perHalf) : periods.slice(0, perHalf);
   const home = cut(box.homePeriods);

@@ -20,6 +20,10 @@ import {
   renderEmailImageHtml,
 } from "@/lib/email-image";
 import { emailImageUrlResolver } from "@/lib/email-image-url";
+import {
+  postalAddressHtml,
+  postalAddressText,
+} from "@/lib/email-postal-address";
 
 export type RenderedEmail = { html: string; text: string };
 
@@ -128,6 +132,12 @@ export function renderEmailTemplate(input: {
 
   if (input.footerHtml) htmlBlocks.push(input.footerHtml);
   if (input.footerText) textBlocks.push(input.footerText);
+
+  // Last line of every message, opt-out or not. The opt-out footer has already
+  // drawn the rule that opens the footer region, so the address only draws its
+  // own when it is the whole footer.
+  htmlBlocks.push(postalAddressHtml({ rule: !input.footerHtml }));
+  textBlocks.push(postalAddressText());
 
   const html = `
     <div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;color:#111">

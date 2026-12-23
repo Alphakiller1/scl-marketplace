@@ -3,9 +3,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  isTimeoutError,
   verifyDeepHealth,
   verifyPageMarker,
   verifyPublicHealth,
+  withTimeoutRetry,
 } from "./verify-production-release.mjs";
 
 const release = "a".repeat(40);
@@ -122,4 +124,65 @@ test("page verification rejects silent HTTP 200 fallback content", () => {
       ),
     /empty data set/,
   );
+});
+
+test("a request that never answered is retried; one that answered wrongly is not", async () => {
+  // Both shapes a timed-out fetch arrives as.
+  const timeoutError = Object.assign(new Error("signal timed out"), {
+    name: "TimeoutError",
+  });
+  const abortedError = Object.assign(
+    new Error("The operation was aborted due to timeout"),
+    { name: "AbortError" },
+  );
+  assert.equal(isTimeoutError(timeoutError), true);
+  assert.equal(isTimeoutError(abortedError), true);
+  // A cancelled request is not a timeout, and neither is a real answer.
+  assert.equal(
+    isTimeoutError(
+      Object.assign(new Error("cancelled"), { name: "AbortError" }),
+    ),
+    false,
+  );
+  assert.equal(isTimeoutError(new Error("/picks returned HTTP 500")), false);
+
+  let calls = 0;
+  const recovered = await withTimeoutRetry(
+    async () => {
+      calls += 1;
+      if (calls < 3) throw abortedError;
+      return "body";
+    },
+    { attempts: 3, delayMs: 0 },
+  );
+  assert.equal(recovered, "body");
+  assert.equal(calls, 3);
+
+  // A degraded page is evidence: it fails on the first answer, unretried.
+  let httpCalls = 0;
+  await assert.rejects(
+    withTimeoutRetry(
+      async () => {
+        httpCalls += 1;
+        throw new Error("/packages returned HTTP 500");
+      },
+      { attempts: 3, delayMs: 0 },
+    ),
+    /HTTP 500/,
+  );
+  assert.equal(httpCalls, 1);
+
+  // A route that never recovers still fails the release.
+  let exhausted = 0;
+  await assert.rejects(
+    withTimeoutRetry(
+      async () => {
+        exhausted += 1;
+        throw timeoutError;
+      },
+      { attempts: 3, delayMs: 0 },
+    ),
+    /signal timed out/,
+  );
+  assert.equal(exhausted, 3);
 });
