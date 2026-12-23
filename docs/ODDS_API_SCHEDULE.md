@@ -197,6 +197,11 @@ posted later that day.
 - `SAME_BUY_DAY_WINDOW_SPORTS` (NBA, WNBA): the window never opens before
   08:00 ET on the game's own buy day, so the one buy lands after the morning
   card is up and counts against the right day.
+- `nextExpandedWindowOpensAt`: a managed pass that runs before 08:00 ET finds no
+  games, so it (and every surface run) queues the expanded pass for the moment
+  the window opens. Without it the next pass waited a full cadence; on
+  2026-12-22 and 12-23 the 07:40 ET pass came up empty and the props stayed off
+  the board until an owner ran them by hand.
 - `LATE_PROP_TOP_UP_SPORTS` now includes NBA and WNBA. Inside the 3-hour last
   call, each board's prop keys are asked once more. New players and books are
   added, existing lines are not repriced, and the buy allowance is untouched.

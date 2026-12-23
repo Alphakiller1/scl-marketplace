@@ -12,6 +12,7 @@ import {
 import {
   marketsToBuyNow,
   shouldSpendExpandedBuy,
+  nextExpandedWindowOpensAt,
   withinExpandedBuyWindow,
   DEFAULT_EXPANDED_SPORT_ORDER,
   CATALOG_WORTH_READING_MARKETS,
@@ -525,6 +526,48 @@ test("the basketball buy day opens at 08:00 ET in standard time too", () => {
     withinExpandedBuyWindow(tip, "NBA", Date.parse("2026-12-01T13:00:00Z")),
     true,
   );
+});
+
+test("a basketball pass ahead of the buy window comes back when it opens", () => {
+  // 2026-12-23: the pass ran at 07:40 ET and the next was due at 19:40 ET.
+  const now = new Date("2026-12-23T12:40:49.000Z");
+  const board = [
+    { commenceTime: "2026-12-24T00:10:00Z" },
+    { commenceTime: "2026-12-24T03:40:00Z" },
+    { commenceTime: "2026-12-25T17:00:00Z" },
+  ];
+  const opensAt = nextExpandedWindowOpensAt(board, "NBA", now.getTime());
+  assert.equal(opensAt, Date.parse("2026-12-23T13:00:00Z")); // 08:00 EST
+  const at = expandedCatchUpRunAt({
+    uncovered: 1,
+    scheduledAt: new Date("2026-12-24T00:40:47.000Z"),
+    lastRunAt: new Date("2026-12-23T12:40:47.000Z"),
+    notBefore: new Date(opensAt!),
+    now,
+  });
+  assert.equal(at?.toISOString(), "2026-12-23T13:10:47.000Z"); // 08:10 ET
+  for (const { commenceTime } of board.slice(0, 2)) {
+    assert.equal(
+      withinExpandedBuyWindow(commenceTime, "NBA", at!.getTime()),
+      true,
+    );
+  }
+});
+
+test("the window wake-up targets the next unopened day, basketball only", () => {
+  const board = [
+    { commenceTime: "2026-10-22T00:40:00Z" },
+    { commenceTime: "2026-10-22T23:30:00Z" },
+  ];
+  // 08:30 EDT: tonight's window is open, so only tomorrow's is waiting.
+  const now = Date.parse("2026-10-21T12:30:00Z");
+  assert.equal(
+    nextExpandedWindowOpensAt(board, "WNBA", now),
+    Date.parse("2026-10-22T12:00:00Z"),
+  );
+  assert.equal(nextExpandedWindowOpensAt(board.slice(0, 1), "NBA", now), null);
+  assert.equal(nextExpandedWindowOpensAt([], "NBA", now), null);
+  assert.equal(nextExpandedWindowOpensAt(board, "NHL", now), null);
 });
 
 test("the one buy waits for the card to open, but never past last call", () => {

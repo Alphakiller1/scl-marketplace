@@ -210,6 +210,38 @@ export function withinExpandedBuyWindow(
 }
 
 /**
+ * When the next same-buy-day fixture's window opens, or null if none is waiting.
+ *
+ * A basketball pass that lands before 08:00 ET sees an empty slate, and the
+ * claim has already pushed the next one a full cadence out. On 2026-12-22 and
+ * 12-23 the NBA pass ran at 07:40 ET, found nothing, and was not due again for
+ * twelve hours — past the first tip — so the props stayed empty until the owner
+ * ran the board by hand. The scheduler comes back at this moment instead.
+ *
+ * Limited to {@link SAME_BUY_DAY_WINDOW_SPORTS}: waking the other sports the
+ * instant their window opens would buy overnight, before the card has filled in.
+ */
+export function nextExpandedWindowOpensAt(
+  events: readonly { commenceTime: string }[],
+  sport: string,
+  now: number = Date.now(),
+): number | null {
+  if (!SAME_BUY_DAY_WINDOW_SPORTS.has(sport.trim().toUpperCase())) return null;
+  let next: number | null = null;
+  for (const event of events) {
+    const kickoff = Date.parse(event.commenceTime);
+    if (!Number.isFinite(kickoff) || kickoff <= now) continue;
+    const opensAt = Math.max(
+      buyDayStartAt(kickoff),
+      kickoff - expandedWindowOpenHours(sport) * 3_600_000,
+    );
+    if (opensAt <= now) continue;
+    next = next == null ? opensAt : Math.min(next, opensAt);
+  }
+  return next;
+}
+
+/**
  * How far ahead a sport's deep board may be bought for the FIRST time.
  *
  * Football is played in weekly slates that books price days out: a Sunday card
