@@ -184,6 +184,10 @@ test("production route accepts a one-shot key, expands supported sports, and ret
   assert.match(route, /expandedPassLookedAtSlate/);
   assert.match(route, /unpricedCompetitionKey/);
   assert.match(route, /shouldRefreshSurfaceForExpanded/);
+  // The window wake-up must be queued before the empty-slate exit skips it.
+  const wake = route.indexOf("nextExpandedWindowOpensAt(boardEvents");
+  assert.ok(wake > 0);
+  assert.ok(wake < route.indexOf("if (slate.length === 0) continue"));
 });
 
 /**

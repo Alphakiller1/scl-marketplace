@@ -40,6 +40,7 @@ import {
   expandsFullSlate,
   isEarlyExpandedEvent,
   laterExpandedCreditReserve,
+  nextExpandedWindowOpensAt,
   parseExpandedMaxAgeMinutes,
   resolveExpandedEventLimit,
   parseExpandedSlateDays,
@@ -717,6 +718,17 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
   const draftKingsLadderGaps: Record<string, number> = {};
   const catchUp: Record<string, string> = {};
   for (const sport of expandedOrder) {
+    // Before the empty-slate exit below: a pass that ran ahead of the buy
+    // window has no slate, and that is exactly the pass that must come back.
+    const windowOpensAt = managedScheduling
+      ? nextExpandedWindowOpensAt(boardEvents.get(sport) ?? [], sport)
+      : null;
+    if (windowOpensAt != null) {
+      const at = await scheduleExpandedCatchUp(sport, 1, new Date(), {
+        notBefore: new Date(windowOpensAt),
+      });
+      if (at) catchUp[sport] = at.toISOString();
+    }
     const slate = selectExpandedSlateEvents(
       boardEvents.get(sport) ?? [],
       expandedDays,
