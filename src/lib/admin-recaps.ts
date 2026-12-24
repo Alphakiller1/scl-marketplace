@@ -242,15 +242,25 @@ function rowLine(row: AdminRecapRow, metric: AdminRecapMetric): string {
  * truncated ten. Both state the same window as the graphic, so a reader
  * following either lands on the numbers the recap claimed.
  */
+/**
+ * Build the captions for a recap.
+ *
+ * `includeLink` decides whether the caption carries the leaderboard URL. It
+ * defaults to true because that is what every caption did before the option
+ * existed, and a saved schedule must keep posting what it posted yesterday.
+ * It is a cost decision: X bills a post containing a URL at $0.20 against
+ * $0.015 without.
+ */
 export function adminRecapCaptions(
   data: AdminRecapData,
   o: AdminRecapOptions,
   sportLabel: string,
   now = new Date(),
+  includeLink = true,
 ): { instagram: string; x: string } {
   const range = adminRecapRangeLabel(o.window, now);
   const scope = o.sport && o.sport !== "ALL" ? sportLabel : "All sports";
-  const url = adminRecapUrl(o);
+  const url = includeLink ? adminRecapUrl(o) : "";
 
   if (o.kind === "honors") {
     const column = o.metric === "roi" ? "ROI%" : "units";
@@ -343,6 +353,11 @@ export type AdminRecapSchedule = {
    * daily board: a recap that promotes losing records promotes nothing.
    */
   positiveOnly: boolean;
+  /**
+   * Whether the caption carries the leaderboard link. A cost decision: X
+   * bills a post containing a URL at $0.20 and one without at $0.015.
+   */
+  includeLink: boolean;
   lastPostedAt: string | null;
 };
 

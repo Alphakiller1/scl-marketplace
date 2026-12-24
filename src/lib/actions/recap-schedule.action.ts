@@ -43,6 +43,7 @@ export async function saveRecapScheduleAction(
     captionInstagram: value.captionInstagram,
     captionX: value.captionX,
     positiveOnly: value.positiveOnly,
+    includeLink: value.includeLink,
   };
 
   try {
