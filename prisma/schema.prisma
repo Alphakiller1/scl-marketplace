@@ -78,6 +78,7 @@ model User {
   storefrontMessages        StorefrontMessage[]        @relation("StorefrontMessageSender")
   broadcastsSent            AdminBroadcast[]           @relation("AdminBroadcastSender")
   recapSchedules            RecapSchedule[]            @relation("RecapScheduleAuthor")
+  socialPosts               SocialPost[]               @relation("SocialPostAuthor")
   broadcastsReceived        AdminBroadcastRecipient[]  @relation("AdminBroadcastRecipientUser")
   audienceGroupsCreated     AudienceGroup[]            @relation("AudienceGroupCreator")
   oddsControlUpdates        OddsControlConfig[]        @relation("OddsControlUpdatedBy")
@@ -1369,6 +1370,10 @@ model RecapSchedule {
   captionX         String    @default("")
   /// Keep only cappers whose units and ROI are both positive.
   positiveOnly     Boolean   @default(true)
+  /// Whether the caption carries the leaderboard link. X bills a post that
+  /// contains a URL at $0.20 and one without at $0.015, so this is a money
+  /// decision per schedule, not a formatting one.
+  includeLink      Boolean   @default(true)
   /// ET slate day of the last post. One post per schedule per day: a cron
   /// that retries, or fires twice in a minute, must not post twice.
   lastPostedDay    String?
@@ -1380,6 +1385,49 @@ model RecapSchedule {
   updatedAt        DateTime  @updatedAt
 
   @@index([active, minuteOfDayEt])
+  @@index([createdAt])
+}
+
+/// A one-off social post the owners compose themselves: their own image, their
+/// own caption, posted now or at a chosen Eastern time.
+///
+/// Separate from `RecapSchedule` because almost nothing is shared. A recap
+/// repeats on a cadence and draws its own graphic from live data; this posts a
+/// fixed image once. Folding both into one table would have meant a row where
+/// half the columns are always null and a runner branching on which half.
+model SocialPost {
+  id          String    @id @default(cuid())
+  /// Owner-facing label for the list. Never posted.
+  name        String
+  caption     String
+  /// Whether to append the leaderboard link. Off by default here: an ad-hoc
+  /// post is often an announcement that does not need one, and the link is
+  /// what makes the post cost $0.20 instead of $0.015.
+  includeLink Boolean   @default(false)
+  /// Public URL of the uploaded image, or null for a text-only post.
+  imageUrl    String?
+  /// Storage object path, kept so the image can be deleted with the post.
+  imagePath   String?
+  imageType   String?
+  /// Null means post at the next run. Otherwise the ET instant it is due.
+  scheduledAt DateTime?
+  /// PENDING, POSTED, FAILED or CANCELED. A string, not an enum, so adding a
+  /// state never needs a migration against production.
+  status      String    @default("PENDING")
+  postedAt    DateTime?
+  /// The X post id, so the list can link to what actually went out.
+  postId      String?
+  postUrl     String?
+  /// How many times the runner has tried. A post that keeps failing stops
+  /// rather than retrying against a depleted balance every 15 minutes.
+  attempts    Int       @default(0)
+  lastError   String?
+  createdById String?
+  createdBy   User?     @relation("SocialPostAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, scheduledAt])
   @@index([createdAt])
 }
 

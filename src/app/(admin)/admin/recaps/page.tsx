@@ -1,4 +1,5 @@
 import { AdminRecapSchedules } from "@/components/scl/admin-recap-schedules";
+import { AdminSocialPosts } from "@/components/scl/admin-social-posts";
 import { AdminRecapStudio } from "@/components/scl/admin-recap-studio";
 import {
   ADMIN_RECAP_FORMATS,
@@ -11,6 +12,7 @@ import { SPORT_KEYS } from "@/lib/constants";
 import { LEADERBOARD_WINDOWS, type LeaderboardWindow } from "@/lib/leaderboard";
 import { getAdminRecapPayload } from "@/lib/queries/admin-recaps";
 import { getRecapSchedules } from "@/lib/queries/recap-schedules";
+import { getSocialPosts } from "@/lib/queries/social-posts";
 
 export const metadata = { title: "Recaps" };
 
@@ -57,7 +59,7 @@ export default async function AdminRecapsPage({
   const params = await searchParams;
   const { options, positiveOnly } = optionsFromParams(params);
 
-  const [payload, scheduleList] = await Promise.all([
+  const [payload, scheduleList, postList] = await Promise.all([
     getAdminRecapPayload({
       window: options.window,
       sport: options.sport,
@@ -65,6 +67,7 @@ export default async function AdminRecapsPage({
       honorsPeriodKey: options.honorsPeriodKey,
     }),
     getRecapSchedules(),
+    getSocialPosts(),
   ]);
 
   return (
@@ -89,6 +92,24 @@ export default async function AdminRecapsPage({
       <AdminRecapSchedules
         schedules={scheduleList.schedules}
         storageReady={!scheduleList.failed}
+      />
+
+      <AdminSocialPosts
+        posts={postList.posts.map((post) => ({
+          id: post.id,
+          name: post.name,
+          caption: post.caption,
+          includeLink: post.includeLink,
+          imageUrl: post.imageUrl,
+          imageType: post.imageType,
+          scheduledAt: post.scheduledAt ? post.scheduledAt.toISOString() : null,
+          status: post.status,
+          postedAt: post.postedAt ? post.postedAt.toISOString() : null,
+          postUrl: post.postUrl,
+          attempts: post.attempts,
+          lastError: post.lastError,
+        }))}
+        storageReady={!postList.failed}
       />
     </div>
   );

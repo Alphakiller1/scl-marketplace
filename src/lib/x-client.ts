@@ -136,10 +136,22 @@ async function currentAccessToken(): Promise<string> {
   return payload.access_token;
 }
 
-async function uploadMedia(png: Buffer, accessToken: string): Promise<string> {
+async function uploadMedia(
+  image: Buffer,
+  contentType: string,
+  accessToken: string,
+): Promise<string> {
   const form = new FormData();
-  form.append("media", new Blob([new Uint8Array(png)], { type: "image/png" }));
-  form.append("media_category", "tweet_image");
+  form.append(
+    "media",
+    new Blob([new Uint8Array(image)], { type: contentType }),
+  );
+  // GIFs are a different category to X, and sending one as tweet_image is
+  // rejected. Everything else a recap or a camera roll produces is an image.
+  form.append(
+    "media_category",
+    contentType.toLowerCase() === "image/gif" ? "tweet_gif" : "tweet_image",
+  );
   const response = await fetch(MEDIA_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -168,14 +180,27 @@ async function uploadMedia(png: Buffer, accessToken: string): Promise<string> {
   return id;
 }
 
-/** Post one recap graphic with its caption. Never throws. */
-export async function postRecapToX(input: {
+/**
+ * Post text, optionally with one image. Never throws.
+ *
+ * The image is optional because an ad-hoc post may be text only, while a
+ * recap always carries its graphic. One function for both so there is a
+ * single place where a post is actually made, and therefore a single place
+ * where a billing or scope failure is interpreted.
+ */
+export async function postToX(input: {
   text: string;
-  png: Buffer;
+  image?: { buffer: Buffer; contentType: string };
 }): Promise<XPostResult> {
   try {
     const accessToken = await currentAccessToken();
-    const mediaId = await uploadMedia(input.png, accessToken);
+    const mediaId = input.image
+      ? await uploadMedia(
+          input.image.buffer,
+          input.image.contentType,
+          accessToken,
+        )
+      : null;
     const response = await fetch(POST_URL, {
       method: "POST",
       headers: {
@@ -184,7 +209,7 @@ export async function postRecapToX(input: {
       },
       body: JSON.stringify({
         text: input.text,
-        media: { media_ids: [mediaId] },
+        ...(mediaId ? { media: { media_ids: [mediaId] } } : {}),
       }),
       signal: AbortSignal.timeout(30_000),
     });
@@ -233,4 +258,15 @@ export async function postRecapToX(input: {
       needsReauthorize: false,
     };
   }
+}
+
+/** Post one recap graphic with its caption. Never throws. */
+export async function postRecapToX(input: {
+  text: string;
+  png: Buffer;
+}): Promise<XPostResult> {
+  return postToX({
+    text: input.text,
+    image: { buffer: input.png, contentType: "image/png" },
+  });
 }

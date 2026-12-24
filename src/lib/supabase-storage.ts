@@ -3,6 +3,7 @@ import "server-only";
 import {
   supabaseCredentialMismatch,
   supabaseEmailMediaBucket,
+  supabaseSocialMediaBucket,
   supabaseProfileMediaBucket,
   supabaseProjectUrl,
   supabaseServiceRoleKey,
@@ -66,6 +67,10 @@ export function getProfileMediaStorage(): SupabaseBucket | null {
 
 export function getEmailMediaStorage(): SupabaseBucket | null {
   return resolveBucket(supabaseEmailMediaBucket());
+}
+
+export function getSocialMediaStorage(): SupabaseBucket | null {
+  return resolveBucket(supabaseSocialMediaBucket());
 }
 
 function bucketExistsResponse(status: number): boolean {

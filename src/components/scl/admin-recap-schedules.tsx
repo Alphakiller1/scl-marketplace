@@ -9,6 +9,7 @@ import { SectionHeader } from "@/components/scl/section";
 import { SPORTS } from "@/lib/constants";
 import { LEADERBOARD_WINDOWS, type LeaderboardWindow } from "@/lib/leaderboard";
 import { sportLabel } from "@/lib/legacy-sport-records";
+import { effectiveIncludesLink, formatPostCost } from "@/lib/social-posts";
 import {
   ADMIN_RECAP_FORMATS,
   ADMIN_RECAP_KINDS,
@@ -51,6 +52,7 @@ type Draft = {
   captionInstagram: string;
   captionX: string;
   positiveOnly: boolean;
+  includeLink: boolean;
 };
 
 function minuteToTime(minute: number): string {
@@ -70,6 +72,7 @@ function newDraft(): Draft {
     captionInstagram: "",
     captionX: "",
     positiveOnly: true,
+    includeLink: true,
   };
 }
 
@@ -87,7 +90,24 @@ function toDraft(schedule: RecapScheduleRow): Draft {
     captionInstagram: schedule.captionInstagram,
     captionX: schedule.captionX,
     positiveOnly: schedule.positiveOnly,
+    includeLink: schedule.includeLink,
   };
+}
+
+/**
+ * What this post will actually cost, which is not always what the toggle
+ * says: a link typed into the caption is billed at the link rate whether the
+ * toggle is on or not, so the note reads the caption rather than the flag.
+ */
+function linkCostNote(captionX: string, includeLink: boolean): string {
+  const effective = effectiveIncludesLink(captionX, includeLink);
+  const price = formatPostCost(effective);
+  if (effective && !includeLink) {
+    return `Your caption already contains a link, so X bills this post at ${price}. Remove it to pay ${formatPostCost(false)}.`;
+  }
+  return effective
+    ? `X bills a post containing a link at ${price}, against ${formatPostCost(false)} without one.`
+    : `${price} a post. Adding the link would make it ${formatPostCost(true)}.`;
 }
 
 function kindLabel(kind: AdminRecapKind): string {
@@ -479,6 +499,21 @@ export function AdminRecapSchedules({
               className="accent-primary mt-1 size-5"
               checked={draft.positiveOnly}
               onChange={(e) => patch({ positiveOnly: e.target.checked })}
+            />
+          </label>
+
+          <label className="flex min-h-11 cursor-pointer items-start justify-between gap-4 text-sm">
+            <span>
+              Include the leaderboard link
+              <span className="text-muted-foreground block">
+                {linkCostNote(draft.captionX, draft.includeLink)}
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              className="accent-primary mt-1 size-5"
+              checked={draft.includeLink}
+              onChange={(e) => patch({ includeLink: e.target.checked })}
             />
           </label>
 

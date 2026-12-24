@@ -44,6 +44,8 @@ export const recapScheduleInputSchema = z
     captionInstagram: z.string().max(2200).default(""),
     captionX: z.string().max(2000).default(""),
     positiveOnly: z.boolean(),
+    /** Whether the caption carries the leaderboard link ($0.20 vs $0.015). */
+    includeLink: z.boolean().default(true),
   })
   .superRefine((value, context) => {
     for (const field of ["startsOn", "endsOn"] as const) {
