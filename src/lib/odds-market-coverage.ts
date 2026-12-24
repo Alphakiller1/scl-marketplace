@@ -413,6 +413,27 @@ export function halfGapMarkets(
   return keys.length > 0 ? keys : null;
 }
 
+/**
+ * The kicking keys an NFL board asked for but does not carry.
+ *
+ * Books post FG Made days after the yardage card. An early Sunday board counts
+ * as complete on yardage and receptions alone and is then left until its own
+ * window opens, so on 2026-12-24 no Sunday game had a kicker. Kept out of
+ * `missing` on purpose: there it would trigger a full rebuy to fetch two keys.
+ */
+export function kickingGapMarkets(
+  coverage: Pick<EventMarketCoverage, "sport" | "propMarkets">,
+  wantedMarkets: readonly string[],
+): string[] | null {
+  if (coverage.sport !== "NFL") return null;
+  const label = propMarketLabel("player_field_goals");
+  if (!label || coverage.propMarkets.includes(label)) return null;
+  const keys = wantedMarkets.filter((key) =>
+    key.startsWith("player_field_goals"),
+  );
+  return keys.length > 0 ? keys : null;
+}
+
 const TOP_UP_GAPS = new Set([
   TEAM_TOTALS_GAP,
   ALTERNATE_TEAM_TOTALS_GAP,
