@@ -19,6 +19,10 @@ import {
   renderGradeRequestEmail,
   type GradeRequestEmailInput,
 } from "@/lib/grade-request-email";
+import {
+  renderGradeRequestDecisionEmail,
+  type GradeRequestDecisionEmailInput,
+} from "@/lib/grade-request-decision-email";
 import { PASSWORD_POLICY_SUMMARY } from "@/lib/password-policy";
 import { providerLabel, SCL_AFFILIATE_EMAIL } from "@/lib/store-connection";
 import {
@@ -653,6 +657,69 @@ async function recordStorefrontNotificationActivity(
       failureReason,
     })),
   );
+}
+
+/**
+ * Tell a capper what SCL decided on their regrade / injury-protection request.
+ *
+ * Sent on both closing paths — the admin queue and the auto-close a correction
+ * triggers. Never throws: the decision is already recorded and visible on the
+ * capper's picks page, so a mail failure must not roll back a correction or
+ * fail the admin action. Reply-To is support, because "that is still wrong" is
+ * the natural reply and it needs somewhere to land.
+ */
+export async function sendGradeRequestDecisionEmail(
+  input: GradeRequestDecisionEmailInput,
+): Promise<{ delivered: true } | { delivered: false; error: string }> {
+  if (!hasDeliverableEmail(input.capper.email)) {
+    return { delivered: false, error: "no deliverable address" };
+  }
+  const message = renderGradeRequestDecisionEmail(input, appUrl());
+  const record = (delivered: boolean, failureReason?: string) =>
+    recordSystemEmailActivity({
+      emailType: "GRADE_REQUEST_DECISION",
+      recipientEmail: input.capper.email,
+      recipientUsername: input.capper.handle,
+      status: delivered ? ("SENT" as const) : ("FAILED" as const),
+      failureReason,
+    });
+
+  if (!resend) {
+    console.info("[email:dev] grade request decision", {
+      to: input.capper.email,
+      subject: message.subject,
+    });
+    return { delivered: false, error: "mailer not configured" };
+  }
+
+  try {
+    const replyTo = supportReplyTo();
+    const { error } = await resend.emails.send({
+      from,
+      to: input.capper.email,
+      ...(replyTo ? { replyTo } : {}),
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+    });
+    if (error) {
+      console.error(
+        `[email] grade request decision ${input.requestId} send failed: ${error.message}`,
+      );
+      await record(false, error.message);
+      return { delivered: false, error: error.message };
+    }
+    await record(true);
+    return { delivered: true };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "send threw";
+    console.error(
+      `[email] grade request decision ${input.requestId} threw:`,
+      error,
+    );
+    await record(false, reason);
+    return { delivered: false, error: reason };
+  }
 }
 
 export async function sendSupportEmail(input: {

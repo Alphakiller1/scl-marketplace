@@ -78,6 +78,7 @@ export async function executeClaimedOddsRun(
     const body = await response.text();
     let payload: {
       ok?: boolean;
+      nothingDue?: boolean;
       creditsUsed?: number;
       requestsRemaining?: number | null;
       error?: string;
@@ -92,9 +93,14 @@ export async function executeClaimedOddsRun(
       };
     }
     const ok = response.ok && payload.ok === true;
+    // The pass reached the provider and found nothing in its buy window. That
+    // is the ordinary state for most sports most of the hour, so it is logged
+    // as idle rather than as a failure — see `expandedPassFoundNothingDue`.
+    const idle = !ok && response.ok && payload.nothingDue === true;
     const credits = Number(payload.creditsUsed ?? 0);
     await completeOddsRun(run.id, {
       ok,
+      idle,
       credits,
       remaining:
         typeof payload.requestsRemaining === "number"
@@ -103,7 +109,9 @@ export async function executeClaimedOddsRun(
       details: payload,
       error: ok
         ? undefined
-        : (payload.error ?? `Population returned HTTP ${response.status}.`),
+        : idle
+          ? undefined
+          : (payload.error ?? `Population returned HTTP ${response.status}.`),
     });
     return {
       id: run.id,

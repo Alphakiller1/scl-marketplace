@@ -36,6 +36,7 @@ import {
 import {
   canSkipExpandedEvent,
   expandedEventCreditCost,
+  expandedPassFoundNothingDue,
   expandedPassLookedAtSlate,
   expandsFullSlate,
   isEarlyExpandedEvent,
@@ -158,6 +159,12 @@ type ExpandedRow = {
   ladderWaiting: number;
   /** Slate fixtures ahead of their buy window, eligible for one early buy. */
   early: number;
+  /**
+   * Future fixtures on the board before the buy window filtered them, so an
+   * idle pass says which kind of idle it was: no fixtures at all (out of
+   * season) or fixtures that are not due yet (NBA before 08:00 ET).
+   */
+  candidates: number;
   /** Earliest and latest kickoff on the slate, so an empty pass says why. */
   firstKickoff: string | null;
   lastKickoff: string | null;
@@ -371,17 +378,24 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
     // Each league's own daily allowance, read once for the whole run. A league
     // with no saved row falls back to the shared default rather than to no cap.
     const buyLimitsBySport = await loadLeagueBuyLimits();
-    const slates = expandedOrder.map((sport) => ({
-      sport,
-      events: selectExpandedSlateEvents(
-        boardEvents.get(sport) ?? [],
-        expandedDays,
-        new Date(),
+    const slates = expandedOrder.map((sport) => {
+      const board = boardEvents.get(sport) ?? [];
+      const nowMs = Date.now();
+      return {
         sport,
-      ).slice(0, resolveExpandedEventLimit(sport, expandedLimit)),
-    }));
+        candidates: board.filter(
+          (event) => Date.parse(event.commenceTime) > nowMs,
+        ).length,
+        events: selectExpandedSlateEvents(
+          board,
+          expandedDays,
+          new Date(),
+          sport,
+        ).slice(0, resolveExpandedEventLimit(sport, expandedLimit)),
+      };
+    });
     for (let index = 0; index < slates.length; index += 1) {
-      const { sport, events } = slates[index]!;
+      const { sport, events, candidates } = slates[index]!;
       const laterCredits = laterExpandedCreditReserve(
         slates.slice(index + 1).map((row) => ({
           sport: row.sport,
@@ -683,6 +697,7 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         topUpAttempts,
         ladderWaiting,
         early,
+        candidates,
         firstKickoff: events[0]?.commenceTime ?? null,
         lastKickoff: events.at(-1)?.commenceTime ?? null,
       };
@@ -912,8 +927,17 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
     surface,
   );
   const expandedReady = expandedPassLookedAtSlate(expandedLimit, expanded);
+  // Nothing was due. The caller records this as its own outcome rather than a
+  // failure, but only when the surface half was healthy — an idle expanded
+  // pass behind a stale board is a real failure wearing a quiet face.
+  const nothingDue =
+    !expandedReady &&
+    surfaceRefreshed &&
+    DEFAULT_SPORTS.every(surfaceReady) &&
+    expandedPassFoundNothingDue(expandedLimit, expanded);
   return NextResponse.json({
     ok: DEFAULT_SPORTS.every(surfaceReady) && surfaceRefreshed && expandedReady,
+    nothingDue,
     surfaceRefreshed,
     sports,
     expandedDays,

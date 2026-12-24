@@ -104,6 +104,9 @@ function submitHarness(world: SubmitWorld = {}) {
       "@/lib/email-verification-policy": {
         emailVerificationEnforced: () => true,
       },
+      "@/lib/grade-request-decision": {
+        notifyGradeRequestDecisions: async () => {},
+      },
       "@/lib/grade-requests": gradeRequests,
       "@/lib/schemas/grade-request.schema": requestSchema,
       "@/lib/rate-limit": {
@@ -153,6 +156,102 @@ function submitHarness(world: SubmitWorld = {}) {
   );
   return { action, created, updated, emails, pickLookups, revalidated };
 }
+
+// ---------------------------------------------------------------------------
+// Admin: close a request
+// ---------------------------------------------------------------------------
+
+function reviewHarness(world: { closed?: number } = {}) {
+  const notified: { ids: readonly string[]; decision: string }[] = [];
+  const written: Record<string, unknown>[] = [];
+  const revalidated: string[] = [];
+  const action = loadTestModule<typeof RequestAction>(
+    "src/lib/actions/grade-request.action.ts",
+    {
+      "next/cache": {
+        revalidatePath: (path: string) => {
+          revalidated.push(path);
+        },
+      },
+      "@/lib/email": {
+        sendGradeRequestEmail: async () => ({ delivered: true }),
+      },
+      "@/lib/email-verification-policy": {
+        emailVerificationEnforced: () => true,
+      },
+      "@/lib/grade-request-decision": {
+        notifyGradeRequestDecisions: async (
+          ids: readonly string[],
+          decision: string,
+        ) => {
+          notified.push({ ids, decision });
+        },
+      },
+      "@/lib/grade-requests": gradeRequests,
+      "@/lib/schemas/grade-request.schema": requestSchema,
+      "@/lib/rate-limit": { consumeRateLimit: async () => true },
+      "@/lib/session": {
+        getCurrentAccount: async () => null,
+        requireAdmin: async () => ({ id: "admin_1" }),
+      },
+      "@/lib/queries/grade-request-pick": {
+        loadRequestingCapper: async () => null,
+        loadCapperPickForRequest: async () => null,
+        findOpenGradeRequest: async () => null,
+      },
+      "@/lib/prisma": {
+        prisma: {
+          gradeRequest: {
+            findUnique: async () => ({ playId: "play_1", parlayId: null }),
+            updateMany: async ({ data }: { data: Record<string, unknown> }) => {
+              written.push(data);
+              return { count: world.closed ?? 1 };
+            },
+          },
+        },
+      },
+    },
+  );
+  return { action, notified, written, revalidated };
+}
+
+test("closing a request in the admin queue tells the capper what SCL decided", async () => {
+  const world = reviewHarness();
+  const result = await world.action.reviewGradeRequestAction({
+    requestId: "req_9",
+    decision: "RESOLVED",
+    note: "Voided - confirmed player injured",
+  });
+  assert.equal(result.ok, true);
+  assert.equal(world.written[0]!.status, "RESOLVED");
+  // The owner's report: the void worked and no decision email went out.
+  assert.deepEqual(plain(world.notified), [
+    { ids: ["req_9"], decision: "RESOLVED" },
+  ]);
+});
+
+test("a declined request is reported as declined, not as applied", async () => {
+  const world = reviewHarness();
+  await world.action.reviewGradeRequestAction({
+    requestId: "req_9",
+    decision: "DECLINED",
+    note: "Box score confirms the original result.",
+  });
+  assert.deepEqual(plain(world.notified), [
+    { ids: ["req_9"], decision: "DECLINED" },
+  ]);
+});
+
+test("a request already closed sends nothing", async () => {
+  const world = reviewHarness({ closed: 0 });
+  const result = await world.action.reviewGradeRequestAction({
+    requestId: "req_9",
+    decision: "RESOLVED",
+    note: "Voided - confirmed player injured",
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(world.notified, []);
+});
 
 const regrade: requestSchema.SubmitGradeRequestInput = {
   type: "REGRADE",

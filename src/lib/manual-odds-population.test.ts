@@ -39,6 +39,7 @@ import {
   staleSurfaceSports,
   surfaceRefreshReachedProvider,
   unpricedCompetitionKey,
+  expandedPassFoundNothingDue,
   expandedPassLookedAtSlate,
   resolveExpandedEventLimit,
 } from "@/lib/manual-odds-population";
@@ -361,6 +362,27 @@ test("a targeted expanded run is not success against an empty slate", () => {
     }),
     true,
   );
+});
+
+test("an expanded pass with nothing in its buy window is idle, not failed", () => {
+  // NBA before 08:00 ET on the game's own buy day: fixtures are on the board,
+  // none of them are buyable yet. This ran every morning and was logged FAILED.
+  assert.equal(expandedPassFoundNothingDue(20, { NBA: { events: 0 } }), true);
+  // Out of season: no fixtures at all. Also idle, not a failure — this is what
+  // filled the run log with CFL, TENNIS, WNBA and MMA alarms around the clock.
+  assert.equal(
+    expandedPassFoundNothingDue(20, { CFL: { events: 0 }, MMA: { events: 0 } }),
+    true,
+  );
+  // One sport bought: the pass did work, so `expandedPassLookedAtSlate` already
+  // calls it a success and this guard must not claim it as idle.
+  assert.equal(
+    expandedPassFoundNothingDue(20, { NBA: { events: 3 }, CFL: { events: 0 } }),
+    false,
+  );
+  // Nothing was asked for, and nothing was looked at: not an idle expanded pass.
+  assert.equal(expandedPassFoundNothingDue(0, {}), false);
+  assert.equal(expandedPassFoundNothingDue(20, {}), false);
 });
 
 test("a complete expanded board is refetched once its prices have aged", () => {

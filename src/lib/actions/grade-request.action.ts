@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { sendGradeRequestEmail } from "@/lib/email";
 import { emailVerificationEnforced } from "@/lib/email-verification-policy";
+import { notifyGradeRequestDecisions } from "@/lib/grade-request-decision";
 import {
   formatRequestGameDate,
   GRADE_REQUEST_SUBJECT,
@@ -251,6 +252,7 @@ export async function reviewGradeRequestAction(
       error: "This request was already closed. Refresh to see its status.",
     };
   }
+  await notifyGradeRequestDecisions([requestId], decision);
   revalidateAdminRequestViews(request);
   return { ok: true };
 }
