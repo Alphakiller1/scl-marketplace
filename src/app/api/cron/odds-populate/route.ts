@@ -29,12 +29,14 @@ import {
 import {
   draftKingsCompanionGapMarkets,
   halfGapMarkets,
+  kickingGapMarkets,
   onlyTopUpGaps,
   summarizeEventMarketCoverage,
   teamTotalGapMarkets,
 } from "@/lib/odds-market-coverage";
 import {
   canSkipExpandedEvent,
+  earlyExpandedBuyHours,
   expandedEventCreditCost,
   expandedPassLookedAtSlate,
   expandsFullSlate,
@@ -45,6 +47,7 @@ import {
   resolveExpandedEventLimit,
   parseExpandedSlateDays,
   parseExpandedSportOrder,
+  populateFailureReason,
   selectExpandedSlateEvents,
   shouldBypassExpandedBuyCap,
   shouldHoldCreditsForLater,
@@ -378,6 +381,7 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         expandedDays,
         new Date(),
         sport,
+        { manual: propForce },
       ).slice(0, resolveExpandedEventLimit(sport, expandedLimit)),
     }));
     for (let index = 0; index < slates.length; index += 1) {
@@ -440,7 +444,49 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         // stayed surface-only until kickoff week after week.
         const isEarly = isEarlyExpandedEvent(event.commenceTime, sport);
         if (isEarly) early += 1;
-        if (isEarly && cached.savedAt != null && coverage.fullyCovered) {
+        const earlyComplete =
+          isEarly && cached.savedAt != null && coverage.fullyCovered;
+        // An owner's manual run re-asks these boards for late players and prop
+        // families further down; a scheduled pass only chases missing kickers.
+        const manualEarlyAsk =
+          earlyComplete &&
+          propForce &&
+          !teamTotalTopUpOnly &&
+          LATE_PROP_TOP_UP_SPORTS.has(sport) &&
+          manualPropAskDue(
+            cached.propTopUps,
+            Date.now(),
+            event.commenceTime,
+            true,
+          );
+        if (earlyComplete && !manualEarlyAsk) {
+          const kicking = teamTotalTopUpOnly
+            ? null
+            : kickingGapMarkets(coverage, sportMarkets);
+          const dueAt = kicking
+            ? nextTopUpAt(cached.topUps, Date.now(), event.commenceTime)
+            : null;
+          if (
+            kicking &&
+            dueAt != null &&
+            dueAt <= Date.now() &&
+            !shouldHoldCreditsForLater(
+              getLastOddsApiRemaining(),
+              kicking.length,
+              laterCredits,
+              MIN_CIRCUIT_BREAK_RESERVE,
+            )
+          ) {
+            const topUp = await topUpEventBoard(sport, event.id, {
+              league: event.league,
+              markets: kicking,
+            });
+            topUpAttempts += 1;
+            if (topUp.added > 0) toppedUp += 1;
+            populated += 1;
+            selections += topUp.selections;
+            continue;
+          }
           skipped += 1;
           populated += 1;
           selections += cached.selections.length;
@@ -515,6 +561,7 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
             )
           : null;
         const wontRebuy =
+          manualEarlyAsk ||
           boardCapped ||
           (skipPopulated &&
             canSkipExpandedEvent(
@@ -530,6 +577,7 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
               cached.propTopUps,
               Date.now(),
               event.commenceTime,
+              earlyExpandedBuyHours(sport) != null,
             ));
         if (propAskDue && wontRebuy) {
           const ladderDueAt = topUpMarkets?.length
@@ -912,8 +960,19 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
     surface,
   );
   const expandedReady = expandedPassLookedAtSlate(expandedLimit, expanded);
+  const ok =
+    DEFAULT_SPORTS.every(surfaceReady) && surfaceRefreshed && expandedReady;
   return NextResponse.json({
-    ok: DEFAULT_SPORTS.every(surfaceReady) && surfaceRefreshed && expandedReady,
+    ok,
+    ...(ok
+      ? {}
+      : {
+          error: populateFailureReason({
+            expandedReady,
+            surfaceRefreshed,
+            sports,
+          }),
+        }),
     surfaceRefreshed,
     sports,
     expandedDays,
