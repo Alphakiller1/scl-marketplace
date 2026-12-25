@@ -14,6 +14,7 @@ import {
 } from "@/lib/odds-budget";
 import { oddsApiKey } from "@/lib/odds-config";
 import { fetchWithOddsKeyRollover } from "@/lib/odds-key-rollover";
+import { providerFetchInit } from "@/lib/odds-provider-fetch";
 import { surfaceCommenceQuery } from "@/lib/odds-surface-window";
 import {
   SOCCER_LEAGUES,
@@ -216,13 +217,16 @@ function surfaceOddsPath(
 }
 
 /** Free `/events` probe — skip a paid odds call when the slate window is empty. */
-async function hasUpcomingSurfaceEvents(apiSport: string): Promise<boolean> {
+async function hasUpcomingSurfaceEvents(
+  apiSport: string,
+  fresh?: boolean,
+): Promise<boolean> {
   try {
     const { response: res } = await fetchWithOddsKeyRollover(
       (key) =>
         `https://api.the-odds-api.com/v4/sports/${apiSport}/events/` +
         `?apiKey=${key}&${surfaceCommenceQuery()}`,
-      { next: { revalidate: 3600 } },
+      providerFetchInit(fresh, 3600),
     );
     if (!res?.ok) return true;
     const rows = (await res.json()) as unknown;
@@ -525,7 +529,7 @@ export async function fetchSoccerBoard(
             books,
             opts?.markets?.length ? opts.markets : undefined,
           ),
-        { next: { revalidate: BOARD_TTL } },
+        providerFetchInit(opts?.fresh, BOARD_TTL),
       );
       if (!res) return [] as OddsEvent[];
       logOddsUsage(
@@ -624,7 +628,7 @@ export async function fetchTennisBoard(
             books,
             opts?.markets?.length ? opts.markets : undefined,
           ),
-        { next: { revalidate: BOARD_TTL } },
+        providerFetchInit(opts?.fresh, BOARD_TTL),
       );
       if (!res) return [] as OddsEvent[];
       logOddsUsage(
@@ -843,7 +847,7 @@ async function selectPlayingTennisTours(
 async function fetchExtraSportBoards(
   sclSport: string,
   preferred: readonly string[] | undefined,
-  opts?: Pick<OddsBoardOpts, "markets" | "leagues">,
+  opts?: Pick<OddsBoardOpts, "markets" | "leagues" | "fresh">,
 ): Promise<OddsEvent[]> {
   const selectedLeagues = new Set(opts?.leagues ?? []);
   const extras = (ODDS_API_EXTRA_SPORTS[sclSport] ?? []).filter(
@@ -857,7 +861,7 @@ async function fetchExtraSportBoards(
   const boards = await Promise.all(
     extras.map(async (apiSport) => {
       try {
-        if (!(await hasUpcomingSurfaceEvents(apiSport))) {
+        if (!(await hasUpcomingSurfaceEvents(apiSport, opts?.fresh))) {
           return [] as OddsEvent[];
         }
         const { response: res } = await fetchWithOddsKeyRollover(
@@ -868,7 +872,7 @@ async function fetchExtraSportBoards(
               preferred,
               opts?.markets?.length ? opts.markets : undefined,
             ),
-          { next: { revalidate: BOARD_TTL } },
+          providerFetchInit(opts?.fresh, BOARD_TTL),
         );
         if (!res) return [] as OddsEvent[];
         logOddsUsage(
@@ -940,7 +944,7 @@ export async function fetchUpcomingOdds(
           books,
           opts?.markets?.length ? opts.markets : undefined,
         ),
-      { next: { revalidate: BOARD_TTL } },
+      providerFetchInit(opts?.fresh, BOARD_TTL),
     );
     if (!res) return [] as OddsEvent[];
     logOddsUsage(
@@ -969,7 +973,7 @@ export async function fetchUpcomingOdds(
   };
 
   try {
-    const primaryLive = await hasUpcomingSurfaceEvents(apiSport);
+    const primaryLive = await hasUpcomingSurfaceEvents(apiSport, opts?.fresh);
     if (!primaryLive) {
       console.info(
         `[odds] upcoming ${sclSport}: no fixtures in the slate window — skipping paid board`,
@@ -1072,12 +1076,11 @@ export async function fetchEventOddsForVerification(
       (apiKey) =>
         `https://api.the-odds-api.com/v4/sports/${apiSport}/events/${eventId}/odds/` +
         `?apiKey=${apiKey}&${oddsScopeQuery(books)}&markets=${markets}&oddsFormat=american`,
-      {
-        next: {
-          revalidate: cacheSeconds,
-          tags: [`odds-event:${eventId}`],
-        },
-      },
+      // A board buy is always a refresh: `odds-event-board-cache` decided the
+      // saved board was due before calling.
+      providerFetchInit(purpose === "board", cacheSeconds, [
+        `odds-event:${eventId}`,
+      ]),
     );
     if (!res) {
       if (verificationClaim?.ok) {
@@ -1286,12 +1289,7 @@ async function fetchEventMarketCatalog(
       (apiKey) =>
         `https://api.the-odds-api.com/v4/sports/${apiSport}/events/${eventId}/markets` +
         `?apiKey=${apiKey}&${oddsScopeQuery(opts?.books)}`,
-      {
-        next: {
-          revalidate: VERIFY_TTL_SECONDS,
-          tags: [`odds-event:${eventId}`],
-        },
-      },
+      { cache: "no-store" },
     );
     if (!res) return [];
     logOddsUsage(res, `event ${eventId} markets`, "board", sclSport, [

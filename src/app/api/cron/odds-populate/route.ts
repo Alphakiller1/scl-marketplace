@@ -197,7 +197,7 @@ async function loadSurface(
   }
   let fresh = [] as Awaited<ReturnType<typeof fetchUpcomingOdds>>;
   try {
-    fresh = await fetchUpcomingOdds(sport, options);
+    fresh = await fetchUpcomingOdds(sport, { ...options, fresh: true });
   } catch (error) {
     console.warn("[odds-populate] surface provider failure", {
       sport,
