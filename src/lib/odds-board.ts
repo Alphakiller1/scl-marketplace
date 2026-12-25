@@ -110,6 +110,8 @@ export type OddsBoardOpts = {
   markets?: readonly string[];
   /** Optional owner-selected competition/tournament keys. Empty means automatic. */
   leagues?: readonly string[];
+  /** A refresh: go to the provider, never to a cached provider response. */
+  fresh?: boolean;
 };
 
 /**
