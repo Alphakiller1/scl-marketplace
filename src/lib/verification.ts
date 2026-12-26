@@ -191,28 +191,19 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
     const allVerified =
       receipt.picks.length > 0 &&
       receipt.picks.every((p) => isVerifiedTier(p.tier));
-    const issueBits: string[] = [];
-    if (receipt.failedCount > 0) {
-      issueBits.push(
-        `${receipt.failedCount} couldn't be logged — kept in your slip`,
-      );
-    }
-    if (receipt.suspendedCount > 0) {
-      issueBits.push(
-        `${receipt.suspendedCount} line${receipt.suspendedCount === 1 ? "" : "s"} suspended — kept in your slip`,
-      );
-    }
+    const issues = receipt.failedCount + receipt.suspendedCount;
+    const kept = receipt.unwrittenIndexes.length === issues;
     return {
-      headline:
-        receipt.submittedCount === 1
-          ? "Pick submitted"
-          : receipt.submittedCount === 0
-            ? "No picks submitted"
-            : `${receipt.submittedCount} picks submitted`,
+      headline: issues
+        ? `${receipt.submittedCount} of ${receipt.attemptedCount} picks logged`
+        : receipt.submittedCount === 1
+          ? "Pick logged"
+          : `${receipt.submittedCount} picks logged`,
       summary: receipt.summaryLine,
       context: null,
-      statusLine:
-        issueBits.length > 0 ? issueBits.join(" · ") : "Odds captured pre-game",
+      statusLine: issues
+        ? `${issues} ${issues === 1 ? "pick" : "picks"} couldn’t be logged${kept ? " — kept in your slip" : ""}`
+        : "Picks logged",
       gradingLine: "Graded automatically after final",
       tone: allVerified && receipt.failedCount === 0 ? "verified" : "muted",
     };
@@ -226,7 +217,7 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
         : `${receipt.oddsAmerican}`;
     if (verified) {
       return {
-        headline: "Pick submitted",
+        headline: "Pick logged",
         summary: `${receipt.selection} ${odds}`,
         context: receipt.market,
         statusLine: receipt.loggedPreGame
@@ -237,12 +228,13 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
       };
     }
     return {
-      headline: "Pick submitted",
+      headline: "Pick logged",
       summary: `${receipt.selection} ${odds}`,
       context: receipt.market,
-      statusLine:
-        "Selection recorded pre-game; the result will still be graded",
-      gradingLine: "Still graded automatically after the event settles",
+      statusLine: receipt.loggedPreGame
+        ? "Selection recorded pre-game"
+        : "Selection recorded",
+      gradingLine: "Graded automatically after the event settles",
       tone: "muted",
     };
   }
@@ -257,7 +249,7 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
 
   if (allVerified) {
     return {
-      headline: "Parlay submitted",
+      headline: "Parlay logged",
       summary,
       context: null,
       statusLine: receipt.allLoggedPreGame
@@ -269,16 +261,16 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
   }
   if (noneVerified) {
     return {
-      headline: "Parlay submitted",
+      headline: "Parlay logged",
       summary,
       context: null,
-      statusLine: "All legs were recorded; the result will still be graded",
-      gradingLine: "Still graded automatically after results settle",
+      statusLine: "All legs recorded",
+      gradingLine: "Graded automatically after results settle",
       tone: "muted",
     };
   }
   return {
-    headline: "Parlay submitted",
+    headline: "Parlay logged",
     summary,
     context: null,
     statusLine: `${receipt.verifiedLegCount} of ${receipt.legCount} legs odds-verified`,

@@ -1,12 +1,15 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 
 import { BetSlip } from "@/components/scl/bet-slip";
 import { GamePicker } from "@/components/scl/game-picker";
 import { MobileSlipDock } from "@/components/scl/mobile-slip-dock";
-import { ReceiptStack } from "@/components/scl/receipt-stack";
+import { PickMarks } from "@/components/scl/pick-marks";
+import { bookShort } from "@/lib/books";
+import type { LegPreview } from "@/components/scl/pick-receipt-ticket";
 import { SlipModeToggle } from "@/components/scl/slip-mode-toggle";
 import { SlipStoreProvider, useSlipStore } from "@/components/scl/slip-store";
 import { VerificationReceipt } from "@/components/scl/verification-receipt";
@@ -22,7 +25,11 @@ import {
 import { toSlipLeg, type SlipMode } from "@/lib/slip";
 import { useIsLg } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
-import type { BulkSinglesReceipt, SubmissionReceipt } from "@/lib/verification";
+import {
+  submissionReceiptCopy,
+  type BulkSinglesReceipt,
+  type SubmissionReceipt,
+} from "@/lib/verification";
 
 /**
  * Unified board + slip entry (M5 PR-3 / PR-4).
@@ -75,6 +82,7 @@ function UnifiedPickEntryInner() {
     parlayUnits,
     parlayIsSupermax,
     selectedKeys,
+    pendingConflict,
     togglePick,
     clearSlip,
     keepUnlogged,
@@ -117,7 +125,7 @@ function UnifiedPickEntryInner() {
     // The receipt says what did not log is still in the slip, so keep it there.
     keepUnlogged(submittedIds, bulk.unwrittenIndexes);
     if (bulk.failedCount > 0) {
-      toast.message(bulk.summaryLine);
+      toast.message(submissionReceiptCopy(bulk).headline);
     }
     setReceipt(bulk);
   }
@@ -180,39 +188,30 @@ function UnifiedPickEntryInner() {
     }
   }
 
+  // Parlay receipts contain aggregate facts only. Keep the display labels
+  // from this click for the confirmation after the store clears.
+  const [legPreview, setLegPreview] = useState<LegPreview[]>([]);
   async function onSubmit() {
+    setLegPreview(
+      mode === "parlay"
+        ? selections.map(({ sport, selection, eventLabel, book }) => ({
+            sport,
+            selection,
+            eventLabel,
+            book,
+          }))
+        : [],
+    );
     await submitSelections();
   }
 
   if (receipt) {
     return (
-      <div className="mx-auto max-w-md space-y-4">
-        <div className="space-y-1">
-          <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
-            Pick Submitted
-          </p>
-          <div className="scl-section-mark">
-            <h1 className="scl-display text-2xl leading-tight font-semibold tracking-[0.04em]">
-              Proof Receipt
-            </h1>
-            <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-              Your pick is now an inspectable record — odds captured and
-              board-checked when verified.
-            </p>
-          </div>
-        </div>
-        {receipt.kind === "bulk" ? (
-          <ReceiptStack
-            receipt={receipt}
-            onMakeAnotherSelection={makeAnotherSelection}
-          />
-        ) : (
-          <VerificationReceipt
-            receipt={receipt}
-            onMakeAnotherSelection={makeAnotherSelection}
-          />
-        )}
-      </div>
+      <VerificationReceipt
+        receipt={receipt}
+        legs={legPreview}
+        onMakeAnotherSelection={makeAnotherSelection}
+      />
     );
   }
 
@@ -224,29 +223,24 @@ function UnifiedPickEntryInner() {
     <div
       ref={selectionFlowRef}
       tabIndex={-1}
-      className="mx-auto max-w-xl scroll-mt-24 space-y-5 outline-none lg:max-w-5xl"
+      className="mx-auto max-w-2xl scroll-mt-24 space-y-3 outline-none lg:max-w-full lg:space-y-5"
     >
-      <header>
-        <p className="scl-eyebrow mb-1 text-[color:var(--scl-muted-data)]">
-          Board Record Entry
-        </p>
-        <div className="scl-section-mark">
-          <h1 className="scl-display text-2xl leading-tight font-semibold tracking-[0.04em] sm:text-3xl">
-            Log A Pick
-          </h1>
-          <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-relaxed">
-            Open a matchup and capture the best available pre-game price into
-            your public record.
-          </p>
-        </div>
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="scl-display text-3xl font-bold lg:text-[2.375rem] lg:leading-[2.625rem]">
+          Log a pick
+        </h1>
+        <span className="text-muted-foreground flex items-center gap-1.5 text-sm">
+          <LockKeyhole className="size-4 shrink-0" aria-hidden />
+          Pre-game only
+        </span>
       </header>
 
       <div
         className={cn(
-          "grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start",
+          "grid gap-5 lg:grid-cols-[minmax(0,1fr)_min(23.5rem,44%)] lg:items-start",
         )}
       >
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-2.5">
           {/*
             Mobile only: the slip lives in a dock that does not exist until
             something is in it, so on a phone this control was unreachable until
@@ -256,10 +250,7 @@ function UnifiedPickEntryInner() {
             switching in the slip are the same action.
           */}
           {isLg === false ? (
-            <div className="space-y-1.5 lg:hidden">
-              <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
-                Bet type
-              </p>
+            <div className="lg:hidden">
               <SlipModeToggle mode={mode} onChange={setMode} />
             </div>
           ) : null}
@@ -276,10 +267,31 @@ function UnifiedPickEntryInner() {
           title="Pick slip"
           countLabel={
             mode === "parlay"
-              ? `${selections.length} Leg${selections.length === 1 ? "" : "s"}`
-              : `${selections.length} Pick${selections.length === 1 ? "" : "s"}`
+              ? `${selections.length} leg${selections.length === 1 ? "" : "s"}`
+              : `${selections.length} pick${selections.length === 1 ? "" : "s"}`
           }
           oddsLabel={dockOdds}
+          conflict={Boolean(pendingConflict)}
+          detail={
+            selections.length === 1 && selections[0] ? (
+              <>
+                <PickMarks
+                  sport={selections[0].sport}
+                  eventLabel={selections[0].eventLabel}
+                />
+                <span className="truncate">{selections[0].selection}</span>
+                {selections[0].book && (
+                  <span className="scl-data shrink-0">
+                    {bookShort(selections[0].book)}
+                  </span>
+                )}
+              </>
+            ) : mode === "parlay" ? (
+              "Parlay"
+            ) : (
+              "Singles"
+            )
+          }
         >
           {slip}
         </MobileSlipDock>

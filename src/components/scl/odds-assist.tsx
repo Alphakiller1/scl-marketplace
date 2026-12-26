@@ -3,6 +3,13 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DayToggle } from "@/components/scl/day-toggle";
@@ -13,6 +20,7 @@ import { TeamMark } from "@/components/scl/team-mark";
 import { cn } from "@/lib/utils";
 import { formatOdds } from "@/lib/format";
 import { splitAltLadder } from "@/lib/alt-ladder";
+import { pickTeam } from "@/lib/pick-team";
 import { bookShort } from "@/lib/books";
 import { selectionForActiveBook } from "@/lib/game-picker";
 import { allGameLineLabels, isGameLineMarket } from "@/lib/market-kind";
@@ -74,7 +82,7 @@ type EventDetailData =
 const MARKET_ORDER = allGameLineLabels();
 
 const PROP_PILL_CLASS =
-  "scl-display h-8 rounded-full border px-2.5 text-sm leading-none font-semibold tracking-[0.04em] transition-colors";
+  "min-h-11 min-w-11 rounded-[10px] border px-2.5 text-sm leading-none font-semibold tracking-[0.04em] transition-colors";
 
 const PROP_PILL_ACTIVE =
   "border-[color:var(--scl-blue)] bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)]";
@@ -614,6 +622,14 @@ export function EventDetail({
         label={labelOverride ?? s.selection}
         oddsAmerican={priced.oddsAmerican}
         book={priced.book}
+        team={
+          s.side === event.away || s.side === event.home
+            ? pickTeam(s.side, event.sport)
+            : undefined
+        }
+        playerProp={!isGameMarket(s.market)}
+        fallback={Boolean(activeBook && priced.book !== activeBook)}
+        league={toHeadshotLeague(event.sport)}
         selected={selected}
         onClick={pick ? () => onPick(pick) : undefined}
       />
@@ -621,7 +637,7 @@ export function EventDetail({
   };
 
   const marketLabel = (market: string) => (
-    <p className="scl-data text-muted-foreground mb-1 text-[0.56rem] font-semibold tracking-[0.18em] uppercase">
+    <p className="scl-data text-muted-foreground mb-1 text-xs font-semibold tracking-[0.08em] uppercase">
       {market}
     </p>
   );
@@ -671,7 +687,7 @@ export function EventDetail({
       ? [
           {
             key: "props",
-            label: "Player Props",
+            label: "Player props",
             count: propSelections.length,
           },
         ]
@@ -685,6 +701,7 @@ export function EventDetail({
       : (tabs[0]?.key ?? "popular");
   const activeTab = tab && tabs.some((t) => t.key === tab) ? tab : defaultTab;
 
+  const overflowMarket = tabs.slice(3).find((t) => t.key === activeTab);
   const marketBlock = (market: string) => {
     const featured = shown.filter((s) => s.market === market && s.featured);
     const alt = altSections.find((a) => a.market === market);
@@ -693,7 +710,7 @@ export function EventDetail({
         {featured.length ? (
           <div>
             {marketLabel("Main line")}
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
               {featured.map((s, i) => renderChip(s, `main-${market}-${i}`))}
             </div>
           </div>
@@ -705,7 +722,7 @@ export function EventDetail({
                 ARE its lines, and calling them alternates reads as a sidebar to
                 something that isn't shown. */}
             {marketLabel(featured.length ? `Alternate ${market}` : market)}
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
               {alt.visible.map((s, i) => renderChip(s, `alt-${market}-${i}`))}
             </div>
             {alt.hidden > 0 || alt.expanded ? (
@@ -728,48 +745,87 @@ export function EventDetail({
   };
 
   return (
-    <div className="space-y-3 px-3 pt-0.5 pb-3">
-      {/* Market tabs — choose a bet type, then see only those prices. */}
-      {tabs.length > 1 ? (
+    <div className="@container/markets space-y-3 px-3 pt-0.5 pb-3">
+      {tabs.length > 1 && (
         <div
-          className="bg-card z-20 -mx-3 overflow-x-auto px-3 pb-1 sm:sticky sm:top-0"
-          role="tablist"
-          aria-label="Bet type"
+          role="group"
+          aria-label="Markets"
+          className="flex items-stretch border-b text-sm font-semibold @max-[16rem]/markets:grid @max-[16rem]/markets:grid-cols-2 @max-[10rem]/markets:grid-cols-1"
         >
-          <div className="flex w-max gap-1.5">
-            {tabs.map((t) => {
-              const active = t.key === activeTab;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setTab(t.key)}
-                  className={cn(
-                    PROP_PILL_CLASS,
-                    "shrink-0 whitespace-nowrap",
-                    active ? PROP_PILL_ACTIVE : PROP_PILL_IDLE,
-                  )}
+          {tabs.slice(0, 3).map((t) => (
+            <button
+              type="button"
+              key={t.key}
+              aria-pressed={t.key === activeTab}
+              onClick={() => setTab(t.key)}
+              className={cn(
+                "min-h-11 min-w-0 flex-1 border-b-2 px-1 [overflow-wrap:anywhere] sm:flex-initial sm:px-3",
+                t.key === activeTab
+                  ? "border-blue text-foreground"
+                  : "text-muted-foreground hover:text-foreground border-transparent",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+          {tabs.length > 3 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 border-b-2 px-1 [overflow-wrap:anywhere] sm:flex-initial sm:px-3",
+                  overflowMarket
+                    ? "border-blue"
+                    : "text-muted-foreground border-transparent",
+                )}
+              >
+                {overflowMarket?.label ?? "More"}
+                <ChevronDown className="size-4 shrink-0" aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="max-h-[60dvh] overflow-y-auto"
+              >
+                <DropdownMenuRadioGroup
+                  aria-label="More markets"
+                  value={activeTab}
+                  onValueChange={setTab}
                 >
-                  {t.label}
-                  <span className="scl-data ml-1.5 text-[0.7em] font-bold tabular-nums opacity-70">
-                    {t.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                  {tabs.slice(3).map((t) => (
+                    <DropdownMenuRadioItem
+                      closeOnClick
+                      key={t.key}
+                      value={t.key}
+                      className="min-h-11"
+                    >
+                      {t.label}
+                      <span className="scl-data ml-auto text-xs">
+                        {t.count}
+                      </span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
-      ) : null}
-
+      )}
+      {activeBook &&
+        shown.some((s) => {
+          const price = selectionForActiveBook(s, activeBook, event.sport);
+          return price.oddsAmerican !== null && price.book !== activeBook;
+        }) && (
+          <p className="text-muted-foreground text-sm">
+            Best marks prices from other books when {bookShort(activeBook)} has
+            no line.
+          </p>
+        )}
       {/* Popular — the main game lines, exactly what a book opens on. */}
       {activeTab === "popular" && featuredGroups.length ? (
         <section aria-label="Popular lines" className="space-y-2">
           {featuredGroups.map(([market, opts]) => (
             <div key={market}>
               {marketLabel(market)}
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
                 {opts.map((s, i) => renderChip(s, `${market}-${i}`))}
               </div>
             </div>
@@ -794,7 +850,7 @@ export function EventDetail({
       {/* Player props — search, stat pills, per-player accordions */}
       {activeTab === "props" && propSelections.length ? (
         <div className="space-y-2.5">
-          <div className="bg-card z-10 space-y-2 pb-1 lg:sticky lg:top-12">
+          <div className="space-y-2 pb-1">
             <input
               type="text"
               value={query}
@@ -867,7 +923,7 @@ export function EventDetail({
                       league={toHeadshotLeague(event.sport)}
                       size={28}
                     />
-                    <span className="min-w-0 flex-1 truncate font-medium">
+                    <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
                       {player}
                     </span>
                     <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
@@ -889,7 +945,7 @@ export function EventDetail({
                       {visibleMarkets.map(([market, opts]) => (
                         <div key={market}>
                           {marketLabel(market)}
-                          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
                             {opts.map((s, i) =>
                               renderChip(
                                 s,
@@ -923,7 +979,7 @@ export function EventDetail({
             })}
           </div>
           {playerGroups.length === 0 ? (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
               {q
                 ? `No players match “${query}”.`
                 : propMarket
@@ -942,7 +998,7 @@ function DetailSkeleton() {
   return (
     <div className="space-y-1.5" aria-hidden>
       <Skeleton className="h-2.5 w-16 rounded" />
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-10 w-20 rounded-md" />
         ))}

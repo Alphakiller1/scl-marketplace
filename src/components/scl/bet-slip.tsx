@@ -1,29 +1,34 @@
 "use client";
 
-import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  ChevronDown,
+  NotebookPen,
+  ReceiptText,
+  X,
+} from "lucide-react";
 
 import { BettingTitle } from "@/components/scl/betting-title";
 import { BookMark } from "@/components/scl/book-mark";
-import { LeagueRef, TeamRef, isTeamSide } from "@/components/scl/entity-marks";
+import { PickMarks } from "@/components/scl/pick-marks";
 import { SlipConflictPrompt } from "@/components/scl/slip-conflict-prompt";
 import { SlipModeToggle } from "@/components/scl/slip-mode-toggle";
 import { useSlipStore } from "@/components/scl/slip-store";
 import { StakeInput } from "@/components/scl/stake-input";
 import { StakeQuickChips } from "@/components/scl/stake-quick-chips";
-import { StatValue } from "@/components/scl/stat-value";
+
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+
 import { formatOdds } from "@/lib/format";
 import {
   americanToDecimal,
   combineDecimalOdds,
   decimalToAmerican,
 } from "@/lib/odds";
-import { bookShort, isBookKey, type BookKey } from "@/lib/books";
+import { bookShort, isBookKey } from "@/lib/books";
+import { pickTeam } from "@/lib/pick-team";
 import { cn } from "@/lib/utils";
-
-const SUBMIT_CTA = "scl-cta-brand";
 
 /**
  * Unified sportsbook-style bet slip (M5 PR-3 / PR-4).
@@ -96,315 +101,414 @@ export function BetSlip({
     (mode === "singles" && !canSubmitSingles) ||
     (mode === "parlay" && !canSubmitParlay);
 
-  let submitLabel = "Submit";
-  if (submitting) submitLabel = "Submitting…";
-  else if (mode === "singles" && selections.length === 1)
-    submitLabel = "Submit Play";
-  else if (mode === "singles" && selections.length > 1)
-    submitLabel = `Submit ${selections.length} Plays`;
-  else if (mode === "parlay") submitLabel = "Submit parlay";
-
-  let gateReason: string | null = null;
-  if (singlesEmpty) gateReason = "Tap a line on the board to build your slip.";
-  else if (parlayNeedLegs)
-    gateReason = "Add at least 2 legs, or switch to Singles.";
-  else if (parlayBlockedByConflicts)
-    gateReason = "Remove conflicting legs before submitting this parlay.";
-
-  const bookKeys = [
-    ...new Set(
-      selections
-        .map((s) => (s.book && isBookKey(s.book) ? s.book : null))
-        .filter((b): b is BookKey => b != null),
-    ),
-  ];
-  const activeBookLabel =
-    bookKeys.length === 1
-      ? bookShort(bookKeys[0]!)
-      : bookKeys.length > 1
-        ? "MIXED BOOKS"
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    // A keyboard can shrink the list after focus has already scrolled the
+    // input into view. Scroll just the list so the footer stays in place.
+    const observer = new ResizeObserver(() => {
+      const field = document.activeElement;
+      if (
+        !(field instanceof HTMLElement) ||
+        !body.contains(field) ||
+        !field.matches("input, textarea")
+      )
+        return;
+      const bounds = body.getBoundingClientRect();
+      const rect = field.getBoundingClientRect();
+      if (rect.bottom > bounds.bottom || rect.top < bounds.top) {
+        body.scrollTop +=
+          rect.top -
+          bounds.top -
+          Math.max(0, (bounds.height - rect.height) / 2);
+      }
+    });
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (pendingConflict && bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [pendingConflict]);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const parlay = mode === "parlay";
+  const batch = !parlay && selections.length > 1;
+  const submitLabel = submitting
+    ? "Logging…"
+    : parlay
+      ? "Log parlay"
+      : batch
+        ? "Log picks"
+        : "Log pick";
+  const risk = parlay ? parlayUnits : singlesStake;
+  const profit = parlay ? parlayToWin : singlesToWin;
+  const count = selections.length;
+  const gateReason = singlesEmpty
+    ? "Choose a price to add your first pick."
+    : parlayNeedLegs
+      ? "Choose at least two legs or switch to Singles."
+      : parlayBlockedByConflicts
+        ? "Remove conflicting legs before logging this parlay."
         : null;
-
-  if (selections.length === 0) {
-    return (
-      <Card
-        className={cn(
-          "scl-elevated space-y-3 border border-[color:var(--scl-line)] p-4 sm:p-5",
-          className,
-        )}
-      >
-        <SlipModeToggle mode={mode} onChange={setMode} />
-        <p className="text-muted-foreground text-sm">
-          Tap market chips to add lines. Choose Singles or Parlay in this slip —
-          you never leave the board.
-        </p>
-      </Card>
-    );
-  }
-
   return (
-    <Card
+    <section
+      aria-label="Pick slip"
       className={cn(
-        "scl-elevated space-y-4 border border-[color:color-mix(in_srgb,var(--scl-blue)_32%,var(--scl-line))] p-4 sm:p-5",
+        "bg-card text-card-foreground flex min-h-0 flex-col overflow-y-auto px-4 [overflow-wrap:anywhere] lg:max-h-[calc(100dvh-6rem)] lg:rounded-2xl lg:border lg:shadow-sm",
         className,
       )}
     >
-      <SlipModeToggle mode={mode} onChange={setMode} />
+      <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 pr-10 lg:pr-0">
+        <ReceiptText
+          aria-hidden
+          className="size-5 text-[color:var(--scl-pink-text)]"
+        />
+        <h2 className="scl-display text-2xl font-bold">Pick slip</h2>
+        {count > 0 && (
+          <span className="bg-surface-2 text-muted-foreground rounded-md px-2 py-1 text-xs font-semibold">
+            <span className="scl-data">{count}</span> {parlay ? "leg" : "pick"}
+            {count === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+      <div
+        ref={bodyRef}
+        className="min-h-24 [scrollbar-width:thin] overflow-y-auto overscroll-contain"
+      >
+        <SlipModeToggle mode={mode} onChange={setMode} />
+        {!count ? (
+          <p className="text-muted-foreground py-4 text-sm">{gateReason}</p>
+        ) : null}
+        {pendingConflict ? (
+          <SlipConflictPrompt
+            message={pendingConflict.conflict.message}
+            incomingLabel={`${pendingConflict.pick.selection} · ${formatOdds(pendingConflict.pick.oddsAmerican)}`}
+            onCancel={resolveConflictCancel}
+            onReplace={resolveConflictReplace}
+          />
+        ) : null}
 
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
-            {mode === "singles"
-              ? `Singles · ${selections.length} pick${selections.length === 1 ? "" : "s"}`
-              : `Parlay · ${selections.length}-leg${selections.length === 1 ? "" : "s"}`}
-            {activeBookLabel ? ` · ${activeBookLabel}` : ""}
-          </p>
-          {mode === "parlay" && combinedAmerican != null ? (
-            <StatValue tone="pink" className="mt-0.5 text-lg font-bold">
-              {formatOdds(combinedAmerican)}
-            </StatValue>
-          ) : mode === "singles" ? (
-            <p className="scl-data text-muted-foreground mt-0.5 text-xs">
-              Risk {singlesStake.toFixed(2).replace(/\.00$/, "")}u
+        {internalConflicts.length > 0 ? (
+          <div
+            role="status"
+            className="rounded-lg border border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] p-3 text-sm"
+          >
+            <p className="text-foreground font-semibold">
+              Conflicting parlay legs
             </p>
-          ) : (
-            <p className="text-muted-foreground mt-0.5 text-xs">
-              Add 2+ legs to combine
+            <p className="text-muted-foreground mt-1">
+              {internalConflicts[0]?.message} Remove one of the conflicting legs
+              below.
+            </p>
+          </div>
+        ) : null}
+
+        <ul className="divide-y">
+          {selections.map((s) => {
+            const open = expanded === s.id;
+            const matchup = s.eventLabel
+              ?.split(" @ ")
+              .map((n) => pickTeam(n, s.sport).shortName)
+              .join(" @ ");
+            const book = s.book ? bookShort(s.book) : "Source unknown";
+            const info = (
+              <>
+                <span className="flex items-center gap-1">
+                  <BettingTitle
+                    text={s.selection}
+                    className="text-base leading-tight font-bold"
+                  />
+                  {batch && (
+                    <ChevronDown
+                      aria-hidden
+                      className={cn("size-4 shrink-0", open && "rotate-180")}
+                    />
+                  )}
+                </span>
+                <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                  <PickMarks sport={s.sport} eventLabel={s.eventLabel} />
+                  <span title={s.eventLabel}>
+                    {batch || parlay
+                      ? (matchup ?? s.sport)
+                      : (s.eventLabel ?? s.sport)}
+                    {parlay && (
+                      <>
+                        {" "}
+                        · {book} · {s.market}
+                      </>
+                    )}
+                  </span>
+                </span>
+                {!parlay && (
+                  <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs font-medium">
+                    {s.book && isBookKey(s.book) && (
+                      <BookMark bookKey={s.book} size={16} />
+                    )}
+                    {book} · {s.market}
+                    <span className="scl-data text-foreground text-sm font-bold">
+                      {formatOdds(s.oddsAmerican)}
+                    </span>
+                  </span>
+                )}
+              </>
+            );
+            const units = (
+              <UnitField
+                id={`units-${s.id}`}
+                label={`Units for ${s.selection}${s.eventLabel ? " · " + s.eventLabel : ""}`}
+                value={s.units}
+                disabled={s.isSupermax}
+                onChange={(n) => setSelectionUnits(s.id, n)}
+                compact={batch}
+              />
+            );
+            return (
+              <li key={s.id} className={parlay ? "py-1" : "py-2"}>
+                <div className="flex items-center gap-1">
+                  {batch ? (
+                    <button
+                      type="button"
+                      className="min-h-11 min-w-0 flex-1 space-y-0.5 rounded-md text-left"
+                      aria-expanded={open}
+                      onClick={() => setExpanded(open ? null : s.id)}
+                    >
+                      <span className="sr-only">Pick details for </span>
+                      {info}
+                    </button>
+                  ) : (
+                    <div className="min-w-0 flex-1 space-y-0.5">{info}</div>
+                  )}
+                  {parlay && (
+                    <span className="scl-data text-sm font-bold">
+                      {formatOdds(s.oddsAmerican)}
+                    </span>
+                  )}
+                  {batch && units}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${s.selection}${s.eventLabel ? " · " + s.eventLabel : ""}`}
+                    onClick={() => removeSelection(s.id)}
+                    className="text-muted-foreground hover:bg-surface-2 hover:text-foreground -mr-2 grid size-11 shrink-0 place-items-center rounded-lg"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </div>
+                {!parlay && (!batch || open) && (
+                  <div className="mt-2 space-y-2 border-t pt-2">
+                    {batch ? (
+                      <div className="flex justify-between text-sm">
+                        Potential profit{" "}
+                        <span className="scl-data">
+                          {s.units > 0 && Math.abs(s.oddsAmerican) >= 100
+                            ? `+${(s.units * (americanToDecimal(s.oddsAmerican) - 1)).toFixed(2)}U`
+                            : "—"}
+                        </span>
+                      </div>
+                    ) : (
+                      units
+                    )}
+                    <UnitOptions
+                      value={s.units}
+                      supermax={s.isSupermax}
+                      onChange={(n) => setSelectionUnits(s.id, n)}
+                      onSupermax={(v) => setSelectionSupermax(s.id, v)}
+                    />
+                    <details className="group/notes border-t">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
+                        <NotebookPen className="size-4" aria-hidden />
+                        {s.notes ? "Edit analysis" : "Add analysis"}
+                        <span className="sr-only"> for {s.selection}</span>
+                        <span className="text-muted-foreground text-xs">
+                          {s.notes
+                            ? s.notesPublic
+                              ? "Public"
+                              : "Private"
+                            : "Optional"}
+                        </span>
+                        <ChevronDown
+                          aria-hidden
+                          className="ml-auto size-4 group-open/notes:rotate-180"
+                        />
+                      </summary>
+                      <div className="pb-3">
+                        <label htmlFor={`analysis-${s.id}`} className="sr-only">
+                          Analysis for {s.selection}
+                        </label>
+                        <textarea
+                          id={`analysis-${s.id}`}
+                          value={s.notes}
+                          onChange={(event) =>
+                            setSelectionNotes(s.id, event.target.value)
+                          }
+                          placeholder="Why this pick?"
+                          maxLength={1000}
+                          rows={3}
+                          className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring min-h-20 w-full resize-y rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:outline-none lg:text-sm"
+                        />
+                        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={s.notesPublic}
+                            onChange={(event) =>
+                              setSelectionNotesPublic(
+                                s.id,
+                                event.target.checked,
+                              )
+                            }
+                            className="size-4 rounded border-[color:var(--scl-line)]"
+                          />
+                          Show analysis on the public pick card
+                        </label>
+                        <p className="text-muted-foreground text-xs">
+                          Analysis locks when the pick is graded.
+                        </p>
+                      </div>
+                    </details>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {batch && (
+          <p className="text-muted-foreground border-t py-2 text-xs">
+            Open a pick for quick units, Supermax and analysis.
+          </p>
+        )}
+        {parlay && count > 0 && (
+          <div className="space-y-2 border-t py-2">
+            {combinedAmerican !== null && (
+              <div className="flex justify-between text-sm font-semibold">
+                <span>
+                  Combined odds
+                  {new Set(selections.map((s) => s.book).filter(Boolean)).size >
+                    1 && (
+                    <span className="text-muted-foreground text-xs">
+                      {" "}
+                      · Mixed books
+                    </span>
+                  )}
+                </span>
+                <span className="scl-data text-base font-bold text-[color:var(--scl-pink-text)]">
+                  {formatOdds(combinedAmerican)}
+                </span>
+              </div>
+            )}
+            <UnitField
+              id="parlay-units"
+              label="Parlay units"
+              value={parlayUnits}
+              disabled={parlayIsSupermax}
+              onChange={setParlayUnits}
+            />
+            <UnitOptions
+              value={parlayUnits}
+              supermax={parlayIsSupermax}
+              onChange={setParlayUnits}
+              onSupermax={setParlaySupermax}
+            />
+          </div>
+        )}
+      </div>
+      {count > 0 && (
+        <footer className="shrink-0 space-y-2 border-t py-3 text-sm">
+          {gateReason && (
+            <p role="status" className="text-muted-foreground">
+              {gateReason}
             </p>
           )}
-        </div>
-        <div className="text-right">
-          <p className="text-muted-foreground text-xs">To win</p>
-          <StatValue tone="pink" className="text-lg font-bold">
-            {mode === "singles"
-              ? singlesToWin > 0
-                ? `+${singlesToWin.toFixed(2)}u`
-                : "—"
-              : parlayToWin != null
-                ? `+${parlayToWin.toFixed(2)}u`
-                : "—"}
-          </StatValue>
-        </div>
-      </div>
+          <div className="text-muted-foreground flex flex-wrap justify-between gap-x-2">
+            <span>
+              Total risk{" "}
+              <strong className="scl-data text-foreground">
+                {risk.toFixed(2).replace(/\.00$/, "")}U
+              </strong>
+            </span>
+            <span>
+              Potential profit{" "}
+              <strong className="scl-data text-foreground">
+                {profit && profit > 0 ? `+${profit.toFixed(2)}U` : "—"}
+              </strong>
+            </span>
+          </div>
+          <Button
+            type="button"
+            onClick={onSubmit}
+            disabled={submitDisabled}
+            aria-busy={submitting}
+            className="scl-cta-brand scl-pick-action h-auto min-h-12 w-full"
+          >
+            {submitLabel}
+            <ArrowRight aria-hidden />
+          </Button>
+        </footer>
+      )}
+    </section>
+  );
+}
 
-      {pendingConflict ? (
-        <SlipConflictPrompt
-          message={pendingConflict.conflict.message}
-          incomingLabel={`${pendingConflict.pick.selection} · ${formatOdds(pendingConflict.pick.oddsAmerican)}`}
-          onCancel={resolveConflictCancel}
-          onReplace={resolveConflictReplace}
+type Units = { value: number; onChange: (n: number) => void };
+function UnitField({
+  id,
+  label,
+  value,
+  onChange,
+  disabled,
+  compact,
+}: Units & {
+  id: string;
+  label: string;
+  disabled: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-2 text-sm font-semibold">
+      {!compact && "Units"}
+      <span className="relative">
+        <StakeInput
+          id={id}
+          aria-label={label}
+          value={value}
+          disabled={disabled}
+          onValueChange={onChange}
+          className={cn(
+            "scl-data h-11 rounded-lg pr-5 pl-2 text-base md:text-base",
+            compact ? "w-[4.75rem]" : "w-28",
+          )}
         />
-      ) : null}
-
-      {internalConflicts.length > 0 ? (
-        <div
-          role="status"
-          className="rounded-lg border border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] p-3 text-xs"
+        <span
+          className="scl-data text-muted-foreground pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs"
+          aria-hidden
         >
-          <p className="text-foreground font-semibold">
-            Same-market conflict in this parlay
-          </p>
-          <p className="text-muted-foreground mt-1">
-            {internalConflicts[0]?.message} Remove one of the conflicting legs
-            below.
-          </p>
-        </div>
-      ) : null}
+          U
+        </span>
+      </span>
+    </label>
+  );
+}
 
-      <ul className="space-y-3">
-        {selections.map((s) => {
-          return (
-            <li
-              key={s.id}
-              className="border-border rounded-[12px] border bg-[color:var(--scl-ink-800)] p-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex min-w-0 items-start gap-2">
-                  {isTeamSide(s.side) && s.sport ? (
-                    <TeamRef
-                      name={s.side}
-                      sport={s.sport}
-                      size="sm"
-                      className="mt-0.5"
-                    />
-                  ) : null}
-                  <div className="min-w-0">
-                    <BettingTitle
-                      as="p"
-                      text={s.selection}
-                      className="scl-display text-sm font-bold tracking-[0.02em] break-words uppercase"
-                    />
-                    {/*
-                      A moneyline names its own team; "Over 5.5" and a player
-                      prop name nothing. Without the fixture a capper building a
-                      slip across several games cannot tell which total belongs
-                      to which one — and neither can anyone reading it back.
-                    */}
-                    {s.eventLabel ? (
-                      <p className="text-muted-foreground mt-0.5 truncate text-xs">
-                        {s.eventLabel}
-                      </p>
-                    ) : null}
-                    <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-                      <span>{s.market}</span>
-                      {s.sport ? (
-                        <LeagueRef sport={s.sport} league={s.league} markOnly />
-                      ) : null}
-                      {s.sport ? (
-                        <span className="scl-data tracking-[0.06em] uppercase">
-                          {s.league?.trim() || s.sport}
-                        </span>
-                      ) : null}
-                      <span className="scl-data text-foreground font-semibold">
-                        {formatOdds(s.oddsAmerican)}
-                      </span>
-                      {s.book && isBookKey(s.book) ? (
-                        <span className="inline-flex items-center gap-1">
-                          <BookMark bookKey={s.book} size={16} />
-                          <span className="scl-data tracking-[0.06em] uppercase">
-                            {bookShort(s.book)}
-                          </span>
-                        </span>
-                      ) : null}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Remove ${s.selection}`}
-                  onClick={() => removeSelection(s.id)}
-                  className="text-muted-foreground hover:text-foreground hover:bg-surface-2 min-h-11 min-w-11 shrink-0 rounded-md p-1.5"
-                >
-                  <X className="size-5" />
-                </button>
-              </div>
-
-              {mode === "singles" ? (
-                <div className="mt-3 space-y-2">
-                  <div className="grid grid-cols-2 items-end gap-2">
-                    <div className="space-y-1">
-                      <Label htmlFor={`units-${s.id}`}>Units</Label>
-                      <StakeInput
-                        id={`units-${s.id}`}
-                        value={s.units}
-                        disabled={s.isSupermax}
-                        onValueChange={(n) => setSelectionUnits(s.id, n)}
-                      />
-                    </div>
-                    <div className="text-right">
-                      <p className="text-muted-foreground text-xs">To win</p>
-                      <StatValue tone="pink" className="text-base font-bold">
-                        {s.units > 0 && Math.abs(s.oddsAmerican) >= 100
-                          ? `+${(s.units * (americanToDecimal(s.oddsAmerican) - 1)).toFixed(2)}u`
-                          : "—"}
-                      </StatValue>
-                    </div>
-                  </div>
-                  {!s.isSupermax ? (
-                    <StakeQuickChips
-                      value={s.units}
-                      onChange={(u) => setSelectionUnits(s.id, u)}
-                    />
-                  ) : null}
-                  <label className="border-border bg-surface-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold">
-                    <input
-                      type="checkbox"
-                      checked={s.isSupermax}
-                      onChange={(event) =>
-                        setSelectionSupermax(s.id, event.target.checked)
-                      }
-                      className="size-4"
-                    />
-                    Daily Supermax · 20u
-                  </label>
-                  <p className="text-muted-foreground text-xs">
-                    Enter 0.01–10 units, or designate one 20u Supermax per day.
-                  </p>
-                  <details className="border-border mt-3 rounded-lg border bg-[color:var(--scl-ink-900)] p-3">
-                    <summary className="cursor-pointer text-sm font-semibold">
-                      Analysis for {s.selection} (optional)
-                    </summary>
-                    <div className="mt-3 space-y-2">
-                      <Label htmlFor={`analysis-${s.id}`} className="sr-only">
-                        Analysis for {s.selection}
-                      </Label>
-                      <textarea
-                        id={`analysis-${s.id}`}
-                        value={s.notes}
-                        onChange={(event) =>
-                          setSelectionNotes(s.id, event.target.value)
-                        }
-                        placeholder="Optional. Why this number — keep it factual."
-                        maxLength={1000}
-                        rows={3}
-                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring min-h-20 w-full resize-y rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:outline-none lg:text-sm"
-                      />
-                      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={s.notesPublic}
-                          onChange={(event) =>
-                            setSelectionNotesPublic(s.id, event.target.checked)
-                          }
-                          className="size-4 rounded border-[color:var(--scl-line)]"
-                        />
-                        Show this analysis on its public pick card
-                      </label>
-                      <p className="text-muted-foreground text-xs">
-                        Each pick keeps its own analysis. Analysis locks when
-                        the pick grades.
-                      </p>
-                    </div>
-                  </details>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-
-      {mode === "parlay" ? (
-        <div className="space-y-1.5">
-          <Label htmlFor="parlay-units">Stake (units)</Label>
-          <StakeInput
-            id="parlay-units"
-            value={parlayUnits}
-            disabled={parlayIsSupermax}
-            onValueChange={setParlayUnits}
-          />
-          {!parlayIsSupermax ? (
-            <StakeQuickChips value={parlayUnits} onChange={setParlayUnits} />
-          ) : null}
-          <label className="border-border bg-surface-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold">
-            <input
-              type="checkbox"
-              checked={parlayIsSupermax}
-              onChange={(event) => setParlaySupermax(event.target.checked)}
-              className="size-4"
-            />
-            Daily Supermax parlay · 20u
-          </label>
-          <p className="text-muted-foreground text-xs">
-            Enter 0.01–10 units, or designate this parlay as your one 20u
-            Supermax for the day.
-          </p>
-        </div>
-      ) : null}
-
-      {gateReason ? (
-        <p className="text-muted-foreground text-xs" role="status">
-          {gateReason}
-        </p>
-      ) : null}
-
-      <Button
-        type="button"
-        onClick={onSubmit}
-        disabled={submitDisabled}
-        className={`min-h-12 w-full text-base ${SUBMIT_CTA}`}
-      >
-        {submitLabel}
-      </Button>
-    </Card>
+function UnitOptions({
+  value,
+  supermax,
+  onChange,
+  onSupermax,
+}: Units & { supermax: boolean; onSupermax: (v: boolean) => void }) {
+  return (
+    <div>
+      {!supermax && <StakeQuickChips value={value} onChange={onChange} />}
+      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
+        <input
+          type="checkbox"
+          className="accent-blue size-4"
+          checked={supermax}
+          onChange={(e) => onSupermax(e.target.checked)}
+        />
+        Daily Supermax <span className="scl-data">20U</span>
+      </label>
+      <p className="text-muted-foreground text-xs">
+        <span className="scl-data">0.01–10</span> units, or one{" "}
+        <span className="scl-data">20U</span> Supermax per day.
+      </p>
+    </div>
   );
 }

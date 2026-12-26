@@ -12,17 +12,12 @@ import { createPortal } from "react-dom";
 /** Never changes, so the store never notifies. Hoisted to keep it referentially stable. */
 const subscribeToNothing = () => () => {};
 
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 /**
  * Mobile sticky slip bar — SCL-DESIGN-SPEC STICKY SLIP BAR recipe.
- * Fixed bottom, 56px, pink-deep border, the one permitted gradient, VIEW SLIP CTA.
+ * Fixed bottom, theme-aware surface with a pink edge and a View slip action.
  *
  * The bar is rendered into `document.body` rather than left where the component
  * sits. `position: fixed` resolves against the nearest ancestor carrying a
@@ -87,6 +82,8 @@ function useVisualViewportAnchor(mounted: boolean) {
 export function MobileSlipDock({
   title,
   countLabel,
+  detail,
+  conflict,
   oddsLabel,
   children,
   className,
@@ -94,6 +91,8 @@ export function MobileSlipDock({
   title: string;
   /** e.g. "1 LEG" / "3 LEGS" */
   countLabel: string;
+  detail?: ReactNode;
+  conflict?: boolean;
   /** Combined or single-leg American odds, or null when not yet combinable. */
   oddsLabel?: string | null;
   children: ReactNode;
@@ -112,38 +111,69 @@ export function MobileSlipDock({
   );
   const anchorRef = useVisualViewportAnchor(mounted);
 
+  // The bar hides for a keyboard. The open sheet must instead stay usable
+  // within the visible area, including on browsers that only resize visualViewport.
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!open || !vv) return;
+    function sync() {
+      const sheet = sheetRef.current;
+      if (!sheet || !vv) return;
+      sheet.style.maxHeight = `min(85dvh, ${vv.height}px)`;
+      sheet.style.bottom = `${Math.max(0, document.documentElement.clientHeight - vv.height - vv.offsetTop)}px`;
+    }
+    const frame = requestAnimationFrame(sync);
+    vv.addEventListener("resize", sync);
+    vv.addEventListener("scroll", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      vv.removeEventListener("resize", sync);
+      vv.removeEventListener("scroll", sync);
+    };
+  }, [open]);
+
+  // Large text can wrap the bar. Reserve its actual height at the end of the slate.
+  const spacerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = anchorRef.current;
+    const spacer = spacerRef.current;
+    if (!mounted || !bar || !spacer) return;
+    const observer = new ResizeObserver(() => {
+      spacer.style.height = `${bar.offsetHeight}px`;
+    });
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [mounted, anchorRef]);
+
   const bar = (
     <div
       ref={anchorRef}
       // `lg:hidden` is repeated here because the portal lifts this out of the
       // wrapper below that carries it.
-      className="fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden"
+      className="@container/dock fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      <div
-        className="mb-3 flex h-14 items-center gap-3 rounded-[14px] border px-4"
-        style={{
-          background: "linear-gradient(180deg,#1E2940,#141C2C)",
-          borderColor: "var(--scl-pink-deep)",
-          boxShadow: "var(--scl-shadow-slip)",
-        }}
-      >
-        <span className="scl-display min-w-0 flex-1 truncate text-base font-bold tracking-[0.05em] text-[color:var(--scl-text)] uppercase">
-          {countLabel}
-        </span>
-        {oddsLabel ? (
-          <span className="scl-data text-foreground shrink-0 text-[15px] font-semibold">
-            {oddsLabel}
-          </span>
-        ) : null}
+      <div className="bg-card text-card-foreground border-t-pink mb-2 flex min-h-16 items-center gap-2 rounded-2xl border border-t-2 px-3 py-2 shadow-[var(--scl-shadow-slip)] @max-[15rem]/dock:mb-1 @max-[15rem]/dock:flex-col @max-[15rem]/dock:items-stretch @max-[15rem]/dock:gap-1 @max-[15rem]/dock:p-1">
+        <div className="min-w-0 flex-1" aria-live="polite">
+          <div className="flex flex-wrap items-center gap-x-2 font-semibold">
+            <span>{countLabel}</span>
+            {oddsLabel && <span className="scl-data">{oddsLabel}</span>}
+          </div>
+          {detail && (
+            <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              {detail}
+            </div>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="scl-cta-brand h-11 shrink-0 px-4 text-[15px]"
+          className="scl-cta-brand scl-pick-action min-h-11 max-w-[46%] px-3 @max-[15rem]/dock:max-w-none"
           aria-haspopup="dialog"
           aria-expanded={open}
         >
-          View Slip
+          {conflict ? "Review conflict" : "View slip"}
         </button>
       </div>
     </div>
@@ -152,7 +182,8 @@ export function MobileSlipDock({
   return (
     <div className={cn("lg:hidden", className)}>
       <div
-        className="h-[calc(56px+env(safe-area-inset-bottom,0px)+0.75rem)]"
+        ref={spacerRef}
+        className="h-[calc(80px+env(safe-area-inset-bottom,0px)+0.75rem)]"
         aria-hidden
       />
 
@@ -162,12 +193,11 @@ export function MobileSlipDock({
         <SheetContent
           side="bottom"
           showCloseButton
-          className="max-h-[85vh] gap-0 overflow-y-auto rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom,0px)]"
+          ref={sheetRef}
+          className="max-h-[85dvh] gap-0 overflow-hidden rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom,0px)] motion-reduce:transition-none [&>[data-slot=sheet-close]]:top-1.5 [&>[data-slot=sheet-close]]:right-1.5 [&>[data-slot=sheet-close]]:size-11"
         >
-          <SheetHeader className="border-border border-b px-4 py-3">
-            <SheetTitle>{title}</SheetTitle>
-          </SheetHeader>
-          <div className="p-4">{children}</div>
+          <SheetTitle className="sr-only">{title}</SheetTitle>
+          {children}
         </SheetContent>
       </Sheet>
     </div>

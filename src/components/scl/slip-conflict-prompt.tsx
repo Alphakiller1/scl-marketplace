@@ -26,7 +26,7 @@ export function SlipConflictPrompt({
       aria-labelledby="slip-conflict-title"
       aria-describedby="slip-conflict-desc"
       className={cn(
-        "space-y-3 rounded-lg border border-[color:var(--scl-line)] bg-[color:var(--scl-ink-700)] p-3",
+        "my-2 space-y-3 rounded-lg border border-[color:var(--scl-line)] bg-[color:var(--scl-ink-700)] p-3",
         className,
       )}
     >
@@ -37,7 +37,7 @@ export function SlipConflictPrompt({
         >
           Replace conflicting leg?
         </p>
-        <p id="slip-conflict-desc" className="text-muted-foreground text-xs">
+        <p id="slip-conflict-desc" className="text-muted-foreground text-sm">
           {message}
           {incomingLabel ? (
             <>
@@ -55,14 +55,14 @@ export function SlipConflictPrompt({
         <button
           type="button"
           onClick={onReplace}
-          className="scl-cta-brand min-h-11 px-4"
+          className="scl-cta-brand scl-pick-action min-h-11 px-4"
         >
           Replace
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="scl-cta-nav min-h-11 px-4"
+          className="scl-cta-nav scl-pick-action min-h-11 px-4"
         >
           Cancel
         </button>

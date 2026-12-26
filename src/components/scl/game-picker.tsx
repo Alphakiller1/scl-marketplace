@@ -1,16 +1,22 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { ChevronDown, LayoutGrid, Lock, Search } from "lucide-react";
+import { ChevronDown, Clock3, CalendarDays, Search } from "lucide-react";
 import { toast } from "sonner";
 
-import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
 import { BookMark } from "@/components/scl/book-mark";
 import { DayToggle } from "@/components/scl/day-toggle";
 import { EventDetail, type OddsPick } from "@/components/scl/odds-assist";
 import { LeagueMark } from "@/components/scl/league-mark";
 import { SkeletonCard } from "@/components/scl/states";
-import { TeamMark } from "@/components/scl/team-mark";
+import { PickMarks } from "@/components/scl/pick-marks";
 import { bookLabel, bookShort } from "@/lib/books";
 import {
   categoryCounts,
@@ -24,11 +30,12 @@ import { loadOddsSlate } from "@/lib/odds-slate-client";
 import {
   etTimeLabel,
   filterBySlateDay,
+  slateDateLabel,
   slateGroupKey,
   slateGroupLabel,
   type SlateDay,
 } from "@/lib/slate";
-import { getTeamIdentity } from "@/lib/teams";
+import { pickTeam } from "@/lib/pick-team";
 import { cn } from "@/lib/utils";
 import type { OddsEvent, OddsSelection } from "@/lib/odds-board";
 
@@ -226,100 +233,77 @@ export function GamePicker({
   ].filter((pill) => pill.key === "all" || pill.count > 0);
 
   return (
-    <Card className={cn("scl-elevated relative space-y-3 p-4", className)}>
-      <div className="scl-section-mark flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <LayoutGrid
-            className="size-4 text-[color:var(--scl-blue)]"
+    <section
+      aria-label="Market board"
+      className={cn(
+        "bg-card border-border min-w-0 rounded-[14px] border",
+        className,
+      )}
+    >
+      <div className="grid min-w-0 grid-cols-1 gap-2 p-2.5 sm:gap-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <DayToggle
+            day={day}
+            todayCount={todayEvents.length}
+            upcomingCount={upcomingEvents.length}
+            loading={loading}
+            onChange={(d) => {
+              setDayChoice(d);
+              setOpenId(null);
+            }}
+          />
+
+          <BookMenu activeBook={bookChoice} onChange={setBookChoice} />
+        </div>
+        <label className="relative block">
+          <span className="sr-only">Search teams, leagues, or matchups</span>
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[color:var(--scl-muted-data)]"
             aria-hidden
           />
-          <h2 className="scl-display text-sm font-semibold tracking-[0.08em] uppercase">
-            Market Board
-          </h2>
-        </div>
-        <span
-          className="scl-data inline-flex items-center gap-1.5 rounded-full border border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] px-2.5 py-1 text-[0.625rem] font-semibold tracking-[0.08em] text-[color:var(--scl-muted-data)] uppercase"
-          title="SCL accepts pre-game picks only — no live betting"
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search teams or matchups"
+            className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-full rounded-lg border bg-transparent py-2 pr-3 pl-10 text-base shadow-xs focus-visible:ring-[3px] focus-visible:outline-none lg:text-sm"
+          />
+        </label>
+
+        <div
+          className="flex min-w-0 flex-wrap gap-1 sm:gap-1.5"
+          role="group"
+          aria-label="Filter by sport"
         >
-          <Lock className="size-3 shrink-0" aria-hidden />
-          {loading ? "…" : visible.length} pre-game
-        </span>
-      </div>
-
-      <BookRail activeBook={bookChoice} onChange={setBookChoice} />
-
-      <DayToggle
-        day={day}
-        todayCount={todayEvents.length}
-        upcomingCount={upcomingEvents.length}
-        loading={loading}
-        onChange={(d) => {
-          setDayChoice(d);
-          setOpenId(null);
-        }}
-      />
-
-      <label className="relative block">
-        <span className="sr-only">Search teams, leagues, or matchups</span>
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[color:var(--scl-muted-data)]"
-          aria-hidden
-        />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search teams, leagues, or matchups…"
-          className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-full rounded-lg border bg-transparent py-2 pr-3 pl-10 text-base shadow-xs focus-visible:ring-[3px] focus-visible:outline-none lg:text-sm"
-        />
-      </label>
-
-      <div
-        className="flex flex-wrap gap-2 pb-1"
-        role="group"
-        aria-label="Filter by sport"
-      >
-        {categoryPills.map((p) => {
-          const active = category === p.key;
-          return (
-            <button
-              key={p.key}
-              type="button"
-              onClick={() => {
-                setCategory(p.key);
-                setOpenId(null);
-              }}
-              aria-pressed={active}
-              className={cn(
-                "scl-display flex h-11 shrink-0 items-center gap-2 rounded-[22px] border px-3.5 text-[15px] font-semibold tracking-[0.05em] transition-opacity",
-                active
-                  ? "border-[color:var(--scl-blue)] bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)]"
-                  : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] text-[color:var(--scl-muted-data)]",
-              )}
-            >
-              {p.key !== "all" ? (
-                <LeagueMark
-                  leagueKey={p.key}
-                  size="sm"
-                  className="rounded-md"
-                />
-              ) : null}
-              {p.label}
-              <span
+          {categoryPills.map((p) => {
+            const active = category === p.key;
+            return (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => {
+                  setCategory(p.key);
+                  setOpenId(null);
+                }}
+                aria-pressed={active}
+                aria-label={p.label + " · " + p.count + " games"}
                 className={cn(
-                  "scl-data rounded-[9px] border px-1.5 py-0.5 text-[10px] font-medium",
+                  "flex min-h-11 min-w-11 flex-auto items-center justify-center gap-1 rounded-[10px] border px-1 text-xs font-semibold sm:flex-none sm:px-3 sm:text-sm",
                   active
-                    ? "border-transparent bg-black/18 text-[color:var(--scl-blue-ink)]"
-                    : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-950)] text-[color:var(--scl-muted-data)]",
+                    ? "border-[color:var(--scl-blue)] bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)]"
+                    : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] text-[color:var(--scl-muted-data)]",
                 )}
               >
-                {p.count}
-              </span>
-            </button>
-          );
-        })}
+                {p.key !== "all" && <LeagueMark leagueKey={p.key} size="sm" />}
+                {p.label}
+                <span className="scl-data hidden text-xs sm:inline">
+                  {p.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-
       {/*
         The second half of this notice used to promise "every price is checked
         live again before your pick is recorded". That stopped being true when
@@ -333,9 +317,10 @@ export function GamePicker({
       */}
       {slate?.stale && events.length > 0 ? (
         <p
-          className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-[color:var(--scl-text)]"
+          className="bg-surface-2 border-border flex items-center gap-2 border-t px-3 py-2 text-sm"
           role="status"
         >
+          <Clock3 className="size-4 shrink-0" aria-hidden />
           Showing odds from the last API call. Prices may have moved.
         </p>
       ) : null}
@@ -343,144 +328,180 @@ export function GamePicker({
       {loading ? (
         <SkeletonCard />
       ) : visible.length ? (
-        <ul className="space-y-2 lg:max-h-[40rem] lg:overflow-y-auto lg:pr-1">
-          {visible.map((e, index) => {
-            const open = openId === e.id;
-            // Upcoming spans up to two weeks, so a flat list gives no sense of
-            // which day a game belongs to. Today needs no headings: every row
-            // is the same date.
-            const heading =
-              day === "upcoming" &&
-              (index === 0 ||
-                slateGroupKey(e.commenceTime) !==
-                  slateGroupKey(visible[index - 1]!.commenceTime))
-                ? slateGroupLabel(e.commenceTime)
-                : null;
-            return (
-              <Fragment key={e.id}>
-                {heading ? (
-                  <li
-                    className="scl-eyebrow px-1 pt-2 text-[color:var(--scl-muted-label)] first:pt-0"
-                    aria-hidden
-                  >
-                    {heading}
-                  </li>
-                ) : null}
-                <li className="bg-card border-border overflow-hidden rounded-[14px] border">
-                  <GameRow
-                    event={e}
-                    open={open}
-                    triggerId={`market-event-${e.id}`}
-                    onToggle={() => (open ? closeMatchup() : openMatchup(e.id))}
-                  />
-                  {open ? (
-                    <EventDetail
-                      event={e}
-                      detail={detail[e.id]}
-                      onPick={onPick}
-                      selectedKeys={selectedKeys}
-                      activeBook={bookChoice}
-                    />
+        <>
+          <div className="bg-background/50 border-border text-muted-foreground flex flex-wrap items-center justify-between gap-1 border-y px-3 py-2.5 text-sm sm:px-4">
+            <span className="flex items-center gap-2">
+              <CalendarDays className="size-4" aria-hidden />
+              {slateDateLabel(day)}
+            </span>
+            <span aria-live="polite">
+              <span className="scl-data">{visible.length}</span>{" "}
+              {visible.length === 1 ? "game" : "games"}
+            </span>
+          </div>
+          <ul
+            aria-label="Games"
+            className="divide-border divide-y lg:max-h-[40rem] lg:scroll-pt-24 lg:[scrollbar-gutter:stable] lg:overflow-y-auto"
+          >
+            {visible.map((e, index) => {
+              const open = openId === e.id;
+              // Upcoming spans up to two weeks, so a flat list gives no sense of
+              // which day a game belongs to. Today needs no headings: every row
+              // is the same date.
+              const heading =
+                day === "upcoming" &&
+                (index === 0 ||
+                  slateGroupKey(e.commenceTime) !==
+                    slateGroupKey(visible[index - 1]!.commenceTime))
+                  ? slateGroupLabel(e.commenceTime)
+                  : null;
+              return (
+                <Fragment key={e.id}>
+                  {heading ? (
+                    <li className="bg-surface-2 text-muted-foreground px-3 py-2 text-sm font-semibold">
+                      {heading}
+                    </li>
                   ) : null}
-                </li>
-              </Fragment>
-            );
-          })}
-        </ul>
-      ) : slate?.failed ? (
-        <p className="text-muted-foreground text-xs">
-          Couldn&apos;t load the slate right now — refresh in a moment.
-        </p>
-      ) : slate?.configured === false ? (
-        <p className="text-muted-foreground text-xs">
-          Odds feed not configured — add{" "}
-          <code className="text-foreground">ODDS_API_KEY</code> in Vercel and
-          redeploy to turn on the board.
-        </p>
-      ) : events.length === 0 && slate?.configured ? (
-        <p className="text-muted-foreground text-xs">
-          No live board events for this slate right now — try another day or
-          sport, or check back closer to game time.
-        </p>
+                  <li className="min-w-0">
+                    <GameRow
+                      event={e}
+                      open={open}
+                      triggerId={`market-event-${e.id}`}
+                      onToggle={() =>
+                        open ? closeMatchup() : openMatchup(e.id)
+                      }
+                    />
+                    {open ? (
+                      <EventDetail
+                        event={e}
+                        detail={detail[e.id]}
+                        onPick={onPick}
+                        selectedKeys={selectedKeys}
+                        activeBook={bookChoice}
+                      />
+                    ) : null}
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ul>
+        </>
       ) : (
-        <p className="text-muted-foreground text-xs">
-          No games match this filter — try another day, sport, or search.
-        </p>
+        <div
+          role="status"
+          className="border-border space-y-2 border-y px-4 py-6 text-center text-sm"
+        >
+          {slate?.failed ? (
+            <>
+              <p>Couldn&apos;t load the games.</p>
+              <button
+                type="button"
+                className="scl-link min-h-11 px-3"
+                onClick={() => window.location.reload()}
+              >
+                Reload board
+              </button>
+            </>
+          ) : slate?.configured === false ? (
+            <p>Prices are unavailable right now. Try again later.</p>
+          ) : search.trim() || category !== "all" ? (
+            <>
+              <p>No games match these filters.</p>
+              <button
+                className="scl-link min-h-11 px-3"
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setCategory("all");
+                  setOpenId(null);
+                }}
+              >
+                Clear filters
+              </button>
+            </>
+          ) : (
+            <>
+              <p>No games for this day.</p>
+              {day === "today" && upcomingEvents.length > 0 ? (
+                <button
+                  type="button"
+                  className="scl-link min-h-11 px-3"
+                  onClick={() => {
+                    setDayChoice("upcoming");
+                    setOpenId(null);
+                  }}
+                >
+                  View upcoming games
+                </button>
+              ) : (
+                <p>Try another date or check back closer to game time.</p>
+              )}
+            </>
+          )}
+        </div>
       )}
 
       <button
         type="button"
         onClick={requestCoverage}
         disabled={coverageSent}
-        className="flex min-h-11 w-full items-center justify-center rounded-[14px] border border-dashed border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] px-3 text-sm font-medium text-[color:var(--scl-muted-data)] transition-colors hover:bg-[color:var(--scl-ink-700)] disabled:opacity-60"
+        className="flex min-h-11 w-full items-center justify-center rounded-b-[14px] border-t border-dashed border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] px-3 text-sm font-medium text-[color:var(--scl-muted-data)] transition-colors hover:bg-[color:var(--scl-ink-700)] disabled:opacity-60"
       >
         {coverageSent
           ? "Coverage request recorded"
           : "Request coverage — tell us what's missing"}
       </button>
-    </Card>
+    </section>
   );
 }
 
-function BookRail({
+function BookMenu({
   activeBook,
   onChange,
 }: {
   activeBook: string | null;
   onChange: (book: string | null) => void;
 }) {
-  const books = railBooks();
   return (
-    <div className="space-y-1.5">
-      <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
-        Source Price
-      </p>
-      <div
-        className="flex flex-wrap gap-2"
-        role="group"
-        aria-label="Odds source books"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={
+          "Odds source: " + (activeBook ? bookLabel(activeBook) : "Best price")
+        }
+        className="bg-surface-2 border-border flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[10px] border px-2 text-sm font-semibold sm:gap-2 sm:px-3"
       >
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          aria-pressed={activeBook === null}
-          aria-label="Best price among MGM, Caesars, DraftKings, FanDuel, and Fanatics"
-          className={cn(
-            "scl-display flex h-11 min-w-11 shrink-0 items-center justify-center rounded-[22px] border px-3.5 text-[13px] font-semibold tracking-[0.05em] uppercase",
-            activeBook === null
-              ? "border-[color:var(--scl-blue)] bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)]"
-              : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] text-[color:var(--scl-muted-data)]",
-          )}
+        <span className="text-muted-foreground hidden sm:inline">Source</span>
+        {activeBook ? bookShort(activeBook) : "Best"}
+        <ChevronDown className="size-4" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64 max-w-[90vw]">
+        <DropdownMenuRadioGroup
+          aria-label="Odds source books"
+          value={activeBook ?? "best"}
+          onValueChange={(key) => onChange(key === "best" ? null : key)}
         >
-          Best
-        </button>
-        {books.map((book) => {
-          const active = activeBook === book;
-          return (
-            <button
+          <DropdownMenuRadioItem closeOnClick className="min-h-11" value="best">
+            Best price
+          </DropdownMenuRadioItem>
+          {railBooks().map((book) => (
+            <DropdownMenuRadioItem
+              closeOnClick
+              className="min-h-11"
               key={book}
-              type="button"
-              onClick={() => onChange(book)}
-              aria-pressed={active}
-              aria-label={bookLabel(book)}
-              className={cn(
-                "scl-display flex h-11 min-w-11 shrink-0 items-center gap-1.5 rounded-[22px] border px-3 text-[13px] font-semibold tracking-[0.05em]",
-                active
-                  ? "border-[color:var(--scl-blue)] bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)]"
-                  : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] text-[color:var(--scl-muted-data)]",
-              )}
+              value={book}
             >
-              <BookMark bookKey={book} size={16} />
-              {bookShort(book)}
-            </button>
-          );
-        })}
-      </div>
-      <p className="text-muted-foreground text-[0.7rem] leading-snug">
-        Best is the most favorable price among MGM, Caesars, DraftKings,
-        FanDuel, and Fanatics. Switching books does not call the odds feed.
-      </p>
-    </div>
+              <BookMark bookKey={book} size={20} />
+              {bookLabel(book)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <p className="text-muted-foreground border-border border-t p-2 text-sm">
+          Best is the most favorable price among MGM, Caesars, DraftKings,
+          FanDuel and Fanatics. If your book has no price, we show Best with the
+          source.
+        </p>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -495,8 +516,8 @@ function GameRow({
   triggerId?: string;
   onToggle: () => void;
 }) {
-  const away = getTeamIdentity(event.away, event.sport);
-  const home = getTeamIdentity(event.home, event.sport);
+  const away = pickTeam(event.away, event.sport);
+  const home = pickTeam(event.home, event.sport);
   const timeLabel = etTimeLabel(event.commenceTime);
 
   return (
@@ -504,28 +525,30 @@ function GameRow({
       id={triggerId}
       type="button"
       onClick={onToggle}
-      className="hover:bg-surface-2/60 flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-left transition-colors"
+      className="hover:bg-surface-2/60 flex min-h-[3.75rem] w-full items-center gap-2 px-2.5 py-2 text-left motion-safe:transition-colors sm:min-h-[4.25rem] sm:gap-3 sm:px-4"
       aria-expanded={open}
-      aria-label={`${event.away} at ${event.home}`}
+      aria-label={`${event.away} at ${event.home}, ${timeLabel} ET, ${event.sport}`}
     >
-      <span className="flex shrink-0 items-center -space-x-1.5" aria-hidden>
-        <TeamMark team={away} size="md" />
-        <TeamMark team={home} size="md" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="scl-display block truncate text-[15px] font-semibold tracking-[0.02em]">
+      <PickMarks
+        sport={event.sport}
+        eventLabel={`${event.away} @ ${event.home}`}
+        large
+        teamsOnly
+      />
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2">
+        <span className="scl-display block text-lg leading-tight font-semibold [overflow-wrap:anywhere] sm:text-xl">
           {away.shortName}{" "}
           <span className="text-[color:var(--scl-muted-data)]">@</span>{" "}
           {home.shortName}
         </span>
-        <span className="scl-data mt-0.5 block text-[0.65rem] tracking-[0.1em] text-[color:var(--scl-muted-data)] uppercase">
+        <span className="scl-data text-muted-foreground text-xs sm:text-sm">
           {timeLabel} ET
         </span>
       </span>
       <LeagueMark leagueKey={event.sport} size="sm" />
       <ChevronDown
         className={cn(
-          "size-4 shrink-0 text-[color:var(--scl-muted-data)] transition-transform",
+          "text-muted-foreground size-4 shrink-0 motion-safe:transition-transform",
           open && "rotate-180",
         )}
         aria-hidden

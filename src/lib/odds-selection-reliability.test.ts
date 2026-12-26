@@ -19,7 +19,7 @@ test("Log a Pick loads one aggregate board instead of nine sport requests", () =
   assert.match(source, /setInterval\([\s\S]*requestSlate\(true\)/);
   assert.doesNotMatch(source, /ODDS_BOARD_SPORTS\.map\(async/);
   assert.doesNotMatch(source, /api\/odds\?sport=.*sport\.key/);
-  assert.match(source, /flex flex-wrap gap-2/);
+  assert.match(source, /flex min-w-0 flex-wrap gap-1 sm:gap-1\.5/);
 });
 
 test("the aggregate odds route orders every sport by kickoff", () => {
@@ -204,7 +204,9 @@ test("today's pick board exposes Best plus the five owner books", () => {
     path.join(root, "src/components/scl/game-picker.tsx"),
     "utf8",
   );
-  assert.match(source, /function BookRail/);
+  assert.match(source, /function BookMenu/);
+  assert.match(source, /railBooks\(\)\.map/);
+  assert.match(source, /DropdownMenuRadioItem[^>]*value="best"/);
   assert.match(source, /setBookChoice/);
   assert.match(source, /Best is the most favorable price among MGM/);
   assert.doesNotMatch(source, /Best available · all books/);
