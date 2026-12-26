@@ -116,7 +116,7 @@ export default async function PackagesPage() {
     packagePerformance.failed;
 
   return (
-    <main
+    <div
       className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
       data-scl-verification="packages"
       data-data-status={pageFailed ? "degraded" : "ok"}
@@ -223,6 +223,6 @@ export default async function PackagesPage() {
           ))}
         </ol>
       </section>
-    </main>
+    </div>
   );
 }

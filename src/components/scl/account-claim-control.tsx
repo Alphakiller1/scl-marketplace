@@ -64,7 +64,7 @@ export function AccountClaimControl({
           type="button"
           size="sm"
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
           disabled={pending}
           onClick={() => void issue()}
         >

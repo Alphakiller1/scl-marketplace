@@ -273,7 +273,7 @@ export function BetSlip({
                   type="button"
                   aria-label={`Remove ${s.selection}`}
                   onClick={() => removeSelection(s.id)}
-                  className="text-muted-foreground hover:text-foreground hover:bg-surface-2 min-h-10 min-w-10 shrink-0 rounded-md p-1.5"
+                  className="text-muted-foreground hover:text-foreground hover:bg-surface-2 min-h-11 min-w-11 shrink-0 rounded-md p-1.5"
                 >
                   <X className="size-5" />
                 </button>
@@ -306,7 +306,7 @@ export function BetSlip({
                       onChange={(u) => setSelectionUnits(s.id, u)}
                     />
                   ) : null}
-                  <label className="border-border bg-surface-2 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold">
+                  <label className="border-border bg-surface-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold">
                     <input
                       type="checkbox"
                       checked={s.isSupermax}
@@ -339,7 +339,7 @@ export function BetSlip({
                         rows={3}
                         className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring min-h-20 w-full resize-y rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:outline-none lg:text-sm"
                       />
-                      <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                         <input
                           type="checkbox"
                           checked={s.notesPublic}
@@ -375,7 +375,7 @@ export function BetSlip({
           {!parlayIsSupermax ? (
             <StakeQuickChips value={parlayUnits} onChange={setParlayUnits} />
           ) : null}
-          <label className="border-border bg-surface-2 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold">
+          <label className="border-border bg-surface-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold">
             <input
               type="checkbox"
               checked={parlayIsSupermax}

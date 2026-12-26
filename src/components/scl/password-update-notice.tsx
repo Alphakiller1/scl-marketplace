@@ -30,7 +30,7 @@ export function PasswordUpdateNotice() {
       <Button
         size="sm"
         variant="outline"
-        className="min-h-10 shrink-0"
+        className="min-h-11 shrink-0"
         render={<Link href="/dashboard/security" />}
         nativeButton={false}
       >

@@ -68,6 +68,7 @@ import {
   formatClvPts,
   type ProofReceiptDensity,
 } from "@/lib/proof-receipt";
+import { PARLAY_MARKET_LABEL } from "@/lib/parlay-record";
 import type { PlayView } from "@/lib/queries/plays";
 import { isValidPublicStake } from "@/lib/public-eligibility";
 import { isProvisional } from "@/lib/sample";
@@ -101,8 +102,9 @@ function playToProofReceipt(
           Paid selection temporarily hidden
         </p>
         <p className="text-muted-foreground mt-1 max-w-md text-sm leading-relaxed">
-          The complete pick and receipt publish 90 minutes after the scheduled
-          event start.
+          {play.market === PARLAY_MARKET_LABEL
+            ? "The complete parlay and receipt publish 90 minutes after the last leg is scheduled to start."
+            : "The complete pick and receipt publish 90 minutes after the scheduled event start."}
         </p>
       </div>
     );

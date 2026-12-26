@@ -71,7 +71,7 @@ export function DeleteAccountForm({ username }: { username: string }) {
           id="delete-username"
           autoComplete="username"
           placeholder={`@${username}`}
-          className="min-h-10"
+          className="min-h-11"
           aria-invalid={Boolean(errors.username)}
           {...register("username")}
         />
@@ -107,7 +107,7 @@ export function DeleteAccountForm({ username }: { username: string }) {
       <Button
         type="submit"
         variant="destructive"
-        className="min-h-10 w-full sm:w-auto"
+        className="min-h-11 w-full sm:w-auto"
         disabled={isSubmitting || !confirmed}
       >
         {isSubmitting ? "Deleting…" : "Delete my account"}

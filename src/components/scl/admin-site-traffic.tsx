@@ -114,7 +114,7 @@ export function AdminSiteTraffic({
             {data.firstDay ? (
               <>
                 <details className="group">
-                  <summary className="focus-visible:ring-ring flex min-h-10 cursor-pointer items-center justify-between rounded-md text-sm font-medium outline-none focus-visible:ring-2">
+                  <summary className="focus-visible:ring-ring flex min-h-11 cursor-pointer items-center justify-between rounded-md text-sm font-medium outline-none focus-visible:ring-2">
                     Daily breakdown · last 30 days
                     <span className="text-muted-foreground" aria-hidden>
                       ⌄

@@ -69,7 +69,7 @@ export default async function MonetizationPage({ searchParams }: Search) {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="@container/main space-y-6">
       <Suspense fallback={null}>
         <WhopOAuthNotice />
       </Suspense>

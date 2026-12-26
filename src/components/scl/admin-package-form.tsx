@@ -155,7 +155,7 @@ export function AdminPackageForm({
           {allowProviderSelection ? (
             <select
               id="provider"
-              className="border-border bg-background h-10 w-full rounded-md border px-3 text-sm"
+              className="border-border bg-background h-11 w-full rounded-md border px-3 text-sm"
               value={selectedProvider}
               onChange={(event) =>
                 setSelectedProvider(event.target.value as StoreProvider)
@@ -183,7 +183,7 @@ export function AdminPackageForm({
               min={1}
               max={365}
               step={1}
-              className="h-10 w-20"
+              className="h-11 w-20"
               aria-label="Number of billing periods"
               value={countableBilling ? billingIntervalCount : 1}
               disabled={!countableBilling}
@@ -195,7 +195,7 @@ export function AdminPackageForm({
             />
             <select
               id="billing"
-              className="border-border bg-background h-10 w-full rounded-md border px-3 text-sm"
+              className="border-border bg-background h-11 w-full rounded-md border px-3 text-sm"
               value={billingPeriod}
               onChange={(e) => {
                 const next = e.target.value as BillingPeriod;

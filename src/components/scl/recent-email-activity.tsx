@@ -78,7 +78,7 @@ export function RecentEmailActivity({
       tabIndex={0}
       aria-label="Recent automated email activity from the last 14 days"
     >
-      <div className="border-border bg-surface-2 text-muted-foreground sticky top-0 z-20 hidden grid-cols-[9rem_minmax(10rem,1.15fr)_minmax(9rem,1fr)_minmax(12rem,1.4fr)_6rem] gap-3 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase md:grid">
+      <div className="border-border bg-surface-2 text-muted-foreground sticky top-0 z-20 hidden grid-cols-[9rem_minmax(10rem,1.15fr)_minmax(9rem,1fr)_minmax(12rem,1.4fr)_6rem] gap-3 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase @min-[44rem]/main:grid">
         <span>Date/time</span>
         <span>Email type</span>
         <span>Capper username</span>
@@ -93,14 +93,14 @@ export function RecentEmailActivity({
             key={dayKey(first.createdAt)}
             aria-label={relativeDayLabel(first.createdAt, now)}
           >
-            <h3 className="border-border bg-background/95 sticky top-0 z-10 border-y px-4 py-2 text-sm font-semibold backdrop-blur md:top-9">
+            <h3 className="border-border bg-background/95 sticky top-0 z-10 border-y px-4 py-2 text-sm font-semibold backdrop-blur @min-[44rem]/main:top-9">
               {relativeDayLabel(first.createdAt, now)}
             </h3>
             <div className="divide-border divide-y">
               {group.map((row) => (
                 <article
                   key={row.id}
-                  className="grid gap-3 p-4 md:grid-cols-[9rem_minmax(10rem,1.15fr)_minmax(9rem,1fr)_minmax(12rem,1.4fr)_6rem] md:items-center"
+                  className="grid gap-3 p-4 @min-[44rem]/main:grid-cols-[9rem_minmax(10rem,1.15fr)_minmax(9rem,1fr)_minmax(12rem,1.4fr)_6rem] @min-[44rem]/main:items-center"
                 >
                   <ActivityField label="Date/time">
                     <time dateTime={row.createdAt.toISOString()}>
@@ -131,13 +131,13 @@ export function RecentEmailActivity({
                       {row.status === "SENT" ? "Sent" : "Failed"}
                     </Badge>
                     {row.failureReason ? (
-                      <span className="text-destructive mt-1 block text-xs md:sr-only">
+                      <span className="text-destructive mt-1 block text-xs @min-[44rem]/main:sr-only">
                         {row.failureReason}
                       </span>
                     ) : null}
                   </ActivityField>
                   {row.failureReason ? (
-                    <p className="text-destructive hidden text-xs md:col-span-4 md:col-start-2 md:block">
+                    <p className="text-destructive hidden text-xs @min-[44rem]/main:col-span-4 @min-[44rem]/main:col-start-2 @min-[44rem]/main:block">
                       Failure: {row.failureReason}
                     </p>
                   ) : null}
@@ -162,7 +162,7 @@ function ActivityField({
 }) {
   return (
     <div className={breakAll ? "min-w-0 break-all" : "min-w-0"}>
-      <span className="text-muted-foreground mb-1 block text-xs font-medium md:hidden">
+      <span className="text-muted-foreground mb-1 block text-xs font-medium @min-[44rem]/main:hidden">
         {label}
       </span>
       <div className="text-sm">{children}</div>

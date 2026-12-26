@@ -215,7 +215,7 @@ export function AdminRecapSchedules({
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
-                    className="min-h-10"
+                    className="min-h-11"
                     disabled={pending}
                     onClick={() => setDraft(toDraft(schedule))}
                   >
@@ -223,7 +223,7 @@ export function AdminRecapSchedules({
                   </Button>
                   <Button
                     variant="outline"
-                    className="min-h-10"
+                    className="min-h-11"
                     disabled={pending}
                     onClick={() => toggle(schedule)}
                   >
@@ -231,7 +231,7 @@ export function AdminRecapSchedules({
                   </Button>
                   <Button
                     variant="ghost"
-                    className="min-h-10"
+                    className="min-h-11"
                     disabled={pending}
                     aria-label={`Delete ${schedule.name}`}
                     onClick={() => remove(schedule)}

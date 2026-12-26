@@ -94,7 +94,7 @@ export function AdminGradeRequestReview({
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-10"
+                className="min-h-11"
                 disabled={pending || !declineReady}
                 onClick={() =>
                   run(
@@ -114,7 +114,7 @@ export function AdminGradeRequestReview({
               <Button
                 type="button"
                 variant="ghost"
-                className="min-h-10"
+                className="min-h-11"
                 disabled={pending}
                 onClick={() =>
                   run(
@@ -141,7 +141,7 @@ export function AdminGradeRequestReview({
           <Button
             type="button"
             variant="ghost"
-            className="min-h-10"
+            className="min-h-11"
             disabled={pending}
             onClick={() =>
               run(

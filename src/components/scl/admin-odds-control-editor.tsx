@@ -127,14 +127,17 @@ function GroupHeader({
           "grid size-8 shrink-0 place-items-center rounded-full",
           scope === "universal"
             ? "bg-surface-2 text-muted-foreground"
-            : "bg-primary/10 text-primary",
+            : "bg-primary/10 text-[color:var(--scl-pink-text)]",
         )}
       >
         <ScopeIcon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <Icon className="text-primary size-4" aria-hidden />
+          <Icon
+            className="size-4 text-[color:var(--scl-pink-text)]"
+            aria-hidden
+          />
           <h3 className="text-lg font-semibold">{title}</h3>
           <Badge
             variant="outline"
@@ -142,7 +145,7 @@ function GroupHeader({
               "font-medium",
               scope === "universal"
                 ? "text-muted-foreground"
-                : "border-primary/40 bg-primary/10 text-primary",
+                : "border-primary/40 bg-primary/10 text-[color:var(--scl-pink-text)]",
             )}
           >
             {scope === "universal" ? "All leagues" : "Per league"}
@@ -610,7 +613,7 @@ export function AdminOddsControlEditor({
                         variant="outline"
                         className={cn(
                           sport.enabled
-                            ? "border-live/30 bg-live/10 text-live"
+                            ? "border-live/30 bg-live/10 text-foreground"
                             : "text-muted-foreground",
                         )}
                       >
@@ -755,7 +758,7 @@ export function AdminOddsControlEditor({
                               surfaceCadenceMinutes: Number(event.target.value),
                             })
                           }
-                          className="border-input bg-background min-h-10 w-full rounded-lg border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                          className="border-input bg-background min-h-11 w-full rounded-lg border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {CADENCE_OPTIONS.map((option) => (
                             <option key={option.minutes} value={option.minutes}>
@@ -884,7 +887,7 @@ export function AdminOddsControlEditor({
                                   ),
                                 })
                               }
-                              className="border-input bg-background min-h-10 w-full rounded-lg border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                              className="border-input bg-background min-h-11 w-full rounded-lg border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {CADENCE_OPTIONS.map((option) => (
                                 <option
@@ -985,7 +988,7 @@ export function AdminOddsControlEditor({
                     <div>
                       <div className="mb-2 flex items-center gap-2">
                         <CircleDollarSign
-                          className="text-primary size-4"
+                          className="size-4 text-[color:var(--scl-pink-text)]"
                           aria-hidden
                         />
                         <p className="text-sm font-semibold">Manual refresh</p>
@@ -1025,7 +1028,7 @@ export function AdminOddsControlEditor({
                       <Button
                         type="button"
                         variant="outline"
-                        className="min-h-10"
+                        className="min-h-11"
                         disabled={
                           pending ||
                           hasUnsavedChanges ||
@@ -1042,7 +1045,7 @@ export function AdminOddsControlEditor({
                       <Button
                         type="button"
                         variant="outline"
-                        className="min-h-10"
+                        className="min-h-11"
                         disabled={
                           pending ||
                           hasUnsavedChanges ||
@@ -1062,7 +1065,7 @@ export function AdminOddsControlEditor({
                           <Button
                             type="button"
                             variant="outline"
-                            className="min-h-10"
+                            className="min-h-11"
                             disabled={
                               pending ||
                               hasUnsavedChanges ||
@@ -1081,7 +1084,7 @@ export function AdminOddsControlEditor({
                           <Button
                             type="button"
                             variant="outline"
-                            className="min-h-10"
+                            className="min-h-11"
                             disabled={
                               pending ||
                               hasUnsavedChanges ||
@@ -1102,7 +1105,7 @@ export function AdminOddsControlEditor({
                             <Button
                               type="button"
                               variant="outline"
-                              className="min-h-10"
+                              className="min-h-11"
                               disabled={
                                 pending ||
                                 hasUnsavedChanges ||

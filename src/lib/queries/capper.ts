@@ -39,6 +39,7 @@ import { prismaExcludeTestHandlesLive } from "@/lib/public-eligibility-prisma";
 import {
   HIDDEN_PICK_LABEL,
   maskPublicPick,
+  parlayEmbargoStart,
   publicPickEmbargoState,
 } from "@/lib/public-pick-embargo";
 import { getPublicCapperEvidenceByIds } from "@/lib/queries/leaderboard";
@@ -304,7 +305,10 @@ export async function getPublicProfileHistoryPage(
       .filter((row) => !row.legs.some((leg) => hasQaNoteMarker(leg.notes)))
       .map((row) => {
         const view = parlayToRecordView(row);
-        const embargo = publicPickEmbargoState(view);
+        const embargo = publicPickEmbargoState({
+          outcome: row.outcome,
+          eventStartsAt: parlayEmbargoStart(row.legs),
+        });
         return {
           ...view,
           selection: embargo.isEmbargoed ? HIDDEN_PICK_LABEL : view.selection,

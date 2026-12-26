@@ -20,7 +20,7 @@ const STATUS_META: Record<
   warning: {
     label: "Review",
     icon: AlertTriangle,
-    className: "text-amber-500",
+    className: "text-amber-700 dark:text-amber-300",
   },
   blocked: {
     label: "Blocked",
@@ -57,7 +57,7 @@ export function AdminReleaseReadiness({
             <span className="rounded-full border border-emerald-500/30 px-2.5 py-1 text-[color:var(--scl-perf-win-text)]">
               {summary.ready} ready
             </span>
-            <span className="rounded-full border border-amber-500/30 px-2.5 py-1 text-amber-500">
+            <span className="rounded-full border border-amber-500/30 px-2.5 py-1 text-amber-700 dark:text-amber-300">
               {summary.warning} review
             </span>
             <span className="rounded-full border border-red-500/30 px-2.5 py-1 text-[color:var(--scl-perf-loss-text)]">

@@ -55,7 +55,7 @@ export function PlayGradeControl({ playId }: { playId: string }) {
         value={outcome}
         onChange={(e) => setOutcome(e.target.value as Gradeable | "")}
         disabled={pending}
-        className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full rounded-lg border bg-transparent px-3 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:outline-none sm:w-28"
+        className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-full rounded-lg border bg-transparent px-3 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:outline-none sm:w-28"
       >
         <option value="" disabled>
           Result…
@@ -75,7 +75,7 @@ export function PlayGradeControl({ playId }: { playId: string }) {
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (required)"
         disabled={pending}
-        className="h-10 sm:max-w-56"
+        className="h-11 sm:max-w-56"
       />
       <Button
         type="button"

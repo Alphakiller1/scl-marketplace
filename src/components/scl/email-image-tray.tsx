@@ -54,7 +54,7 @@ export function EmailImageTray({
         <Button
           type="button"
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
           disabled={disabled || atLimit || uploading > 0}
           onClick={onPick}
         >
@@ -110,7 +110,7 @@ export function EmailImageTray({
                   onChange={(event) =>
                     onAltChange(image.id, event.target.value)
                   }
-                  className="min-h-10"
+                  className="min-h-11"
                 />
                 <p className="text-muted-foreground text-xs">
                   {image.detached ? (
@@ -131,7 +131,7 @@ export function EmailImageTray({
                   <Button
                     type="button"
                     variant="secondary"
-                    className="min-h-10"
+                    className="min-h-11"
                     disabled={disabled}
                     onClick={() => onInsert(image.id)}
                   >
@@ -141,7 +141,7 @@ export function EmailImageTray({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="min-h-10"
+                  className="min-h-11"
                   disabled={disabled}
                   onClick={() => onRemove(image.id)}
                   aria-label={`Remove ${image.fileName}`}

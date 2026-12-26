@@ -49,7 +49,7 @@ function CaptureCard({
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
-          className="min-h-10"
+          className="min-h-11"
           onClick={() =>
             downloadRecap(capture.png, capture.filename ?? "scl-recap.png")
           }
@@ -58,7 +58,7 @@ function CaptureCard({
         </Button>
         <Button
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
           onClick={() =>
             onShare({
               png: capture.png,
@@ -72,7 +72,7 @@ function CaptureCard({
         </Button>
         <Button
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
           onClick={() =>
             onShare({
               png: capture.png,
@@ -86,7 +86,7 @@ function CaptureCard({
         </Button>
         <Button
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
           onClick={() =>
             onShare({
               png: capture.png,
@@ -98,7 +98,7 @@ function CaptureCard({
         >
           Messages
         </Button>
-        <Button variant="destructive" className="min-h-10" onClick={onRemove}>
+        <Button variant="destructive" className="min-h-11" onClick={onRemove}>
           Remove
         </Button>
       </div>

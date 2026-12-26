@@ -47,11 +47,11 @@ test("admin published plays use dedicated mobile cards instead of a compressed t
   assert.match(source, /hidden lg:block/);
 });
 
-test("shared compact controls preserve 40px mobile tap targets", () => {
+test("shared compact controls preserve 44px mobile tap targets", () => {
   const buttonSource = readSource("src/components/ui/button.tsx");
   const filterSource = readSource("src/components/scl/leaderboard-filters.tsx");
 
-  assert.match(buttonSource, /sm: "h-10[\s\S]*?lg:h-9/);
-  assert.match(buttonSource, /"icon-sm":[\s\S]*?size-10[\s\S]*?lg:size-9/);
+  assert.match(buttonSource, /sm: "h-11[\s\S]*?lg:h-9/);
+  assert.match(buttonSource, /"icon-sm":[\s\S]*?size-11[\s\S]*?lg:size-9/);
   assert.match(filterSource, /min-h-11 min-w-11 cursor-pointer/);
 });

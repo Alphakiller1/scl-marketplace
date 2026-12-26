@@ -163,7 +163,7 @@
     color-mix(in srgb, var(--scl-pink) 10%, var(--scl-ink-700))
   );
   --accent-foreground: var(--scl-blue-deep);
-  --destructive: var(--scl-loss);
+  --destructive: var(--scl-loss-text);
 
   --pos: var(--scl-win-text);
   --pos-foreground: #062416;
@@ -300,7 +300,7 @@
     color-mix(in srgb, var(--scl-pink) 10%, var(--scl-ink-700))
   );
   --accent-foreground: var(--scl-blue);
-  --destructive: var(--scl-loss);
+  --destructive: var(--scl-loss-text);
 
   --pos: var(--scl-win-text);
   --pos-foreground: #062416;
@@ -768,5 +768,45 @@
     .scl-interactive:hover {
       transform: none;
     }
+  }
+}
+
+/*
+  Workspace pages at enlarged text. `@container/main` sits on the admin `main`
+  and on individual capper pages (not pick entry, whose fixed slip dock must not
+  live inside a container). It is a rem query, so this matches
+  only when the text is large for the space (about 200% on a phone) and never at
+  the default size, down to a 320px screen. Unlayered on purpose: it has to beat
+  the fixed heights and `nowrap` on controls.
+*/
+@container main (max-width: 17.5rem) {
+  main * {
+    overflow-wrap: anywhere;
+  }
+  main :is(.grid, .flex) > * {
+    min-width: 0;
+  }
+  main :is([data-slot="button"], [role="tab"], [data-slot="badge"]) {
+    height: auto;
+    max-width: 100%;
+    flex-shrink: 1;
+    padding-block: 0.25rem;
+    white-space: normal;
+  }
+  main [role="tablist"] {
+    height: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+/*
+  Forced colours (Windows high contrast) drop box-shadows, which is how every
+  focus ring here is drawn. Give keyboard focus a real outline there.
+*/
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
   }
 }

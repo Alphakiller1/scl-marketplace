@@ -41,7 +41,7 @@ export default async function ShareableHonorPage({ params }: PageProps) {
   if (!award) notFound();
   const image = honorGraphicSrc(award);
   return (
-    <main className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-8">
+    <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-8">
       <h1 className="sr-only">{award.name}</h1>
       {/* The graphic is generated server-side; a plain img keeps it a PNG. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -70,6 +70,6 @@ export default async function ShareableHonorPage({ params }: PageProps) {
           View @{award.winner.handle}
         </Button>
       </div>
-    </main>
+    </div>
   );
 }

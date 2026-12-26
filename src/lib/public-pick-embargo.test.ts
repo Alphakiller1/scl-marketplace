@@ -4,6 +4,7 @@ import test from "node:test";
 
 import {
   maskPublicPick,
+  parlayEmbargoStart,
   PUBLIC_PICK_EMBARGO_MS,
   publicPickEmbargoState,
 } from "@/lib/public-pick-embargo";
@@ -54,4 +55,32 @@ test("an embargoed prop hides its market as well as its selection", () => {
 test("the profile history query masks picks through the shared helper", () => {
   const source = readFileSync("src/lib/queries/capper.ts", "utf8");
   assert.match(source, /\.\.\.maskPublicPick\(row, embargo\.isEmbargoed\)/);
+});
+
+test("a parlay stays sealed until 90 minutes after its LAST leg starts", () => {
+  const nextDay = new Date(START.getTime() + 24 * 60 * 60_000);
+  const eventStartsAt = parlayEmbargoStart([
+    { eventStartsAt: nextDay },
+    { eventStartsAt: START },
+  ]);
+  assert.equal(eventStartsAt?.getTime(), nextDay.getTime());
+
+  const afterFirstLeg = new Date(START.getTime() + PUBLIC_PICK_EMBARGO_MS);
+  const afterLastLeg = new Date(nextDay.getTime() + PUBLIC_PICK_EMBARGO_MS);
+  const ticket = { outcome: "PENDING", eventStartsAt };
+  assert.equal(publicPickEmbargoState(ticket, afterFirstLeg).isEmbargoed, true);
+  assert.equal(publicPickEmbargoState(ticket, afterLastLeg).isEmbargoed, false);
+});
+
+test("a parlay with an unknown leg start, or no legs, stays sealed", () => {
+  assert.equal(
+    parlayEmbargoStart([{ eventStartsAt: START }, { eventStartsAt: null }]),
+    null,
+  );
+  assert.equal(parlayEmbargoStart([]), null);
+});
+
+test("the profile history query seals parlays on their last leg", () => {
+  const source = readFileSync("src/lib/queries/capper.ts", "utf8");
+  assert.match(source, /eventStartsAt: parlayEmbargoStart\(row\.legs\)/);
 });

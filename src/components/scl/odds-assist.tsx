@@ -363,7 +363,7 @@ export function OddsAssist({
                     day: day === "today" ? "upcoming" : "today",
                   })
                 }
-                className="inline-flex min-h-10 items-center font-medium text-[color:var(--scl-muted-data)] underline-offset-2 hover:underline"
+                className="inline-flex min-h-11 items-center font-medium text-[color:var(--scl-muted-data)] underline-offset-2 hover:underline"
               >
                 {day === "today" ? "check Upcoming" : "check Today"}
               </button>{" "}
@@ -714,7 +714,7 @@ export function EventDetail({
                 onClick={() =>
                   setAltExpanded((p) => ({ ...p, [market]: !alt.expanded }))
                 }
-                className="mt-2 inline-flex min-h-10 items-center text-xs font-medium text-[color:var(--scl-muted-data)] underline-offset-2 hover:underline"
+                className="mt-2 inline-flex min-h-11 items-center text-xs font-medium text-[color:var(--scl-muted-data)] underline-offset-2 hover:underline"
               >
                 {alt.expanded
                   ? "Show fewer"
@@ -860,7 +860,7 @@ export function EventDetail({
                       setPlayerOpen((p) => ({ ...p, [player]: !open }))
                     }
                     aria-expanded={open}
-                    className="hover:bg-surface-2 flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors"
+                    className="hover:bg-surface-2 flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors"
                   >
                     <PlayerHeadshot
                       selection={player}
@@ -909,7 +909,7 @@ export function EventDetail({
                               [player]: !showAll,
                             }))
                           }
-                          className="min-h-10 text-xs font-medium text-[color:var(--scl-muted-data)] underline-offset-2 hover:underline"
+                          className="min-h-11 text-xs font-medium text-[color:var(--scl-muted-data)] underline-offset-2 hover:underline"
                         >
                           {showAll
                             ? "Show fewer"

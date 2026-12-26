@@ -221,7 +221,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
     );
   }
   return (
-    <div className="space-y-6">
+    <div className="@container/main space-y-6">
       <div>
         <h1 className="scl-display text-3xl font-bold tracking-wide uppercase">
           Social media recaps
@@ -238,13 +238,13 @@ export function RecapStudio({ data }: { data: RecapData }) {
         }}
       >
         <TabsList className="h-auto min-h-11">
-          <TabsTrigger value="studio" className="min-h-10 px-4">
+          <TabsTrigger value="studio" className="min-h-11 px-4">
             Recap generator
           </TabsTrigger>
           <TabsTrigger
             disabled={saving}
             value="library"
-            className="min-h-10 px-4"
+            className="min-h-11 px-4"
           >
             Saved captures
           </TabsTrigger>
@@ -264,13 +264,13 @@ export function RecapStudio({ data }: { data: RecapData }) {
               }
             />
           ) : null}
-          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+          <div className="grid min-w-0 gap-6 @min-[60rem]/main:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
             <section className="border-border bg-card min-w-0 space-y-5 rounded-xl border p-4 sm:p-5">
               <SectionHeader icon={Sparkles} title="Build your recap" />
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
-                  className="min-h-10"
+                  className="min-h-11"
                   onClick={saveSettings}
                   disabled={!summary}
                 >
@@ -278,7 +278,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 </Button>
                 <Button
                   variant="outline"
-                  className="min-h-10"
+                  className="min-h-11"
                   onClick={loadSettings}
                 >
                   Load settings
@@ -351,7 +351,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 </div>
               )}
               {options.kind === "performance" && options.period === "custom" ? (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="grid gap-3 sm:grid-cols-2 @min-[60rem]/main:grid-cols-1">
                   <div>
                     <label htmlFor="recap-from" className="text-sm">
                       Start date
@@ -427,21 +427,21 @@ export function RecapStudio({ data }: { data: RecapData }) {
                   <div className="flex flex-wrap gap-2">
                     <Button
                       variant="outline"
-                      className="min-h-10"
+                      className="min-h-11"
                       onClick={() => findBest("units")}
                     >
                       Best units
                     </Button>
                     <Button
                       variant="outline"
-                      className="min-h-10"
+                      className="min-h-11"
                       onClick={() => findBest("roi")}
                     >
                       Best ROI
                     </Button>
                     <Button
                       variant="outline"
-                      className="min-h-10"
+                      className="min-h-11"
                       onClick={() => findBest("winPct")}
                     >
                       Best win %
@@ -472,7 +472,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 ).map(([key, label]) => (
                   <label
                     key={key}
-                    className="flex min-h-10 cursor-pointer items-center justify-between gap-4 text-sm"
+                    className="flex min-h-11 cursor-pointer items-center justify-between gap-4 text-sm"
                   >
                     {label}
                     <input
@@ -513,7 +513,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 proportions. Without one the graphic uses your initials.{" "}
                 <Link
                   href="/dashboard/profile"
-                  className="text-primary underline"
+                  className="text-[color:var(--scl-pink-text)] underline"
                 >
                   Edit your profile logo
                 </Link>
@@ -615,7 +615,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
                   />
                   <Button
                     variant="ghost"
-                    className="min-h-10"
+                    className="min-h-11"
                     onClick={() => setCustomCaption(null)}
                   >
                     Reset caption
