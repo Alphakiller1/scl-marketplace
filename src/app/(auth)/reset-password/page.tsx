@@ -18,7 +18,7 @@ export default async function ResetPasswordPage({
       <>
         <AuthHeader
           icon={KeyRound}
-          eyebrow="Password Recovery"
+          eyebrow="Password recovery"
           title="Reset link required"
           description="Request a new secure link to update your password."
         />
@@ -30,7 +30,7 @@ export default async function ResetPasswordPage({
         <Button
           render={<Link href="/forgot-password" />}
           nativeButton={false}
-          className="mt-5 min-h-10 w-full"
+          className="mt-5 min-h-11 w-full"
         >
           Request a reset link
         </Button>

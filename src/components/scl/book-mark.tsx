@@ -26,7 +26,7 @@ export function BookMark({
       <span
         className={cn(
           box,
-          "bg-surface-3 text-muted-foreground rounded font-semibold tracking-wide uppercase",
+          "border-border text-foreground rounded border bg-transparent font-semibold tracking-wide uppercase",
         )}
         style={{
           width: size,
@@ -34,7 +34,7 @@ export function BookMark({
           fontSize: Math.max(8, size * 0.35),
         }}
         aria-label="Live board"
-        title="LIVE BOARD"
+        title="Live board"
       >
         LB
       </span>
@@ -83,7 +83,7 @@ function BookMarkImage({
       <span
         className={cn(
           box,
-          "bg-surface-3 text-muted-foreground rounded font-semibold tracking-wide uppercase",
+          "border-border text-foreground rounded border bg-transparent font-semibold tracking-wide uppercase",
         )}
         style={{
           width: size,

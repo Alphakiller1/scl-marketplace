@@ -41,7 +41,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <>
         <AuthHeader
           icon={ShieldCheck}
-          eyebrow="Password Recovery"
+          eyebrow="Password recovery"
           title="Password updated"
           description="Your new credentials are ready for secure SCL access."
         />
@@ -53,7 +53,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <Button
           render={<Link href="/login" />}
           nativeButton={false}
-          className="mt-5 min-h-10 w-full"
+          className="mt-5 min-h-11 w-full"
         >
           Continue to log in
         </Button>
@@ -65,7 +65,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <>
       <AuthHeader
         icon={KeyRound}
-        eyebrow="Password Recovery"
+        eyebrow="Password recovery"
         title="Choose a new password"
         description="Set a new credential for your SCL account."
       />
@@ -88,7 +88,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         />
         <Button
           type="submit"
-          className="min-h-10 w-full"
+          className="min-h-11 w-full"
           disabled={isSubmitting}
         >
           {isSubmitting ? "Updating…" : "Update password"}

@@ -116,7 +116,7 @@ function LoginForm() {
     <>
       <AuthHeader
         icon={LogIn}
-        eyebrow="Account Access"
+        eyebrow="Account access"
         title="Welcome back"
         description="Sign in with your username or email, and your password."
       />
@@ -134,7 +134,7 @@ function LoginForm() {
             type="button"
             variant="outline"
             size="sm"
-            className="min-h-10"
+            className="min-h-11"
             onClick={switchAccount}
           >
             Sign out to switch
@@ -151,7 +151,7 @@ function LoginForm() {
             autoComplete="username"
             spellCheck={false}
             autoCapitalize="none"
-            className="min-h-10"
+            className="min-h-11 rounded-[8px]"
             {...register("identifier")}
           />
           {errors.identifier ? (
@@ -170,13 +170,17 @@ function LoginForm() {
         <div className="flex justify-end">
           <Link
             href="/forgot-password"
-            className="scl-link inline-flex min-h-10 items-center text-sm font-medium"
+            className="scl-link inline-flex min-h-11 items-center text-sm font-medium"
           >
-            Forgot Password?
+            Forgot password?
           </Link>
         </div>
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          className="min-h-11 w-full"
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Signing in…" : "Log in"}
         </Button>
       </form>
@@ -191,7 +195,7 @@ function LoginForm() {
         Brought your record over from the previous platform?{" "}
         <Link
           href="/forgot-password"
-          className="scl-link inline-flex min-h-10 items-center font-medium"
+          className="scl-link inline-flex min-h-11 items-center font-medium"
         >
           Claim your account
         </Link>{" "}
@@ -202,7 +206,7 @@ function LoginForm() {
         New to SCL?{" "}
         <Link
           href="/signup"
-          className="scl-link inline-flex min-h-10 items-center font-medium"
+          className="scl-link inline-flex min-h-11 items-center font-medium"
         >
           Create an account
         </Link>

@@ -13,12 +13,14 @@ import { cn } from "@/lib/utils";
 export function SampleMaturityMeter({
   graded,
   compact = false,
+  showCount = true,
   showLegend = false,
   className,
 }: {
   graded: number;
   /** Dense leaderboard cell — meter + count on one row. */
   compact?: boolean;
+  showCount?: boolean;
   showLegend?: boolean;
   className?: string;
 }) {
@@ -60,9 +62,11 @@ export function SampleMaturityMeter({
         )}
       >
         {meter}
-        <p className="scl-data text-muted-foreground shrink-0 text-[0.65rem] tabular-nums">
-          {graded}
-        </p>
+        {showCount && (
+          <p className="scl-data text-muted-foreground shrink-0 text-[0.65rem] tabular-nums">
+            {graded}
+          </p>
+        )}
       </div>
     );
   }

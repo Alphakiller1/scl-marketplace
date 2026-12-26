@@ -10,7 +10,7 @@ export function DiscoverOverview() {
               className="size-3.5 text-[color:var(--scl-blue)]"
               aria-hidden
             />
-            Public Evidence Directory
+            Public evidence directory
           </div>
           <h1 className="scl-page-title mt-1.5">Discover</h1>
           <p className="text-muted-foreground mt-2 max-w-3xl text-sm leading-snug sm:text-[0.95rem]">

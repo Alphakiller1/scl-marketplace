@@ -16,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { SclLogo } from "@/components/scl-logo";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Button } from "@/components/ui/button";
@@ -60,9 +61,9 @@ export function MobileSiteNav({
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 sm:hidden"
-            aria-label="Open Main Menu"
-            title="Open Main Menu"
+            className="size-11 @min-[40rem]/header:hidden"
+            aria-label="Open Main menu"
+            title="Open Main menu"
           />
         }
       >
@@ -70,27 +71,40 @@ export function MobileSiteNav({
       </SheetTrigger>
       <SheetContent
         side="right"
-        className="border-border w-[calc(100%-1rem)] max-w-sm pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className="border-border max-w-sm overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] [overflow-wrap:anywhere] data-[side=right]:w-[calc(100%-1rem)] max-[300px]:data-[side=right]:w-full [&>button]:top-2 [&>button]:right-2 [&>button]:size-11"
       >
-        <SheetHeader className="border-border border-b px-5 py-5">
-          <BrandLabel label="Explore SCL" />
-          <SheetTitle className="mt-3 text-xl font-bold">Main Menu</SheetTitle>
-          <SheetDescription>
+        <SheetHeader className="border-border shrink-0 border-b py-4 pr-14 pl-4">
+          <div className="max-[300px]:hidden [@media(max-height:600px)]:hidden">
+            <BrandLabel label="Explore SCL" />
+          </div>
+          <SheetTitle className="text-xl font-bold">Main menu</SheetTitle>
+          <SheetDescription className="sr-only">
             Latest picks, rankings, capper records, and marketplace access.
           </SheetDescription>
         </SheetHeader>
 
-        <nav className="grid gap-2 px-4" aria-label="Mobile Navigation">
+        <nav
+          className="grid min-w-0 shrink-0 grid-cols-1 gap-2 px-4 max-[300px]:px-2"
+          aria-label="Mobile navigation"
+        >
           {MARKETING_NAV.map((item) => {
             const Icon = item.icon;
             return (
               <SheetClose
                 key={item.href}
                 nativeButton={false}
-                render={<Link href={item.href} className={navLinkClass} />}
+                render={
+                  <Link
+                    href={item.href}
+                    className={cn(
+                      navLinkClass,
+                      "min-h-13 min-w-0 max-[300px]:px-2",
+                    )}
+                  />
+                }
               >
                 <Icon
-                  className="size-5 text-[color:var(--scl-blue)]"
+                  className="size-5 shrink-0 text-[color:var(--scl-blue)]"
                   aria-hidden
                 />
                 {item.label}
@@ -99,7 +113,7 @@ export function MobileSiteNav({
           })}
         </nav>
 
-        <SheetFooter className="border-border border-t">
+        <SheetFooter className="border-border shrink-0 border-t">
           {workspace ? (
             <>
               <SheetClose
@@ -107,7 +121,7 @@ export function MobileSiteNav({
                 render={
                   <Link
                     href={workspace.href}
-                    className="scl-cta-nav flex min-h-12 items-center justify-center gap-2 px-4"
+                    className="scl-cta-nav scl-public-action flex min-h-12 items-center justify-center gap-2 px-4"
                   />
                 }
               >
@@ -123,7 +137,7 @@ export function MobileSiteNav({
                 render={
                   <Link
                     href="/signup"
-                    className="scl-cta-brand flex min-h-12 items-center justify-center gap-2 px-4"
+                    className="scl-cta-brand scl-public-action flex min-h-12 items-center justify-center gap-2 px-4"
                   />
                 }
               >
@@ -140,7 +154,7 @@ export function MobileSiteNav({
                 }
               >
                 <LogIn className="size-4" aria-hidden />
-                Log In
+                Log in
               </SheetClose>
             </>
           )}
@@ -159,8 +173,8 @@ export function MobileAppNav({ area, nav }: { area: string; nav: NavItem[] }) {
             variant="ghost"
             size="icon"
             className={`size-11 ${navSheetTriggerClass(nav)}`}
-            aria-label={`Open ${area} Menu`}
-            title={`Open ${area} Menu`}
+            aria-label={`Open ${area} menu`}
+            title={`Open ${area} menu`}
           />
         }
       >
@@ -173,7 +187,7 @@ export function MobileAppNav({ area, nav }: { area: string; nav: NavItem[] }) {
         <SheetHeader className="border-border border-b px-5 py-5">
           <BrandLabel label={`${area} Workspace`} />
           <SheetTitle className="mt-3 text-xl font-bold">
-            Workspace Menu
+            Workspace menu
           </SheetTitle>
           <SheetDescription>
             Manage your public record and capper identity.
@@ -193,7 +207,7 @@ export function MobileAppNav({ area, nav }: { area: string; nav: NavItem[] }) {
                     href={item.href}
                     className={
                       primary
-                        ? "scl-cta-brand flex min-h-12 items-center justify-center gap-2 px-4"
+                        ? "scl-cta-brand scl-public-action flex min-h-12 items-center justify-center gap-2 px-4"
                         : navLinkClass
                     }
                   />

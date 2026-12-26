@@ -5,6 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { trackPackageClick } from "@/lib/meta-pixel";
+import { cn } from "@/lib/utils";
 
 /**
  * The outbound CTA for a package, isolated as a client island.
@@ -51,7 +52,12 @@ export function PackageCheckoutLink({
       }
       nativeButton={false}
       variant={variant}
-      className={className}
+      className={cn(
+        // Wraps and shrinks: at enlarged text or very narrow widths the label
+        // is wider than the card, and a nowrap CTA pushes the page sideways.
+        "h-auto min-h-11 max-w-full shrink gap-1.5 py-2 text-center whitespace-normal lg:h-auto",
+        className,
+      )}
     >
       {label}
       <ArrowUpRight className="size-4" aria-hidden />

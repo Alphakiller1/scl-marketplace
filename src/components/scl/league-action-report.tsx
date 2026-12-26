@@ -295,7 +295,7 @@ function ButtonishPicksLink({ label }: { label: string }) {
   return (
     <Link
       href="/picks"
-      className="scl-link inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold"
+      className="scl-link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
     >
       {label}
       <ArrowRight className="size-3.5" aria-hidden />
@@ -335,8 +335,8 @@ export function LeagueActionReport({
     return (
       <EmptyState
         icon={Activity}
-        title="Couldn't Load Platform Activity"
-        description="Recent Bet-Type Activity Is Temporarily Unavailable. Please Try Again Shortly."
+        title="Couldn't load platform activity"
+        description="Recent bet-type activity is temporarily unavailable. Please try again shortly."
       />
     );
   }
@@ -345,8 +345,8 @@ export function LeagueActionReport({
     return (
       <EmptyState
         icon={Activity}
-        title="No Tracked Activity In This Window"
-        description="No Odds-Verified Bet Types Or Leagues Were Tracked In The Last 14 Days."
+        title="No tracked activity in this window"
+        description="No odds-verified bet types or leagues were tracked in the last 14 days."
       />
     );
   }
@@ -367,13 +367,13 @@ export function LeagueActionReport({
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-[color:var(--scl-blue)] opacity-40 motion-reduce:hidden" />
               <span className="relative inline-flex size-1.5 rounded-full bg-[color:var(--scl-blue)]" />
             </span>
-            Live Window · Last {windowDays} Days
+            Live window · last {windowDays} days
           </span>
-          <ButtonishPicksLink label="Open Pick Feed" />
+          <ButtonishPicksLink label="Open pick feed" />
         </div>
         <div className="grid gap-2.5 sm:grid-cols-3">
           <MetricTile
-            label="Odds-Verified Picks"
+            label="Odds-verified picks"
             value={trackedPicks}
             icon={ShieldCheck}
             tone="pink"
@@ -398,7 +398,7 @@ export function LeagueActionReport({
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 pl-5 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--scl-blue)] focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
           <span className="min-w-0">
             <span className="text-foreground block text-sm font-semibold">
-              Bet-Type Breakdown
+              Bet-type breakdown
             </span>
             <span className="text-muted-foreground mt-0.5 block text-xs leading-snug">
               Top leagues, shape, and market — expand for full report
@@ -453,7 +453,7 @@ function PlatformReportDesktop({
     <div className="px-5 py-5 pl-6">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,3.2fr)_minmax(0,4fr)]">
         <section className="min-w-0 space-y-2">
-          <h3 className="scl-eyebrow">Top Leagues</h3>
+          <h3 className="scl-eyebrow">Top leagues</h3>
           <TopLeaguesDesktop
             leagues={leagues}
             maxLeaguePicks={maxLeaguePicks}
@@ -463,7 +463,7 @@ function PlatformReportDesktop({
         <BetTypeColumnSection title="Market" rows={market} />
       </div>
       <div className="mt-5 border-t border-[color:var(--scl-line)] pt-3">
-        <ButtonishPicksLink label="Browse Verified Picks" />
+        <ButtonishPicksLink label="Browse verified picks" />
       </div>
     </div>
   );
@@ -481,7 +481,7 @@ function BetTypeColumnSection({
       <h3 className="scl-eyebrow">{title}</h3>
       <div className="border-border overflow-hidden rounded-lg border">
         <div className="text-muted-foreground grid grid-cols-[minmax(0,1fr)] gap-3 border-b px-3 py-2 text-[0.7rem] font-semibold uppercase">
-          <span>Type And Sample</span>
+          <span>Type and sample</span>
         </div>
         <ul className="divide-border divide-y px-3">
           {rows.map((cat) => {
@@ -626,9 +626,9 @@ function PlatformReportTabs({
         >
           <TabsTrigger
             value="leagues"
-            className="data-active:text-foreground min-h-10 px-3 data-active:underline data-active:decoration-[color:var(--scl-blue)] data-active:underline-offset-4"
+            className="data-active:text-foreground min-h-11 px-3 data-active:underline data-active:decoration-[color:var(--scl-blue)] data-active:underline-offset-4"
           >
-            Top Leagues
+            Top leagues
             {leagues.length > 0 ? (
               <span className="scl-data text-muted-foreground ml-1 text-[0.7rem]">
                 {leagues.length}
@@ -637,9 +637,9 @@ function PlatformReportTabs({
           </TabsTrigger>
           <TabsTrigger
             value="types"
-            className="data-active:text-foreground min-h-10 px-3 data-active:underline data-active:decoration-[color:var(--scl-blue)] data-active:underline-offset-4"
+            className="data-active:text-foreground min-h-11 px-3 data-active:underline data-active:decoration-[color:var(--scl-blue)] data-active:underline-offset-4"
           >
-            Bet Types
+            Bet types
           </TabsTrigger>
         </TabsList>
       </div>
@@ -648,7 +648,7 @@ function PlatformReportTabs({
         <TabsContent value="types" className="mt-0 space-y-6">
           <BetTypeSection title="Shape" rows={shape} />
           <BetTypeSection title="Market" rows={market} />
-          <ButtonishPicksLink label="Browse Verified Picks" />
+          <ButtonishPicksLink label="Browse verified picks" />
         </TabsContent>
 
         <TabsContent value="leagues" className="mt-0">

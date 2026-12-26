@@ -19,7 +19,7 @@ export function ClvExplainer({
     <details className={cn("group", !compact && "lg:hidden")}>
       <summary className="cursor-pointer list-none rounded-md py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--scl-blue)] [&::-webkit-details-marker]:hidden">
         <span className="font-semibold tracking-wide uppercase">
-          Closing Line
+          Closing line
         </span>
         {" — "}
         <span>{CLV_TOOLTIP_SHORT}</span>
@@ -42,7 +42,7 @@ export function ClvExplainer({
     <div className={base}>
       <p className="hidden lg:block">
         <span className="font-semibold tracking-wide uppercase">
-          Closing Line
+          Closing line
         </span>
         {" — "}
         <span title={CLV_TOOLTIP_SHORT}>{CLV_EXPLAINER_LONG}</span>

@@ -94,7 +94,7 @@ test("monthly awards cover the last completed month, never the current one", () 
       [
         "monthly-2026-08-mlb-units",
         "August 2026 MLB Monthly Winner (Units)",
-        "AUG26 ($)",
+        "AUG26 (U)",
       ],
       [
         "monthly-2026-08-mlb-roi",
@@ -151,7 +151,7 @@ test("Cross Sport Parlay Allstar is units-only", () => {
   });
   assert.deepEqual(
     awards.map((a) => [a.name, a.metric, a.abbreviation]),
-    [["August 2026 Cross Sport Parlay Allstar", "units", "AUG26 ($)"]],
+    [["August 2026 Cross Sport Parlay Allstar", "units", "AUG26 (U)"]],
   );
 });
 
@@ -179,7 +179,7 @@ test("2025 annual and season awards come from the legacy 2025 records", () => {
   assert.equal(perf?.winner.handle, "bob");
   const nfl = byId.get("season-2025-nfl-units");
   assert.equal(nfl?.name, "2025 NFL Season Champion (Units)");
-  assert.equal(nfl?.abbreviation, "NFL25 ($)");
+  assert.equal(nfl?.abbreviation, "NFL25 (U)");
   // 50 NBA picks is below the NBA season minimum of 150.
   assert.ok(!byId.has("season-2025-nba-units"));
   // 2026 is still in progress on Sept 16.
@@ -197,7 +197,7 @@ test("season chips use the program abbreviations", () => {
     now: NOW,
   });
   const chips = new Set(awards.map((a) => a.abbreviation));
-  assert.ok(chips.has("SOC25 ($)"));
+  assert.ok(chips.has("SOC25 (U)"));
   assert.ok(chips.has("UFC25 (%)"));
   assert.ok(awards.some((a) => a.name === "2025 UFC Season Champion (ROI%)"));
 });
@@ -220,7 +220,7 @@ test("a season is granted only after its window closes", () => {
     now: new Date("2026-11-01T12:00:00Z"),
   });
   const award = after.find((a) => a.id === "season-2026-wnba-units");
-  assert.equal(award?.abbreviation, "WNBA26 ($)");
+  assert.equal(award?.abbreviation, "WNBA26 (U)");
 });
 
 test("split-year seasons are labelled by both years", () => {

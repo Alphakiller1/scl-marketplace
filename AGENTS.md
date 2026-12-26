@@ -67,7 +67,7 @@ typography, motion), `SCL_COMPONENT_SYSTEM.md` (the SCL-native components in
 - **shadcn uses Base UI, not Radix.** Polymorphism is the **`render` prop**, NOT `asChild`.
   Example: `<Button render={<Link href="/x" />}>Label</Button>`.
 - **Mobile-first.** Build the small-viewport layout first, enhance with `sm:`/`md:`/`lg:`.
-  Tap targets ≥ 40px. No horizontal overflow. Test at 375px width.
+  Tap targets ≥ 44px. No horizontal overflow. Test at 375px width.
 - **Use design tokens**, never hard-coded colors. Use `bg-background`, `text-foreground`,
   `text-muted-foreground`, `border-border`, `bg-primary`, etc. Respect light & dark.
 - **Accessibility is non-negotiable:** semantic HTML, labelled inputs, `aria-*` where needed,
@@ -179,7 +179,9 @@ already in the repo.
 - **Home design-layer SoT:** page anatomy is `design/HOME_DESIGN_LAYER_SCHEMA.md` +
   `design/MOCKUP_FIDELITY_HOME_CONTRACT.md`. Hero Live board and Top Cappers share
   `RankBoardTable` (not `CompactCapperRow`). Ink + radial hero only — do not reintroduce
-  WebP trophy plate or overlapping proof in the first viewport. Hero CTA strings stay locked.
+  WebP trophy plate or overlapping proof in the first viewport. Hero copy stays locked to
+  `src/lib/hero-slides-lock.test.ts`; the current strings are the owner-approved sentence-case
+  set (released 2026-12-25). Change them only on an explicit owner decision.
 - **Browser zoom resilience:** Prefer `rem` / `minmax(0, …)` / `min-w-0` / `min-h-*` over
   rigid `px` floors, page-level `overflow-x-hidden`, and fixed row heights. Wide Rank tables
   may scroll _inside_ their shell; never clip the page shell so zoomed text falls off. Keep

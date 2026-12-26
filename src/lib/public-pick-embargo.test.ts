@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  maskPublicPick,
   PUBLIC_PICK_EMBARGO_MS,
   publicPickEmbargoState,
 } from "@/lib/public-pick-embargo";
@@ -38,4 +40,18 @@ test("settled picks are never embargoed", () => {
     publicPickEmbargoState({ outcome: "WIN", eventStartsAt: START }),
     { isEmbargoed: false, embargoedUntil: null },
   );
+});
+
+test("an embargoed prop hides its market as well as its selection", () => {
+  const prop = { selection: "Joe Burrow Over 265.5", market: "Passing Yds" };
+  assert.deepEqual(maskPublicPick(prop, true), {
+    selection: "Pick hidden",
+    market: "",
+  });
+  assert.deepEqual(maskPublicPick(prop, false), prop);
+});
+
+test("the profile history query masks picks through the shared helper", () => {
+  const source = readFileSync("src/lib/queries/capper.ts", "utf8");
+  assert.match(source, /\.\.\.maskPublicPick\(row, embargo\.isEmbargoed\)/);
 });

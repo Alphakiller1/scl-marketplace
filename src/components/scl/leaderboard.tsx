@@ -142,7 +142,12 @@ export function Leaderboard({
 
   return (
     <div className="space-y-3">
-      <div className="border-border scl-elevated hidden overflow-hidden rounded-[14px] border xl:block">
+      <div
+        role="region"
+        aria-label="Ranked cappers table"
+        tabIndex={0}
+        className="focus-visible:ring-ring border-border scl-elevated hidden overflow-x-auto rounded-[14px] border focus-visible:ring-2 focus-visible:outline-none xl:block"
+      >
         <table
           className={cn(
             "w-full border-collapse text-sm",
@@ -223,7 +228,7 @@ export function Leaderboard({
         </table>
       </div>
 
-      <div className="space-y-2 xl:hidden">
+      <div className="space-y-1.5 xl:hidden">
         {visible.map((capper, index) => (
           <LeaderboardMobileCard
             key={capper.id}
@@ -283,7 +288,7 @@ function SortableTh({
         scroll={false}
         title={`Sort by ${label}`}
         className={cn(
-          "hover:text-foreground focus-visible:ring-ring inline-flex min-h-10 min-w-11 cursor-pointer items-center gap-0.5 rounded-md px-1 transition-colors focus-visible:ring-2 focus-visible:outline-none",
+          "hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-0.5 rounded-md px-1 transition-colors focus-visible:ring-2 focus-visible:outline-none",
           align === "right" && "justify-end",
           active
             ? "text-foreground underline decoration-[color:var(--scl-blue)] underline-offset-4"
@@ -328,7 +333,7 @@ function ExpandControls({
             key={n}
             href={leaderboardHref(filters, { limit: n })}
             className={cn(
-              "inline-flex h-10 items-center rounded-[9px] border px-3.5 text-sm font-semibold tabular-nums transition-colors lg:h-9",
+              "scl-data inline-flex min-h-11 min-w-11 items-center justify-center rounded-[9px] border px-3.5 text-sm font-semibold tabular-nums transition-colors",
               active
                 ? "border-[color:var(--scl-blue)] bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
                 : "border-border bg-card text-muted-foreground hover:text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[color:var(--scl-blue)]",
@@ -368,7 +373,7 @@ function LeaderboardTableRow({
   const unitsScale = perfScale("units", capper.units, { gradedCount: graded });
   const winScale = perfScale("winPct", capper.winPct, { gradedCount: graded });
   return (
-    <tr className="hover:bg-surface-2/80 group min-h-[4.5rem]">
+    <tr className="hover:bg-surface-2/80 group h-[4.5rem]">
       <td className="px-1.5 py-2 align-middle">
         <div className="flex items-center gap-1.5">
           <RankBadge
@@ -392,13 +397,13 @@ function LeaderboardTableRow({
           <Link
             href={`/cappers/${capper.handle}`}
             prefetch={false}
-            className="focus-visible:ring-ring inline-flex min-h-10 min-w-0 items-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring inline-flex min-h-11 min-w-0 items-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
           >
             <CapperIdentityLabel
               capper={capper}
               compact
               verified={false}
-              primaryClassName="text-sm"
+              primaryClassName="text-sm whitespace-normal [overflow-wrap:anywhere]"
             />
           </Link>
         </div>
@@ -412,7 +417,7 @@ function LeaderboardTableRow({
       </td>
       <td className="px-1.5 py-2 align-middle">
         {capper.honors?.length ? (
-          <HonorChips awards={capper.honors} handle={capper.handle} />
+          <HonorChips max={1} awards={capper.honors} handle={capper.handle} />
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
@@ -474,7 +479,7 @@ function LeaderboardTableRow({
             target="_blank"
             rel="noopener noreferrer"
             prefetch={false}
-            className="focus-visible:ring-ring hover:bg-surface-3 inline-flex size-10 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring hover:bg-surface-3 inline-flex size-11 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
             aria-label={`Buy ${capper.publicOffers.featuredTitle} from @${capper.handle}`}
             title={`Open ${capper.publicOffers.featuredTitle}`}
           >
@@ -529,9 +534,14 @@ export function LeaderboardMobileCard({
           <Link
             href={`/cappers/${capper.handle}`}
             prefetch={false}
-            className="focus-visible:ring-ring inline-flex min-h-10 items-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring inline-flex min-h-11 items-center rounded-sm focus-visible:ring-2 focus-visible:outline-none"
           >
-            <CapperIdentityLabel capper={capper} compact verified={false} />
+            <CapperIdentityLabel
+              capper={capper}
+              compact
+              verified={false}
+              primaryClassName="whitespace-normal [overflow-wrap:anywhere]"
+            />
           </Link>
           <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-xs">
             {capper.topSport !== "—" ? (
@@ -546,7 +556,11 @@ export function LeaderboardMobileCard({
           </div>
           {capper.honors?.length ? (
             <div className="mt-2">
-              <HonorChips awards={capper.honors} handle={capper.handle} />
+              <HonorChips
+                max={1}
+                awards={capper.honors}
+                handle={capper.handle}
+              />
             </div>
           ) : null}
         </div>
@@ -568,7 +582,7 @@ export function LeaderboardMobileCard({
           className={perfToneClass(winScale.tone)}
         />
       </div>
-      <div className="bg-surface-2 flex min-h-10 items-center justify-between gap-3 rounded-lg px-3 py-2">
+      <div className="bg-surface-2 flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2">
         <span className="text-muted-foreground inline-flex items-baseline gap-1.5 text-xs">
           Sample <SampleCount graded={career} />
         </span>
@@ -584,7 +598,7 @@ export function LeaderboardMobileCard({
           target="_blank"
           rel="noopener noreferrer"
           prefetch={false}
-          className="scl-link inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold"
+          className="scl-link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
         >
           {capper.publicOffers.count > 1
             ? `View ${capper.publicOffers.count} packages`
@@ -636,7 +650,7 @@ export function BuildingRecordSection({
       <div className="mb-3 flex flex-col gap-1 sm:mb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="scl-section-mark">
           <h2 className="scl-display text-sm font-bold tracking-wide normal-case">
-            Building A Record
+            Building a record
           </h2>
           <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
             These records remain public but unranked. They have no graded picks,

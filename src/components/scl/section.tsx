@@ -7,7 +7,7 @@ export function SectionHeader({
   title,
   subtitle,
   href,
-  hrefLabel = "View All",
+  hrefLabel = "View all",
   icon: Icon,
   className,
 }: {
@@ -27,7 +27,7 @@ export function SectionHeader({
           </span>
         ) : null}
         <div className="scl-section-mark min-w-0">
-          <h2 className="scl-display text-lg leading-tight font-semibold tracking-[0.06em] uppercase">
+          <h2 className="scl-display text-lg leading-tight font-semibold tracking-[0.02em] normal-case">
             {title}
           </h2>
           {subtitle ? (
@@ -40,7 +40,7 @@ export function SectionHeader({
       {href ? (
         <Link
           href={href}
-          className="inline-flex min-h-10 shrink-0 items-center gap-1 text-sm font-medium text-[color:var(--scl-muted-data)] hover:text-[color:var(--scl-text)] hover:underline"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium text-[color:var(--scl-muted-data)] hover:text-[color:var(--scl-text)] hover:underline"
         >
           {hrefLabel}
           <ArrowRight className="size-3.5" />

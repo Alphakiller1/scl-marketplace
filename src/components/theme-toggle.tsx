@@ -12,9 +12,9 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      className="size-11 md:size-11"
-      aria-label="Toggle Theme"
-      title="Toggle Theme"
+      className="size-11 lg:size-11"
+      aria-label="Toggle theme"
+      title="Toggle theme"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
       <Sun className="hidden size-5 dark:block" />

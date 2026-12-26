@@ -47,7 +47,7 @@ export function CapperProfileHeader({ capper }: { capper: CapperSummary }) {
         aria-hidden
       />
       <div className="relative mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7">
-        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+        <div className="flex flex-wrap items-center gap-4 max-[320px]:flex-col max-[320px]:items-start sm:gap-6">
           <span className="ring-border shrink-0 rounded-2xl bg-[color:var(--scl-ink-800)] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] ring-1">
             <CapperAvatar
               name={avatarName}
@@ -58,10 +58,10 @@ export function CapperProfileHeader({ capper }: { capper: CapperSummary }) {
             />
           </span>
 
-          <div className="min-w-0 flex-1 lg:flex lg:items-center lg:justify-between lg:gap-8">
+          <div className="min-w-0 flex-1 max-[320px]:w-full lg:flex lg:items-center lg:justify-between lg:gap-8">
             <div className="min-w-0">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="scl-display min-w-0 text-3xl font-bold tracking-[0.02em] break-words sm:text-4xl">
+                <h1 className="scl-display min-w-0 text-[1.625rem] leading-[1.8125rem] font-bold tracking-[0.02em] [overflow-wrap:anywhere] sm:text-4xl">
                   {identity.primary}
                 </h1>
                 {capper.verified ? (
@@ -113,7 +113,7 @@ export function CapperProfileHeader({ capper }: { capper: CapperSummary }) {
                   {specialties.map((specialty) => (
                     <span
                       key={specialty}
-                      className="border-border bg-surface-2 text-muted-foreground inline-flex rounded-full border px-1.5 py-1 text-[0.65rem] leading-none font-semibold tracking-wide"
+                      className="border-border bg-surface-2 text-muted-foreground inline-flex max-w-full rounded-full border px-1.5 py-1 text-[0.65rem] leading-none font-semibold tracking-wide [overflow-wrap:anywhere]"
                     >
                       {specialty}
                     </span>
@@ -130,7 +130,7 @@ export function CapperProfileHeader({ capper }: { capper: CapperSummary }) {
                   />
                   {standing === "ranked" ? (
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="text-foreground font-semibold tabular-nums">
+                      <span className="scl-data text-foreground font-semibold tabular-nums">
                         #{capper.rank}
                       </span>
                       {isProvisional(capper.settledPicks) ? (
@@ -145,7 +145,10 @@ export function CapperProfileHeader({ capper }: { capper: CapperSummary }) {
                     <span>{BUILDING_RECORD_LABEL}</span>
                   ) : (
                     <span>
-                      {(capper.settledPicks ?? 0).toLocaleString()} graded
+                      <span className="scl-data font-semibold">
+                        {(capper.settledPicks ?? 0).toLocaleString()}
+                      </span>{" "}
+                      graded
                     </span>
                   )}
                 </span>
@@ -154,7 +157,7 @@ export function CapperProfileHeader({ capper }: { capper: CapperSummary }) {
                     <span className="border-border h-4 border-l" aria-hidden />
                     <span>
                       Last pick{" "}
-                      <span className="text-foreground font-medium tabular-nums">
+                      <span className="scl-data text-foreground font-medium tabular-nums">
                         {lastPickLabel}
                       </span>
                     </span>

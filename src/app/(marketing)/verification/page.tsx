@@ -10,24 +10,24 @@ import {
 import { SCL_BRAND_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "How Verification Works",
+  title: "How verification works",
   description: `How ${SCL_BRAND_NAME} uses standardized sportsbook market data and independent grading to verify records consistently.`,
 };
 
 const stages = [
   {
     icon: ShieldCheck,
-    title: "Odds Verification",
+    title: "Odds verification",
     body: "SCL captures sportsbook odds and uses that market data as a consistent reference when evaluating submitted picks.",
   },
   {
     icon: BadgeCheck,
-    title: "Record Verification",
+    title: "Record verification",
     body: `Pick results are automatically graded by ${SCL_BRAND_NAME}, independently of the capper.`,
   },
   {
     icon: Scale,
-    title: "Consistent Standards",
+    title: "Consistent standards",
     body: "The same underlying odds data and grading methodology are applied across cappers, giving bettors a consistent way to compare performance.",
   },
 ] as const;
@@ -39,9 +39,7 @@ export default function VerificationPage() {
         <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
           Transparent by design
         </p>
-        <h1 className="scl-display mt-3 text-4xl font-bold tracking-[0.02em] sm:text-5xl">
-          How Verification Works
-        </h1>
+        <h1 className="scl-page-title mt-3">How verification works</h1>
         <p className="text-muted-foreground mt-4 text-base leading-relaxed sm:text-lg">
           SCL uses standardized sportsbook market data to help verify picks and
           results.
@@ -71,7 +69,7 @@ export default function VerificationPage() {
             aria-hidden
           />
           <div>
-            <h2 className="font-semibold">Entered Before Lock</h2>
+            <h2 className="font-semibold">Entered before lock</h2>
             <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
               Picks are timestamped and can only be entered before the scheduled
               event starts. Picks are not editable after they are made.
@@ -84,7 +82,7 @@ export default function VerificationPage() {
             aria-hidden
           />
           <div>
-            <h2 className="font-semibold">Closing Line and CLV</h2>
+            <h2 className="font-semibold">Closing line and CLV</h2>
             <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
               When a closing price is available, SCL records it and calculates
               Closing Line Value. Historical records without a captured close

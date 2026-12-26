@@ -41,7 +41,7 @@ export function HonorsSpotlight({
           className="scl-display flex items-center gap-2 text-2xl font-bold"
         >
           <Award className="text-foreground size-6" aria-hidden />
-          SCL Honors
+          Latest winners
         </h2>
         <p className="text-muted-foreground mt-1 text-sm">
           Winners of the latest completed year, season, and month.
@@ -62,7 +62,9 @@ export function HonorsSpotlight({
                 {label}
               </h3>
               {subtitle ? (
-                <p className="text-muted-foreground text-xs">{subtitle}</p>
+                <p className="scl-data text-muted-foreground text-xs">
+                  {subtitle}
+                </p>
               ) : null}
             </div>
             {awards.length ? (

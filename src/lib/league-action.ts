@@ -93,21 +93,21 @@ export const LEAGUE_ACTION_CATEGORY_EMPTY: Record<
 // The ROI/Units sentence went with the columns: this panel reports activity,
 // not returns, so a note about when returns appear has nothing to point at.
 export const PLATFORM_REPORT_ELIGIBILITY_FOOTNOTE =
-  "Odds-Verified Picks From Publicly Listed Cappers, Including Ranked Cappers And Cappers Building A Record. Test Accounts Are Excluded.";
+  "Odds-verified picks from publicly listed cappers, including ranked cappers and cappers building a record. Test accounts are excluded.";
 
 /** Homepage section subtitle (GPT-locked voice — no “most successful” hype). */
 export function platformReportSubtitle(windowDays: number): string {
-  return `Odds-Verified Bet Types From Publicly Listed Cappers — Last ${windowDays} Days.`;
+  return `Odds-verified bet types from publicly listed cappers — last ${windowDays} days.`;
 }
 
 /** Metric label for categories with tracked volume (singular-aware). */
 export function platformReportSegmentLabel(n: number): string {
-  return n === 1 ? "Active Bet Type" : "Active Bet Types";
+  return n === 1 ? "Active bet type" : "Active bet types";
 }
 
 /** Metric label for tracked leagues (singular-aware). */
 export function platformReportLeagueLabel(n: number): string {
-  return n === 1 ? "Tracked League" : "Tracked Leagues";
+  return n === 1 ? "Tracked league" : "Tracked leagues";
 }
 
 /** Singular-aware count phrase, e.g. "1 capper" / "3 cappers". */

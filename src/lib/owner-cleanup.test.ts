@@ -38,9 +38,9 @@ test("dashboard trend uses the same straight and parlay positions as its stats",
   );
 });
 
-test("Top Purchase Packages has no subtext under the heading", () => {
+test("Top purchase packages has no subtext under the heading", () => {
   const packages = source("src/components/scl/profile-top-packages.tsx");
-  assert.match(packages, /Top Purchase Packages/);
+  assert.match(packages, /Top purchase packages/);
   assert.doesNotMatch(packages, /Offers this capper currently sells/);
 });
 

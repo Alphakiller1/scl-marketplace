@@ -56,7 +56,7 @@ export default async function ShareableHonorPage({ params }: PageProps) {
         <Button
           render={<a href={`${image}&download=1`} download />}
           nativeButton={false}
-          className="min-h-10"
+          className="min-h-11"
         >
           <Download className="size-4" aria-hidden />
           Download graphic
@@ -65,7 +65,7 @@ export default async function ShareableHonorPage({ params }: PageProps) {
           render={<Link href={`/cappers/${award.winner.handle}`} />}
           nativeButton={false}
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
         >
           View @{award.winner.handle}
         </Button>

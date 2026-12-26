@@ -20,9 +20,7 @@ export function AuthHeader({
       <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
         {eyebrow}
       </p>
-      <h1 className="scl-display mt-1 text-3xl leading-8 font-bold tracking-[0.02em]">
-        {title}
-      </h1>
+      <h1 className="scl-page-title mt-1">{title}</h1>
       <p className="text-muted-foreground mt-2 text-sm">{description}</p>
     </header>
   );
@@ -53,16 +51,16 @@ export function AuthStatusNotice({
 
 export function AuthFormSkeleton() {
   return (
-    <div className="space-y-5" aria-label="Loading Account Form">
+    <div className="space-y-5" aria-label="Loading account form">
       <Skeleton className="size-11 rounded-xl" />
       <div className="space-y-2">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-7 w-48" />
         <Skeleton className="h-4 w-full" />
       </div>
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-11 w-full" />
+      <Skeleton className="h-11 w-full" />
+      <Skeleton className="h-11 w-full" />
     </div>
   );
 }

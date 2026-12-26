@@ -33,7 +33,7 @@ test("graded public records preserve measured values", () => {
     }),
     {
       hasGradedRecord: true,
-      record: "2-1",
+      record: "2–1",
       roi: "+5.3%",
       units: "+1.50U",
       winPct: "66.7%",

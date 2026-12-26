@@ -92,13 +92,13 @@ export function LegacySportBreakdown({
             {scopeLabel ? ` for ${scopeLabel}` : ""}.
           </p>
         </div>
-        <div className="flex flex-col items-stretch gap-2 sm:items-end">
+        <div className="flex min-w-0 flex-col items-stretch gap-2 sm:items-end">
           <p className="scl-data text-muted-foreground text-xs tabular-nums">
             {records.length} sport{records.length === 1 ? "" : "s"} ·{" "}
             {totalSettled.toLocaleString()} settled
           </p>
           <div
-            className="border-border bg-surface-2 inline-flex min-h-10 items-center rounded-[var(--scl-radius-chip)] border p-0.5"
+            className="border-border bg-surface-2 inline-flex min-h-11 flex-wrap items-center rounded-[var(--scl-radius-chip)] border p-0.5"
             role="group"
             aria-label="Sort legacy sports"
           >
@@ -109,7 +109,7 @@ export function LegacySportBreakdown({
                   key={option.value}
                   type="button"
                   className={cn(
-                    "scl-data min-h-9 min-w-11 rounded-full px-2.5 text-[0.68rem] leading-none font-semibold",
+                    "scl-data min-h-11 min-w-11 rounded-full px-2.5 text-[0.68rem] leading-none font-semibold",
                     active
                       ? "bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)]"
                       : "text-muted-foreground hover:text-foreground",
@@ -125,7 +125,12 @@ export function LegacySportBreakdown({
         </div>
       </div>
 
-      <div className="border-border mt-4 hidden min-w-0 overflow-x-auto rounded-xl border md:block">
+      <div
+        role="region"
+        aria-label="Record by sport table"
+        tabIndex={0}
+        className="focus-visible:ring-ring border-border mt-4 hidden min-w-0 overflow-x-auto rounded-xl border focus-visible:ring-2 focus-visible:outline-none md:block"
+      >
         <table className="w-full min-w-[36rem] table-fixed border-collapse">
           <caption className="sr-only">
             Sorted by {sortLabel.toLowerCase()}
@@ -260,7 +265,7 @@ function LegacySportMobileCard({ row }: { row: LegacySportRecordView }) {
           {formatUnits(row.units)}
         </p>
       </div>
-      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 max-[320px]:grid-cols-1 sm:grid-cols-4">
         <MobileStat
           label="Record"
           value={formatRecord(row.wins, row.losses, row.pushes)}

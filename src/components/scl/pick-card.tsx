@@ -35,7 +35,7 @@ function CapperStandingLine({ pick }: { pick: TodayPick }) {
 
   if (building) {
     return (
-      <span className="text-muted-foreground inline-flex min-h-10 items-center gap-1.5 text-xs font-medium">
+      <span className="text-muted-foreground inline-flex min-h-11 items-center gap-1.5 text-xs font-medium">
         <RankBadge rank={0} className="size-8" />
         <span className="min-w-0 leading-snug">{BUILDING_RECORD_LABEL}</span>
       </span>
@@ -95,7 +95,7 @@ function CapperTicketFooter({ pick }: { pick: TodayPick }) {
     <div className="flex items-center justify-between gap-2">
       <Link
         href={`/cappers/${pick.capper.handle}`}
-        className="focus-visible:ring-ring flex min-h-10 min-w-0 items-center gap-2 rounded-lg outline-none hover:underline focus-visible:ring-2"
+        className="focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-2 rounded-lg outline-none hover:underline focus-visible:ring-2"
       >
         <CapperAvatar
           name={pick.capper.name}
