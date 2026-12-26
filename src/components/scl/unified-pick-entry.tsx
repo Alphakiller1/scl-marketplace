@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 
 import { BetSlip } from "@/components/scl/bet-slip";
@@ -224,29 +225,24 @@ function UnifiedPickEntryInner() {
     <div
       ref={selectionFlowRef}
       tabIndex={-1}
-      className="mx-auto max-w-xl scroll-mt-24 space-y-5 outline-none lg:max-w-5xl"
+      className="mx-auto max-w-2xl scroll-mt-24 space-y-3 outline-none lg:max-w-full lg:space-y-5"
     >
-      <header>
-        <p className="scl-eyebrow mb-1 text-[color:var(--scl-muted-data)]">
-          Board Record Entry
-        </p>
-        <div className="scl-section-mark">
-          <h1 className="scl-display text-2xl leading-tight font-semibold tracking-[0.04em] sm:text-3xl">
-            Log A Pick
-          </h1>
-          <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-relaxed">
-            Open a matchup and capture the best available pre-game price into
-            your public record.
-          </p>
-        </div>
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="scl-display text-3xl font-bold lg:text-[2.375rem] lg:leading-[2.625rem]">
+          Log a pick
+        </h1>
+        <span className="text-muted-foreground flex items-center gap-1.5 text-sm">
+          <LockKeyhole className="size-4 shrink-0" aria-hidden />
+          Pre-game only
+        </span>
       </header>
 
       <div
         className={cn(
-          "grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start",
+          "grid gap-5 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:items-start",
         )}
       >
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-2.5">
           {/*
             Mobile only: the slip lives in a dock that does not exist until
             something is in it, so on a phone this control was unreachable until
@@ -256,10 +252,7 @@ function UnifiedPickEntryInner() {
             switching in the slip are the same action.
           */}
           {isLg === false ? (
-            <div className="space-y-1.5 lg:hidden">
-              <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
-                Bet type
-              </p>
+            <div className="lg:hidden">
               <SlipModeToggle mode={mode} onChange={setMode} />
             </div>
           ) : null}

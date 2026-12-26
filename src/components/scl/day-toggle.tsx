@@ -41,7 +41,7 @@ export function DayToggle({
   };
 
   return (
-    <div className="grid grid-cols-2 gap-[3px] rounded-[10px] border border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] p-[3px]">
+    <div className="flex flex-wrap gap-0.5">
       {(["today", "upcoming"] as const).map((d) => (
         <button
           key={d}
@@ -50,7 +50,7 @@ export function DayToggle({
           disabled={loading}
           aria-pressed={day === d}
           className={cn(
-            "scl-display relative min-h-11 rounded-lg text-sm font-semibold tracking-[0.06em] uppercase transition-colors",
+            "relative min-h-11 min-w-11 rounded-[10px] px-2 text-sm font-semibold motion-safe:transition-colors sm:px-4",
             day === d
               ? "bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)] shadow-[inset_0_0_0_1px_var(--scl-blue-deep)]"
               : "text-[color:var(--scl-muted-data)] hover:text-[color:var(--scl-text)]",
@@ -58,20 +58,13 @@ export function DayToggle({
           )}
         >
           {DAY_LABEL[d]}
-          <span
-            className={cn(
-              "scl-data mt-0.5 block text-[0.65rem] font-medium tracking-[0.08em] normal-case",
-              day === d
-                ? "text-[color:var(--scl-blue-ink)]"
-                : "text-[color:var(--scl-muted-data)]",
-            )}
-          >
-            {dateLabel[d]}
-            {loading ? "" : ` · ${counts[d]}`}
-          </span>
+          <span className="sr-only"> {dateLabel[d]}</span>
+          {!loading && (
+            <span className="scl-data ml-1 text-xs">{counts[d]}</span>
+          )}
           {loading && d === day ? (
             <Loader2
-              className="absolute top-2 right-2 size-3.5 animate-spin text-[color:var(--scl-muted-data)]"
+              className="absolute top-2 right-2 size-3.5 text-[color:var(--scl-muted-data)] motion-safe:animate-spin"
               aria-hidden
             />
           ) : null}
