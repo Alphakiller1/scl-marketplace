@@ -12,18 +12,16 @@ import { PASSWORD_POLICY_SUMMARY } from "@/lib/password-policy";
  */
 export function PasswordUpdateNotice() {
   return (
-    <div className="border-border bg-surface-2 mb-5 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
+    <div className="border-border bg-surface-2 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2">
+      <div className="flex min-w-0 flex-1 basis-48 items-start gap-2">
         <ShieldAlert
           className="mt-0.5 size-5 shrink-0 text-[color:var(--scl-blue)]"
           aria-hidden
         />
         <div className="min-w-0">
-          <p className="text-sm font-semibold">Update your password</p>
-          <p className="text-muted-foreground mt-0.5 text-sm leading-relaxed">
-            You&apos;re signed in with the password from your previous SCL
-            account. It&apos;s shorter than our current requirement of{" "}
-            {PASSWORD_POLICY_SUMMARY} — choose a new one when you get a moment.
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            Your previous SCL password is too short. Use{" "}
+            {PASSWORD_POLICY_SUMMARY} when you update it.
           </p>
         </div>
       </div>

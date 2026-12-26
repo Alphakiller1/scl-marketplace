@@ -18,7 +18,7 @@ import { SCL_BRAND_NAME } from "@/lib/brand";
  */
 export function SiteHeader() {
   return (
-    <header className="border-border bg-sidebar @container/header sticky top-0 z-40 w-full border-b pt-[env(safe-area-inset-top)]">
+    <header className="scl-topbar border-border bg-sidebar @container/header sticky top-0 z-40 w-full border-b pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 max-[300px]:gap-0 max-[300px]:px-1 @min-[40rem]/header:px-6">
         <Link
           href="/"

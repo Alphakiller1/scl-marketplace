@@ -24,12 +24,12 @@ The graphic toggles cover sport, net units, W–L–P, and ROI. **The period and
 
 ### Design language
 
-The browser and server use the same Canvas2D drawing code. `recap-design.ts` owns the type, grid, avatar, masthead, metrics and trust line. Every format pairs the full brand name with the as-of date above a pink-to-blue rule. A diagonal brand watermark stays visible inside crops.
+The browser and server use the same Canvas2D drawing code. `recap-design.ts` owns the type, grid, avatar, masthead, metrics and trust line. The masthead uses the official SCL trophy from `scl-logo-paths.ts`, shared with the site header. Every format pairs the full brand name with the as-of date above a pink-to-blue rule. A diagonal brand watermark stays visible inside crops.
 
 - **Type and color.** Barlow Condensed carries headlines, Barlow labels and Inter figures. Fit by stepping down through real font sizes. Use the loaded weights and dark OG tokens. The calendar uses opaque day surfaces and a lighter loss red to keep both gains and losses readable.
 - **Performance.** The sport and period sit above the headline, with exact dates for custom ranges. One undistorted, bottom-anchored photo frames the capper and a shared plate for Record, Net Units, Win Rate and ROI. The visible fields reflow as columns or a grid. A hidden sport also hides win rate.
 - **Calendar.** Month and year share a line. A wide identity moves below the month. Each day occupies one of seven columns across four to six weeks. Reserve space for Record, Net Units and ROI before dividing the remaining height into rows. A color key appears only when the last week has room.
-- **Identity.** Match the logo aspect up to 2.4:1 with constant plate area and a shared baseline. Missing images fall back to initials and a hue derived from the capper name.
+- **Identity.** Show the current profile handle once, even after a rename. Match the logo aspect up to 2.4:1 with constant plate area and a shared baseline. Missing images fall back to initials and a hue derived from the capper name.
 - **Footer.** Keep the claim and URL together above the disclaimer. Use a drawn check for verified results, neutral wording for incomplete verification and the source label for imported career totals. Capture files already saved by users keep their original pixels.
 
 Generate the full set of synthetic examples locally from the repository root. This command writes 21 PNGs to `tmp/recap-samples/` by default. An optional directory argument overrides the destination.

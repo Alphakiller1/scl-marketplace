@@ -46,6 +46,7 @@ export async function renderAdminRecap(
     canvas,
     o.format,
     input.fonts ?? RECAP_FONTS,
+    createPath,
   );
   const art = recapEmblems(design, createPath);
   design.header(data.today);

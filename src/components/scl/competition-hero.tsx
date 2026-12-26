@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { VerificationBadge } from "@/components/scl/badges";
+import { SclLogo } from "@/components/scl-logo";
 import { HERO_SLIDES } from "@/lib/hero-slides";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +49,7 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
       {/* Atmosphere only — no photographic trophy/hero plate behind the board. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_80%_at_78%_48%,rgba(16,95,217,0.18),transparent_55%),radial-gradient(70%_70%_at_18%_40%,rgba(166,0,127,0.12),transparent_50%),linear-gradient(180deg,var(--scl-hero-ink),var(--scl-hero-ink-raised))]"
+        className="scl-home-court pointer-events-none absolute inset-0 bg-[radial-gradient(90%_80%_at_78%_48%,rgba(16,95,217,0.18),transparent_55%),radial-gradient(70%_70%_at_18%_40%,rgba(166,0,127,0.12),transparent_50%),linear-gradient(180deg,var(--scl-hero-ink),var(--scl-hero-ink-raised))]"
       />
 
       <p className="sr-only">
@@ -75,14 +75,14 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
                 >
                   <p className="scl-eyebrow scl-hero-label">
                     <span className="inline-flex items-center gap-1.5">
-                      <VerificationBadge size="xs" />
+                      <SclLogo className="size-7 shrink-0" />
                       {slide.eyebrow}
                     </span>
                   </p>
 
                   <h1
                     id={active ? "scl-hero-title" : undefined}
-                    className="scl-display mt-3 max-w-[20ch] text-[2.375rem] leading-10 font-bold tracking-[0.01em] text-balance [overflow-wrap:anywhere] normal-case max-[320px]:text-2xl sm:mt-4 sm:text-[3.5rem] sm:leading-none"
+                    className="scl-display mt-3 max-w-[20ch] text-[2.75rem] leading-[1.02] font-bold tracking-[-0.015em] text-balance [overflow-wrap:anywhere] normal-case max-[320px]:text-2xl sm:mt-4 sm:text-[clamp(3.5rem,5.2vw,4.625rem)] sm:leading-none"
                   >
                     <Link
                       href={slide.href}

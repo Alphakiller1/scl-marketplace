@@ -1,4 +1,5 @@
 import "server-only";
+import { bareHandle } from "@/lib/identity";
 import { getCapperProfileByUserId } from "@/lib/queries/profile";
 import {
   getCapperPlays,
@@ -49,10 +50,12 @@ export async function getRecapData(userId: string): Promise<RecapData> {
       stakedUnits: row.unitsRisked,
     }),
   }));
+  // Match the live profile after a rename, including on exported graphics.
+  const handle = bareHandle(profile?.user.username) ?? "";
   return {
     userId,
-    name: profile?.user.displayName || profile?.user.username || "SCL capper",
-    handle: profile?.user.username || "",
+    name: handle || "SCL capper",
+    handle,
     avatarUrl: profile?.avatarUrl ?? null,
     today: recapDay(new Date()),
     positions,

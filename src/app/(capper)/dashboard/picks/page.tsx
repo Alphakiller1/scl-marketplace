@@ -73,6 +73,7 @@ export default async function MyPicksPage({
   return (
     <div className="space-y-4">
       <SectionHeader
+        page
         title="My Picks"
         subtitle={
           entries.length

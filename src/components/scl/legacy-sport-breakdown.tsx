@@ -83,12 +83,12 @@ export function LegacySportBreakdown({
             <span className="inline-flex size-5 items-center justify-center rounded-full bg-[color:var(--scl-blue)]/20 text-[color:var(--scl-blue)] ring-1 ring-[color:var(--scl-blue)]/35">
               <History className="size-3" aria-hidden />
             </span>
-            <h2 className="scl-display text-base font-bold tracking-[0.04em]">
+            <h2 className="scl-display text-xl font-semibold tracking-[0.02em]">
               By sport
             </h2>
           </div>
           <p className="text-muted-foreground mt-1 max-w-2xl text-xs leading-relaxed">
-            Verified record in each sport
+            Record in each sport
             {scopeLabel ? ` for ${scopeLabel}` : ""}.
           </p>
         </div>

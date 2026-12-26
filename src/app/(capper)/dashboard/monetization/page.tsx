@@ -74,6 +74,7 @@ export default async function MonetizationPage({ searchParams }: Search) {
         <WhopOAuthNotice />
       </Suspense>
       <SectionHeader
+        page
         icon={Store}
         title={
           hasCarriedStorefront

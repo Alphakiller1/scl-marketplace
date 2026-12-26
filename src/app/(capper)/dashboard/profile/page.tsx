@@ -18,6 +18,7 @@ export default async function ProfileSettingsPage() {
   return (
     <div className="@container/main space-y-6">
       <SectionHeader
+        page
         icon={UserCog}
         title="Capper Identity"
         subtitle="Shape how your record appears across SCL"

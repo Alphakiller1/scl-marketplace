@@ -1,3 +1,4 @@
+import { SclLogo } from "@/components/scl-logo";
 import type { Metadata } from "next";
 import { LifeBuoy, Mail } from "lucide-react";
 
@@ -12,13 +13,14 @@ export const metadata: Metadata = {
 export default function SupportPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <header>
+      <header className="scl-masthead">
         <div className="flex items-center gap-2">
           <LifeBuoy
             className="size-5 text-[color:var(--scl-pink)]"
             aria-hidden
           />
           <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
+            <SclLogo className="mr-1 inline-block size-7 align-middle" />
             Support
           </p>
         </div>

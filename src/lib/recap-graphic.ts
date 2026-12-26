@@ -85,6 +85,7 @@ export async function renderRecap(
   sportLabel: string,
   fonts: RecapFonts = RECAP_FONTS,
   load: RecapImageLoader = loadRecapImage,
+  createPath: (svg: string) => Path2D = (svg) => new Path2D(svg),
 ) {
   const calendar = o.kind === "calendar";
   const photoUrl = recapPhotoUrl(o.sport, o.visible.sport),
@@ -97,7 +98,7 @@ export async function renderRecap(
         return photoUrl === neutral ? null : load(neutral).catch(() => null);
       });
   const [design, logo, photo] = await Promise.all([
-    createRecapDesign(canvas, o.format, fonts),
+    createRecapDesign(canvas, o.format, fonts, createPath),
     recapLogo(data, load),
     artwork,
   ]);

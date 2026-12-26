@@ -1,3 +1,4 @@
+import { SclLogo } from "@/components/scl-logo";
 import type { Metadata } from "next";
 import {
   BadgeCheck,
@@ -35,8 +36,9 @@ const stages = [
 export default function VerificationPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <header className="max-w-3xl">
+      <header className="scl-masthead">
         <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
+          <SclLogo className="mr-1 inline-block size-7 align-middle" />
           Transparent by design
         </p>
         <h1 className="scl-page-title mt-3">How verification works</h1>
