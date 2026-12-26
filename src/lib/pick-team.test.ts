@@ -28,5 +28,10 @@ test("pick-entry marks cover team sports without changing the grading identity",
     assert.ok(pickTeam(name, sport).logoUrl?.endsWith(logo), name);
   assert.equal(pickTeam("Bulldogs", "NCAAB").logoUrl, undefined);
   assert.equal(pickTeam("Mystery City", "NBA").logoUrl, undefined);
+  assert.match(
+    pickTeam("Apprentice School Builders", "NCAAF").logoUrl ?? "",
+    /espncdn\.com\/guid\//,
+  );
+  assert.equal(pickTeam("Andrew Fighting Tigers", "NCAAF").logoUrl, undefined);
   assert.equal(resolveKnownTeam("Boston Celtics", "NBA"), null);
 });
