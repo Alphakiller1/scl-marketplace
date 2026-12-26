@@ -75,8 +75,9 @@ function UnifiedPickEntryInner() {
     parlayUnits,
     parlayIsSupermax,
     selectedKeys,
-    addPick,
+    togglePick,
     clearSlip,
+    keepUnlogged,
   } = useSlipStore();
   const isLg = useIsLg();
   const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null);
@@ -112,8 +113,9 @@ function UnifiedPickEntryInner() {
     return null;
   }, [mode, selections]);
 
-  async function handleBulkSuccess(bulk: BulkSinglesReceipt) {
-    clearSlip();
+  function handleBulkSuccess(bulk: BulkSinglesReceipt, submittedIds: string[]) {
+    // The receipt says what did not log is still in the slip, so keep it there.
+    keepUnlogged(submittedIds, bulk.unwrittenIndexes);
     if (bulk.failedCount > 0) {
       toast.message(bulk.summaryLine);
     }
@@ -149,7 +151,10 @@ function UnifiedPickEntryInner() {
           ),
         );
         if (res.ok) {
-          await handleBulkSuccess(res.receipt);
+          handleBulkSuccess(
+            res.receipt,
+            selections.map((s) => s.id),
+          );
           return;
         }
         toast.error(res.error);
@@ -258,7 +263,7 @@ function UnifiedPickEntryInner() {
               <SlipModeToggle mode={mode} onChange={setMode} />
             </div>
           ) : null}
-          <GamePicker onPick={addPick} selectedKeys={selectedKeys} />
+          <GamePicker onPick={togglePick} selectedKeys={selectedKeys} />
         </div>
 
         {isLg ? (

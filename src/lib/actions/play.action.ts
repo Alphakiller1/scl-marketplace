@@ -511,14 +511,12 @@ export async function createPlays(
     );
     if (exposureError) return { ok: false as const, error: exposureError };
 
-    const readyByKey = new Map(
-      readyWrites.map((ready) => [ready.moveKey, ready]),
-    );
     const writtenReceipts: StraightReceipt[] = [];
     const writtenMoveKeys: string[] = [];
-    for (const row of shaped.ready) {
-      const ready = readyByKey.get(row.moveKey);
-      if (!ready) continue;
+    // Write each prepared line itself, never a lookup by moveKey: two clubs'
+    // team totals at the same rung share a key, and a lookup logged one of them
+    // twice and lost the other.
+    for (const ready of readyWrites) {
       const play = await tx.play.create({
         data: {
           capperId: profile.id,
@@ -550,6 +548,9 @@ export async function createPlays(
     picks: writeResult.writtenReceipts,
     attemptedCount: inputs.length,
     writtenMoveKeys: writeResult.writtenMoveKeys,
+    unwrittenIndexes: preps.flatMap((prep, i) =>
+      prep.status === "ready" ? [] : [i],
+    ),
     failed: shaped.failed,
   });
 

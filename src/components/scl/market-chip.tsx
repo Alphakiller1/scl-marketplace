@@ -14,6 +14,7 @@ import { extractPlayerName, type HeadshotLeague } from "@/lib/player-headshots";
 /**
  * v2 odds chip — single row: label + odds.
  * SELECTED = pink fill, pink-ink, ring + ✓ prefix.
+ * Tapping a selected chip takes the line back off the slip.
  * Missing odds → honest em-dash, not pickable.
  * Extreme American prices (≥+900 / ≤−2000) get a quiet review mark + source context.
  */
@@ -50,7 +51,7 @@ export function MarketChip({
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled || selected || missing}
+      disabled={disabled || missing}
       aria-pressed={selected}
       title={
         extreme
@@ -60,7 +61,7 @@ export function MarketChip({
       className={cn(
         "group flex min-h-[3.25rem] w-full items-center justify-between gap-2 rounded-[var(--scl-radius-chip)] border px-3.5 py-2 text-left transition-all duration-150 ease-out active:translate-y-px",
         selected
-          ? "scl-fill-brand cursor-default shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--scl-pink-ink)_55%,transparent)]"
+          ? "scl-fill-brand shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--scl-pink-ink)_55%,transparent)]"
           : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-700)] hover:border-[color:var(--scl-blue)] hover:bg-[color:var(--scl-ink-600)] hover:shadow-[var(--scl-shadow-card)]",
         missing &&
           "cursor-default opacity-55 hover:border-[color:var(--scl-line)] hover:bg-[color:var(--scl-ink-700)] hover:shadow-none",

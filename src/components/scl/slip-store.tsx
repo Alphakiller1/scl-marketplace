@@ -16,8 +16,10 @@ import { clampPredictionUnits } from "@/lib/prediction-units";
 import {
   findConflict,
   findInternalParlayConflicts,
+  pickKey,
   seedSinglesUnitsFromParlayStake,
   selectedKeysFromSelections,
+  selectionsAfterBulkSubmit,
   toSlipSelection,
   type SlipConflict,
   type SlipMode,
@@ -46,9 +48,15 @@ type SlipStoreValue = {
   setSelectionNotes: (id: string, notes: string) => void;
   setSelectionNotesPublic: (id: string, value: boolean) => void;
   setSelectionSupermax: (id: string, value: boolean) => void;
-  addPick: (pick: OddsPick) => void;
+  /** Adds a board line, or removes it when it is already in the slip. */
+  togglePick: (pick: OddsPick) => void;
   removeSelection: (id: string) => void;
   clearSlip: () => void;
+  /** Drops the logged picks and keeps the rest, stakes and analysis included. */
+  keepUnlogged: (
+    submittedIds: readonly string[],
+    unwrittenIndexes: readonly number[],
+  ) => void;
   resolveConflictReplace: () => void;
   resolveConflictCancel: () => void;
 };
@@ -124,8 +132,19 @@ export function SlipStoreProvider({
     [mode, parlayIsSupermax, parlayUnits, selections, unitsDropWarned],
   );
 
-  const addPick = useCallback(
+  const removeSelection = useCallback((id: string) => {
+    setSelections((curr) => curr.filter((s) => s.id !== id));
+    setPendingConflict(null);
+  }, []);
+
+  const togglePick = useCallback(
     (pick: OddsPick) => {
+      const id = pickKey(pick);
+      if (selectedKeys.has(id)) {
+        removeSelection(id);
+        return;
+      }
+
       if (mode === "singles") {
         const next = toSlipSelection(pick, DEFAULT_UNITS);
         setSelections((curr) => {
@@ -151,7 +170,7 @@ export function SlipStoreProvider({
         return curr;
       });
     },
-    [mode, parlayUnits],
+    [mode, parlayUnits, removeSelection, selectedKeys],
   );
 
   const resolveConflictReplace = useCallback(() => {
@@ -171,10 +190,15 @@ export function SlipStoreProvider({
     setPendingConflict(null);
   }, []);
 
-  const removeSelection = useCallback((id: string) => {
-    setSelections((curr) => curr.filter((s) => s.id !== id));
-    setPendingConflict(null);
-  }, []);
+  const keepUnlogged = useCallback(
+    (submittedIds: readonly string[], unwrittenIndexes: readonly number[]) => {
+      setSelections((curr) =>
+        selectionsAfterBulkSubmit(curr, submittedIds, unwrittenIndexes),
+      );
+      setPendingConflict(null);
+    },
+    [],
+  );
 
   const clearSlip = useCallback(() => {
     setSelections([]);
@@ -253,9 +277,10 @@ export function SlipStoreProvider({
       setSelectionNotes,
       setSelectionNotesPublic,
       setSelectionSupermax,
-      addPick,
+      togglePick,
       removeSelection,
       clearSlip,
+      keepUnlogged,
       resolveConflictReplace,
       resolveConflictCancel,
     }),
@@ -274,9 +299,10 @@ export function SlipStoreProvider({
       setSelectionNotes,
       setSelectionNotesPublic,
       setSelectionSupermax,
-      addPick,
+      togglePick,
       removeSelection,
       clearSlip,
+      keepUnlogged,
       resolveConflictReplace,
       resolveConflictCancel,
     ],
