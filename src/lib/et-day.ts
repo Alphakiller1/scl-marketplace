@@ -4,8 +4,22 @@
 
 const ET = "America/New_York";
 
+/**
+ * Shared on purpose. Building a formatter costs far more than using one, and
+ * `startOfEtYmd` tries dozens of candidates per call: with a new formatter each
+ * time, one /packages rebuild held the CPU for seconds and froze every other
+ * request on the same function instance.
+ */
+const ET_YMD = new Intl.DateTimeFormat("en-CA", { timeZone: ET });
+const ET_HOUR = new Intl.DateTimeFormat("en-US", {
+  timeZone: ET,
+  hour: "numeric",
+  hour12: false,
+  hourCycle: "h23",
+});
+
 export function etYmd(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: ET }).format(date);
+  return ET_YMD.format(date);
 }
 
 const ET_INSTANT = new Intl.DateTimeFormat("en-US", {
@@ -42,14 +56,7 @@ export function startOfEtYmd(ymd: string): Date {
   for (let offsetH = -30; offsetH <= 30; offsetH++) {
     const candidate = new Date(base + offsetH * 3_600_000);
     if (etYmd(candidate) === ymd) {
-      const hour = Number(
-        new Intl.DateTimeFormat("en-US", {
-          timeZone: ET,
-          hour: "numeric",
-          hour12: false,
-          hourCycle: "h23",
-        }).format(candidate),
-      );
+      const hour = Number(ET_HOUR.format(candidate));
       // Some ICU builds emit "24" for midnight even with hour12: false.
       if (hour === 0 || hour === 24) return candidate;
     }
