@@ -9,7 +9,7 @@ import { GamePicker } from "@/components/scl/game-picker";
 import { MobileSlipDock } from "@/components/scl/mobile-slip-dock";
 import { PickMarks } from "@/components/scl/pick-marks";
 import { bookShort } from "@/lib/books";
-import { ReceiptStack } from "@/components/scl/receipt-stack";
+import type { LegPreview } from "@/components/scl/pick-receipt-ticket";
 import { SlipModeToggle } from "@/components/scl/slip-mode-toggle";
 import { SlipStoreProvider, useSlipStore } from "@/components/scl/slip-store";
 import { VerificationReceipt } from "@/components/scl/verification-receipt";
@@ -25,7 +25,11 @@ import {
 import { toSlipLeg, type SlipMode } from "@/lib/slip";
 import { useIsLg } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
-import type { BulkSinglesReceipt, SubmissionReceipt } from "@/lib/verification";
+import {
+  submissionReceiptCopy,
+  type BulkSinglesReceipt,
+  type SubmissionReceipt,
+} from "@/lib/verification";
 
 /**
  * Unified board + slip entry (M5 PR-3 / PR-4).
@@ -121,7 +125,7 @@ function UnifiedPickEntryInner() {
     // The receipt says what did not log is still in the slip, so keep it there.
     keepUnlogged(submittedIds, bulk.unwrittenIndexes);
     if (bulk.failedCount > 0) {
-      toast.message(bulk.summaryLine);
+      toast.message(submissionReceiptCopy(bulk).headline);
     }
     setReceipt(bulk);
   }
@@ -184,39 +188,30 @@ function UnifiedPickEntryInner() {
     }
   }
 
+  // Parlay receipts contain aggregate facts only. Keep the display labels
+  // from this click for the confirmation after the store clears.
+  const [legPreview, setLegPreview] = useState<LegPreview[]>([]);
   async function onSubmit() {
+    setLegPreview(
+      mode === "parlay"
+        ? selections.map(({ sport, selection, eventLabel, book }) => ({
+            sport,
+            selection,
+            eventLabel,
+            book,
+          }))
+        : [],
+    );
     await submitSelections();
   }
 
   if (receipt) {
     return (
-      <div className="mx-auto max-w-md space-y-4">
-        <div className="space-y-1">
-          <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
-            Pick Submitted
-          </p>
-          <div className="scl-section-mark">
-            <h1 className="scl-display text-2xl leading-tight font-semibold tracking-[0.04em]">
-              Proof Receipt
-            </h1>
-            <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-              Your pick is now an inspectable record — odds captured and
-              board-checked when verified.
-            </p>
-          </div>
-        </div>
-        {receipt.kind === "bulk" ? (
-          <ReceiptStack
-            receipt={receipt}
-            onMakeAnotherSelection={makeAnotherSelection}
-          />
-        ) : (
-          <VerificationReceipt
-            receipt={receipt}
-            onMakeAnotherSelection={makeAnotherSelection}
-          />
-        )}
-      </div>
+      <VerificationReceipt
+        receipt={receipt}
+        legs={legPreview}
+        onMakeAnotherSelection={makeAnotherSelection}
+      />
     );
   }
 

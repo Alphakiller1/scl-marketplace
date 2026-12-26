@@ -56,7 +56,7 @@ test("submissionReceiptCopy: verified straight pick", () => {
     oddsVerified: true,
     tier: "VERIFIED",
   });
-  assert.equal(copy.headline, "Pick submitted");
+  assert.equal(copy.headline, "Pick logged");
   assert.equal(copy.summary, "Dream ML -315");
   assert.equal(copy.context, "Moneyline");
   assert.equal(copy.statusLine, "Odds captured pre-game");
@@ -75,7 +75,7 @@ test("submissionReceiptCopy: legacy straight uses neutral recorded language", ()
     oddsVerified: false,
     tier: "SELF_REPORTED",
   });
-  assert.equal(copy.headline, "Pick submitted");
+  assert.equal(copy.headline, "Pick logged");
   assert.match(copy.statusLine, /recorded pre-game/i);
   assert.doesNotMatch(copy.statusLine, /not verified/i);
   assert.equal(copy.tone, "muted");
@@ -92,7 +92,7 @@ test("submissionReceiptCopy: verified parlay", () => {
     verifiedLegCount: 3,
     tiers: ["VERIFIED", "VERIFIED", "VERIFIED"],
   });
-  assert.equal(copy.headline, "Parlay submitted");
+  assert.equal(copy.headline, "Parlay logged");
   assert.equal(copy.summary, "3 legs · +625");
   assert.equal(copy.statusLine, "All legs locked from the board");
   assert.equal(copy.gradingLine, "Graded automatically after results settle");
@@ -109,8 +109,32 @@ test("submissionReceiptCopy: mixed-tier parlay stays honest", () => {
     verifiedLegCount: 2,
     tiers: ["VERIFIED", "VERIFIED", "SELF_REPORTED"],
   });
-  assert.equal(copy.headline, "Parlay submitted");
+  assert.equal(copy.headline, "Parlay logged");
   assert.match(copy.statusLine, /2 of 3 legs odds-verified/i);
   assert.doesNotMatch(copy.statusLine, /not verified/i);
   assert.equal(copy.tone, "muted");
+});
+
+test("a partial receipt promises retention only with all unwritten positions", () => {
+  const receipt: Parameters<typeof submissionReceiptCopy>[0] = {
+    kind: "bulk",
+    picks: [],
+    submittedCount: 2,
+    attemptedCount: 4,
+    failedCount: 1,
+    suspendedCount: 1,
+    failed: [],
+    suspended: [],
+    suspendedMoveKeys: [],
+    writtenMoveKeys: [],
+    summaryLine: "",
+    unwrittenIndexes: [1, 3],
+  };
+  const copy = submissionReceiptCopy(receipt);
+  assert.equal(copy.headline, "2 of 4 picks logged");
+  assert.match(copy.statusLine, /kept in your slip/);
+  assert.doesNotMatch(
+    submissionReceiptCopy({ ...receipt, unwrittenIndexes: [] }).statusLine,
+    /kept in your slip/,
+  );
 });
