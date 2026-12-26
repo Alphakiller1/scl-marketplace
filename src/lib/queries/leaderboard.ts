@@ -24,7 +24,13 @@ import {
   type SportStats,
   type StatsBaseline,
 } from "@/lib/stats";
-import { computeVerifiedShare } from "@/lib/verification";
+import {
+  computeVerifiedShare,
+  allLegsVerified,
+  describedLegs,
+  isVerifiedTier,
+  PARLAY_LEG_SCAN,
+} from "@/lib/verification";
 import type { CapperSummary, FormResult } from "@/lib/mock";
 import { resolveStorefrontIdentity } from "@/lib/storefront";
 import {
@@ -195,8 +201,8 @@ async function fetchRankableProfiles(
           createdAt: true,
           gradedAt: true,
           legs: {
-            select: { sport: true },
-            take: 12,
+            select: { sport: true, verificationTier: true },
+            take: PARLAY_LEG_SCAN,
             orderBy: { id: "asc" },
           },
         },
@@ -327,23 +333,25 @@ function summarize(
         profitUnits: stake.profitUnits,
         createdAt: pl.createdAt,
         gradedAt: pl.gradedAt,
+        verified: isVerifiedTier(pl.verificationTier),
       };
     }),
     ...p.parlays
       .filter((pa) =>
         filterSport === "ALL"
           ? true
-          : parlayReportingSport(pa.legs) === filterSport,
+          : parlayReportingSport(describedLegs(pa)) === filterSport,
       )
       .map((pa) => {
         const stake = stakeFromStored(pa.units, pa.profitUnits);
         return {
-          sport: parlayReportingSport(pa.legs),
+          sport: parlayReportingSport(describedLegs(pa)),
           outcome: pa.outcome,
           units: stake.units,
           profitUnits: stake.profitUnits,
           createdAt: pa.createdAt,
           gradedAt: pa.gradedAt,
+          verified: allLegsVerified(pa),
         };
       }),
   ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
@@ -422,6 +430,15 @@ function summarize(
     avatarUrl: p.avatarUrl ?? undefined,
     bannerUrl: p.bannerUrl ?? undefined,
     verified: p.user.emailVerified != null,
+    resultsVerified:
+      stats.settled > 0 &&
+      !legacyBaseline &&
+      countedPositions.every(
+        (position) =>
+          position.outcome === "VOID" ||
+          position.outcome === "PENDING" ||
+          position.verified,
+      ),
     // A scoped board describes only the period: a profile's listed sports
     // are not a claim that the capper picked them this week.
     topSport: topSport(relevantSports, applyBaseline ? p.sports[0] : undefined),
@@ -558,7 +575,7 @@ async function loadPublicCapperEvidence(
             ...profile.parlays.map((parlay) => {
               const stake = stakeFromStored(parlay.units, parlay.profitUnits);
               return {
-                sport: parlayReportingSport(parlay.legs),
+                sport: parlayReportingSport(describedLegs(parlay)),
                 outcome: parlay.outcome,
                 units: stake.units,
                 profitUnits: stake.profitUnits,

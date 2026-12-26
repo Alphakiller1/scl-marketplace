@@ -9,11 +9,11 @@ neither claims a post was published.
 
 ## The three recaps
 
-| Recap                     | What it draws                                                                    | Rows        |
-| ------------------------- | -------------------------------------------------------------------------------- | ----------- |
-| **Site Wide Performance** | The top cappers for a window and sport, with record and the ranked figure        | up to 10    |
-| **Top 3 Cappers**         | One podium card per capper — medal, logo, handle, record / units / sports / ROI% | 3 cards     |
-| **Honors**                | The month's honors, ranked descending by units or ROI%                           | every award |
+| Recap                     | What it draws                                                                     | Rows        |
+| ------------------------- | --------------------------------------------------------------------------------- | ----------- |
+| **Site Wide Performance** | The top cappers for a window and sport, with record and the ranked figure         | up to 10    |
+| **Top 3 Cappers**         | One podium card per capper — trophy, logo, handle, record / units / sports / ROI% | 3 cards     |
+| **Honors**                | The month's honors, ranked descending by units or ROI%                            | every award |
 
 All three read the same windows as the public leaderboard
 (`LEADERBOARD_WINDOWS`): 1D, 7D, 14D, 30D, calendar month, 90D, YTD, All Time —
@@ -21,13 +21,13 @@ with a sport filter, and `ALL` for every sport. Ranking by **units** or
 **ROI %** sorts the board on the server, so the rows are always in the order the
 printed figure implies.
 
-### Footer
+### Graphic layout and verification
 
-Every admin recap carries the verification line
-(`INDEPENDENTLY VERIFIED AT SPORTSCAPPERSLEADERBOARD.COM`) and the disclaimer
-(`Historical SCL-tracked results. Past performance does not guarantee future
-results.`). The capper studio's "Follow the leaderboard, win more bets" pitch
-belongs to the caption here, not to the graphic.
+The table keeps the trophy above the column headings. Ten rows fit every format. A single capper gets a standalone award layout with the chosen metric. Podium cards put the place inside the trophy, with the capper and stat plate below it. The honors table pairs each sport with an icon. Every export shows the period, as-of date, watermark, public URL and historical-results disclaimer.
+
+Only nonempty records with evidence for every displayed result receive the green verification line. A parlay requires every leg, including a check that the query returned the whole set. Account email verification is separate. Missing evidence gets neutral wording and imported totals keep a source label. A podium card checks its own capper and honors check their award winners. Marketing copy stays in the caption.
+
+See [the offline sample command](CAPPER_RECAPS.md#design-language) for every format.
 
 ### Positive cappers only
 
@@ -77,23 +77,9 @@ The graphic is **re-rendered from the live leaderboard at posting time** and
 never stored, so a schedule cannot publish a board the site has since
 corrected.
 
-### What is not connected
+### Rendering and publishing
 
-Automatic posting to Instagram and X. Two things are missing, and both are
-stated in the UI rather than papered over:
-
-1. **No provider.** Buffer and Metricool each need an account token SCL does
-   not hold. `RECAP_PUBLISH_PROVIDER` (`buffer` | `metricool` | empty) selects
-   one in `src/lib/recap-publisher.ts`; with none, `publishRecap` returns
-   `not_configured`.
-2. **No server-side renderer.** The graphics are drawn on a browser canvas. A
-   cron run has no canvas, so a fully automatic post needs the three admin
-   graphics re-implemented for the server — `src/app/api/og/honor/[id]` is the
-   existing precedent for that path.
-
-Until both exist, a due schedule records what it _would_ have posted in
-`lastError` and **leaves `lastPostedDay` unset**, so it stays due and nothing is
-silently skipped. The schedule list shows that message against the row.
+The server renderer uses the studio drawing code with native Canvas2D paths and locally registered font weights. The offline sample script uses synthetic records and local images. It does not run a schedule or publish a post. Provider configuration and posting behavior are handled separately in `src/lib/recap-publisher.ts`.
 
 ## Files
 

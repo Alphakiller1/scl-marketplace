@@ -2,7 +2,7 @@ import "server-only";
 
 import { join } from "node:path";
 
-import { createCanvas, GlobalFonts, loadImage } from "@napi-rs/canvas";
+import { createCanvas, GlobalFonts, loadImage, Path2D } from "@napi-rs/canvas";
 
 import {
   FACE_FILES,
@@ -16,11 +16,17 @@ import {
 } from "@/lib/admin-recap-graphic";
 import {
   RECAP_DIMENSIONS,
-  setRecapImageLoader,
+  renderRecap,
   type Face,
   type RecapCanvas,
   type RecapImage,
 } from "@/lib/recap-graphic";
+import {
+  summarizeRecap,
+  type RecapData,
+  type RecapOptions,
+} from "@/lib/recaps";
+import type { RecapImageLoader } from "@/lib/recap-design";
 import { siteUrl } from "@/lib/site-url";
 
 /**
@@ -101,22 +107,42 @@ export type ServerRecapResult = {
 /** Render one admin recap and hand back the PNG bytes. */
 export async function renderAdminRecapServer(
   input: Omit<AdminRecapRenderInput, "fonts">,
+  load: RecapImageLoader = serverLoadImage,
 ): Promise<ServerRecapResult> {
   registerFonts();
   const [width, height] = RECAP_DIMENSIONS[input.options.format];
   const canvas = createCanvas(width, height);
   const context = canvas.getContext("2d");
   patchFontSetter(context);
-  setRecapImageLoader(serverLoadImage);
-  try {
-    const { rowsDrawn } = await renderAdminRecap(
-      canvas as unknown as RecapCanvas,
-      { ...input, fonts: SERVER_RECAP_FONTS },
-    );
-    return { png: canvas.toBuffer("image/png"), width, height, rowsDrawn };
-  } finally {
-    // Leaving it installed would break the studio if this module were ever
-    // imported into a client bundle, and leaks a stale origin between renders.
-    setRecapImageLoader(null);
-  }
+
+  const { rowsDrawn } = await renderAdminRecap(
+    canvas as unknown as RecapCanvas,
+    { ...input, fonts: SERVER_RECAP_FONTS },
+    load,
+    (svg) => new Path2D(svg) as unknown as globalThis.Path2D,
+  );
+  return { png: canvas.toBuffer("image/png"), width, height, rowsDrawn };
+}
+
+/** Same logo, artwork and verification rules as the capper studio. */
+export async function renderRecapServer(
+  data: RecapData,
+  options: RecapOptions,
+  sportLabel: string,
+  load: RecapImageLoader = serverLoadImage,
+) {
+  registerFonts();
+  const [width, height] = RECAP_DIMENSIONS[options.format];
+  const canvas = createCanvas(width, height);
+  patchFontSetter(canvas.getContext("2d"));
+  const flags = await renderRecap(
+    canvas as unknown as RecapCanvas,
+    data,
+    options,
+    summarizeRecap(data, options),
+    sportLabel,
+    SERVER_RECAP_FONTS,
+    load,
+  );
+  return { png: canvas.toBuffer("image/png"), width, height, ...flags };
 }
