@@ -25,7 +25,7 @@ export function PickMarks({
               key={name}
               team={pickTeam(name, sport)}
               size={large ? "md" : "sm"}
-              className="rounded-none"
+              className="rounded-none dark:drop-shadow-[0_0_1px_var(--foreground)]"
             />
           ))}
         </span>

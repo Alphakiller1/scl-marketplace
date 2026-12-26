@@ -133,15 +133,28 @@ export function MobileSlipDock({
     };
   }, [open]);
 
+  // Large text can wrap the bar. Reserve its actual height at the end of the slate.
+  const spacerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = anchorRef.current;
+    const spacer = spacerRef.current;
+    if (!mounted || !bar || !spacer) return;
+    const observer = new ResizeObserver(() => {
+      spacer.style.height = `${bar.offsetHeight}px`;
+    });
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [mounted, anchorRef]);
+
   const bar = (
     <div
       ref={anchorRef}
       // `lg:hidden` is repeated here because the portal lifts this out of the
       // wrapper below that carries it.
-      className="fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden"
+      className="@container/dock fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      <div className="bg-card text-card-foreground border-t-pink mb-2 flex min-h-16 items-center gap-2 rounded-2xl border border-t-2 px-3 py-2 shadow-[var(--scl-shadow-slip)]">
+      <div className="bg-card text-card-foreground border-t-pink mb-2 flex min-h-16 items-center gap-2 rounded-2xl border border-t-2 px-3 py-2 shadow-[var(--scl-shadow-slip)] @max-[15rem]/dock:mb-1 @max-[15rem]/dock:flex-col @max-[15rem]/dock:items-stretch @max-[15rem]/dock:gap-1 @max-[15rem]/dock:p-1">
         <div className="min-w-0 flex-1" aria-live="polite">
           <div className="flex flex-wrap items-center gap-x-2 font-semibold">
             <span>{countLabel}</span>
@@ -156,7 +169,7 @@ export function MobileSlipDock({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="scl-cta-brand scl-pick-action min-h-11 max-w-[46%] px-3"
+          className="scl-cta-brand scl-pick-action min-h-11 max-w-[46%] px-3 @max-[15rem]/dock:max-w-none"
           aria-haspopup="dialog"
           aria-expanded={open}
         >
@@ -169,6 +182,7 @@ export function MobileSlipDock({
   return (
     <div className={cn("lg:hidden", className)}>
       <div
+        ref={spacerRef}
         className="h-[calc(80px+env(safe-area-inset-bottom,0px)+0.75rem)]"
         aria-hidden
       />

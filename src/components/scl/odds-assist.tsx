@@ -745,12 +745,12 @@ export function EventDetail({
   };
 
   return (
-    <div className="space-y-3 px-3 pt-0.5 pb-3">
+    <div className="@container/markets space-y-3 px-3 pt-0.5 pb-3">
       {tabs.length > 1 && (
         <div
           role="group"
           aria-label="Markets"
-          className="flex items-stretch border-b text-sm font-semibold"
+          className="flex items-stretch border-b text-sm font-semibold @max-[16rem]/markets:grid @max-[16rem]/markets:grid-cols-2 @max-[10rem]/markets:grid-cols-1"
         >
           {tabs.slice(0, 3).map((t) => (
             <button

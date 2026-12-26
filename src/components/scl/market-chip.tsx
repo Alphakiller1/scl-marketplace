@@ -67,7 +67,7 @@ export function MarketChip({
           : undefined
       }
       className={cn(
-        "group flex min-h-12 w-full items-center justify-between gap-2 rounded-[10px] border px-2.5 py-1.5 text-left motion-safe:transition-colors",
+        "group flex min-h-12 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] border px-2.5 py-1.5 text-left motion-safe:transition-colors",
         selected
           ? "scl-fill-brand shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--scl-pink-ink)_55%,transparent)]"
           : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-700)] hover:border-[color:var(--scl-blue)] hover:bg-[color:var(--scl-ink-600)] hover:shadow-[var(--scl-shadow-card)]",
@@ -77,7 +77,13 @@ export function MarketChip({
       )}
     >
       {selected && <Check className="size-4 shrink-0" aria-hidden />}
-      {team && <TeamMark team={team} size="sm" className="rounded-none" />}
+      {team && (
+        <TeamMark
+          team={team}
+          size="sm"
+          className="rounded-none dark:drop-shadow-[0_0_1px_var(--foreground)]"
+        />
+      )}
       {propPlayer && (
         <PlayerHeadshot
           selection={label}
@@ -88,9 +94,9 @@ export function MarketChip({
       )}
       <BettingTitle
         text={label}
-        className="min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere] sm:text-base"
+        className="min-w-0 flex-[1_1_6rem] text-sm font-semibold [overflow-wrap:anywhere] sm:text-base @max-[14rem]/markets:basis-full"
       />
-      <span className="flex flex-wrap items-center justify-end gap-x-2 text-xs font-medium">
+      <span className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-x-2 text-xs font-medium">
         {extreme && <span>Review</span>}
         {bookTag && (
           <span className="scl-data">

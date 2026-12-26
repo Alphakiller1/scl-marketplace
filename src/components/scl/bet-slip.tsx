@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
@@ -101,6 +101,35 @@ export function BetSlip({
     (mode === "singles" && !canSubmitSingles) ||
     (mode === "parlay" && !canSubmitParlay);
 
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    // A keyboard can shrink the list after focus has already scrolled the
+    // input into view. Scroll just the list so the footer stays in place.
+    const observer = new ResizeObserver(() => {
+      const field = document.activeElement;
+      if (
+        !(field instanceof HTMLElement) ||
+        !body.contains(field) ||
+        !field.matches("input, textarea")
+      )
+        return;
+      const bounds = body.getBoundingClientRect();
+      const rect = field.getBoundingClientRect();
+      if (rect.bottom > bounds.bottom || rect.top < bounds.top) {
+        body.scrollTop +=
+          rect.top -
+          bounds.top -
+          Math.max(0, (bounds.height - rect.height) / 2);
+      }
+    });
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (pendingConflict && bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [pendingConflict]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const parlay = mode === "parlay";
   const batch = !parlay && selections.length > 1;
@@ -142,7 +171,10 @@ export function BetSlip({
           </span>
         )}
       </div>
-      <div className="min-h-24 [scrollbar-width:thin] overflow-y-auto overscroll-contain">
+      <div
+        ref={bodyRef}
+        className="min-h-24 [scrollbar-width:thin] overflow-y-auto overscroll-contain"
+      >
         <SlipModeToggle mode={mode} onChange={setMode} />
         {!count ? (
           <p className="text-muted-foreground py-4 text-sm">{gateReason}</p>
