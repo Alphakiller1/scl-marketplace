@@ -3,6 +3,7 @@ import {
   SCL_PUBLIC_DOMAIN,
   RECAP_DISCLAIMER,
 } from "@/lib/brand";
+import { bareHandle, formatHandle } from "@/lib/identity";
 import { OG } from "@/lib/og/tokens";
 import { drawRecapPhoto } from "@/lib/recap-artwork";
 import type { RecapOptions } from "@/lib/recaps";
@@ -185,6 +186,17 @@ export function displayValue(value: number, digits: number) {
 
 type Paint = string | CanvasGradient;
 type Identity = { name: string; handle: string; avatarUrl?: string | null };
+
+// Live leaderboard rows use the username for both fields.
+export function recapIdentity(row: Identity) {
+  const handle = formatHandle(row.handle) ?? "";
+  const repeated =
+    handle &&
+    bareHandle(row.name)?.toLowerCase() === handle.slice(1).toLowerCase();
+  return repeated || !row.name.trim()
+    ? { name: handle, handle: "" }
+    : { name: row.name, handle };
+}
 export type Metric = {
   label: string;
   value: string;
@@ -435,9 +447,14 @@ export async function createRecapDesign(
     side: number,
   ) {
     const room = 1024 - logoBox(side, logo).width - 24 - 676;
+    const { name, handle } = recapIdentity(row);
     return (
-      measure(row.name.toUpperCase(), 22, "display", 700) > room ||
-      measure("@" + row.handle, 18, "ui", 600) > room
+      measure(
+        name.startsWith("@") ? name : name.toUpperCase(),
+        22,
+        "display",
+        700,
+      ) > room || measure(handle, 18, "ui", 600) > room
     );
   }
   function identity(
@@ -451,8 +468,8 @@ export async function createRecapDesign(
   ) {
     const box = logoBox(side, logo),
       gap = 24;
-    const name = row.name.toUpperCase(),
-      handle = row.handle ? "@" + row.handle.replace(/^@/, "") : "";
+    const { name: primary, handle } = recapIdentity(row);
+    const name = primary.startsWith("@") ? primary : primary.toUpperCase();
     const max = right ? 1024 - box.width - gap - 676 : 932 - box.width - gap;
     const nameWidth = measure(name, nameSize, "display", 700);
     const handleWidth = measure(handle, handleSize, "ui", 600);

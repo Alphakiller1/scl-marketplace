@@ -36,7 +36,7 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
   try {
     const data: RecapData = {
       userId: "qa",
-      name: "Sample",
+      name: "Samson",
       handle: "sample",
       avatarUrl: null,
       today: "2026-12-09",
@@ -821,6 +821,11 @@ test("the initials tile is the same colour the site's avatar would paint", async
     }
     // The hue is seeded from the name, as on the site. Seeding it from the
     // handle gave a capper two different colours for the same account.
+    const same = await tile("Sample", "sample");
+    assert.deepEqual(
+      same.texts.filter((t) => /^@?sample$/i.test(t)),
+      ["@sample"],
+    );
     const a = await tile("Jordan Mercer", "jmercer");
     const b = await tile("Jordan Mercer", "a-totally-different-handle");
     // Not any two names: the site's hash collides readily (both "Jordan

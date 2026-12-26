@@ -112,7 +112,7 @@ export async function renderRecap(
   if (o.visible.record)
     fields.push({
       label: pushes ? "RECORD · W–L–P" : "RECORD · W–L",
-      value: formatRecord(wins, losses, pushes).replaceAll("-", "–"),
+      value: formatRecord(wins, losses, pushes),
     });
   if (o.visible.units)
     fields.push({

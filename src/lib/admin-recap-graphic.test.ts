@@ -228,6 +228,20 @@ test("the ten-row story board keeps the display name over the handle", async () 
   assert(!portrait.text.includes("Capper 1"));
   assert(portrait.text.includes("@sample1"));
 });
+test("the leaderboard and podium show a username only once", async () => {
+  const data = { ...input.data, rows: [{ ...rows[0], name: "Sample1" }] };
+  for (const kind of ["leaderboard", "podium"] as const) {
+    const { text } = await render({
+      ...input,
+      data,
+      options: { ...input.options, kind, format: "story" },
+    });
+    assert.deepEqual(
+      text.filter((t) => /^@?sample1$/i.test(t)),
+      ["@sample1"],
+    );
+  }
+});
 test("a sparse board fills the frame and aligns its records", async () => {
   const two = [
     { ...rows[0], record: { w: 49, l: 33, p: 0 } },
@@ -241,10 +255,10 @@ test("a sparse board fills the frame and aligns its records", async () => {
     board.y("@sample2") - board.y("@sample1") > 180,
     "two rows should not keep full-board spacing",
   );
-  const records = board.drawn.filter((item) => /^\d+-\d+/.test(item.text));
+  const records = board.drawn.filter((item) => /^\d+–\d+/.test(item.text));
   assert.deepEqual(
     records.map((item) => item.text),
-    ["49-33", "41-29-1"],
+    ["49–33", "41–29–1"],
   );
   assert.equal(
     new Set(records.map((item) => item.x)).size,

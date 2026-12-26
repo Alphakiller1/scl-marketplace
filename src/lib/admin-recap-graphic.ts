@@ -15,6 +15,7 @@ import {
   displayValue,
   loadRecapImage,
   recapLogo,
+  recapIdentity,
   RECAP_FONTS,
   tone,
   type RecapCanvas,
@@ -246,13 +247,14 @@ async function drawTable(
        * board of bare handles. The proportions below reproduce 35/26 at
        * that pitch.
        */
-      if (step >= 84) {
+      const { name, handle } = recapIdentity(row);
+      if (step >= 84 && handle) {
         const nameSize = Math.min(step * 0.34, 62),
           handleSize = Math.min(step * 0.25, 46);
         // Offsets come off the type, not the row, so the pair stays a block
         // once the sizes reach their ceiling on a tall sparse row.
         txt(
-          row.name,
+          name,
           left,
           y - handleSize * 0.735,
           nameSize,
@@ -263,7 +265,7 @@ async function drawTable(
           575 - left,
         );
         txt(
-          row.handle,
+          handle,
           left,
           y + nameSize * 0.685,
           handleSize,
@@ -275,10 +277,10 @@ async function drawTable(
         );
       } else
         txt(
-          row.handle,
+          handle || name,
           left,
           y,
-          size(28, 33, 35),
+          Math.min(size(28, 33, 35) * grow, 62),
           white,
           "ui",
           600,
@@ -402,7 +404,7 @@ async function drawPodium(
     [
       {
         label: p ? "RECORD · W–L–P" : "RECORD · W–L",
-        value: formatRecord(w, l, p).replaceAll("-", "–"),
+        value: formatRecord(w, l, p),
       },
       ...(singleMetric === "roi"
         ? []
