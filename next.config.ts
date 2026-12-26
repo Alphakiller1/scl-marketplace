@@ -105,6 +105,27 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  /**
+   * Recap captions link to `/cappers/<handle>?window=30d`. A page that reads
+   * `searchParams` cannot be cached, so the scope becomes a path segment and
+   * both routes stay cached. Keep the list in step with PROFILE_PERF_WINDOWS
+   * (guarded by profile-page-cache.test.ts).
+   */
+  async rewrites() {
+    return [
+      {
+        source: "/cappers/:handle",
+        has: [
+          {
+            type: "query",
+            key: "window",
+            value: "(?<window>1d|7d|14d|30d|60d|90d|ytd|all)",
+          },
+        ],
+        destination: "/cappers/:handle/window/:window",
+      },
+    ];
+  },
   async redirects() {
     return [
       {
