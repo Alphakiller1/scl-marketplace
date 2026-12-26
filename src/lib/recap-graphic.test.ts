@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { Path2D as NativePath } from "@napi-rs/canvas";
 import { SCL_LOGO_PATHS } from "@/lib/scl-logo-paths";
@@ -6,6 +8,7 @@ import {
   renderRecap as renderWithPath,
   RECAP_DIMENSIONS,
 } from "@/lib/recap-graphic";
+import { recapIdentity } from "@/lib/recap-design";
 import {
   defaultRecapOptions,
   summarizeRecap,
@@ -985,4 +988,40 @@ test("the calendar key names a break-even day only when the month has one", asyn
     if (original) Object.defineProperty(globalThis, "Image", original);
     else Reflect.deleteProperty(globalThis, "Image");
   }
+});
+
+test("the card names a capper once, and keeps a real name over the handle", () => {
+  // The recap query once read the legacy `displayName` column before
+  // `username`. A capper cannot edit that column, so the card advertised a
+  // name they had already dropped - BATTLEBETZ over @chaseanalytics.
+  const source = readFileSync(
+    path.join(process.cwd(), "src/lib/queries/recaps.ts"),
+    "utf8",
+  );
+  // Matches a property read, so the comment above it may still say the word.
+  assert.doesNotMatch(source, /\.displayName\b/);
+  // Reading the handle first makes both identity lines the same string under
+  // username-only identity, so the plate must draw it once, not twice.
+  assert.deepEqual(recapIdentity({ name: "chaseanalytics", handle: "chase" }), {
+    name: "chaseanalytics",
+    handle: "@chase",
+  });
+  assert.deepEqual(
+    recapIdentity({ name: "chaseanalytics", handle: "@chaseanalytics" }),
+    { name: "@chaseanalytics", handle: "" },
+  );
+  assert.deepEqual(
+    recapIdentity({ name: "ChaseAnalytics", handle: "chaseanalytics" }),
+    { name: "@chaseanalytics", handle: "" },
+  );
+  // A name that genuinely differs still earns the line above the handle.
+  assert.deepEqual(
+    recapIdentity({ name: "Battle Betz", handle: "chaseanalytics" }),
+    { name: "Battle Betz", handle: "@chaseanalytics" },
+  );
+  // An empty name must not leave the plate with a blank headline.
+  assert.deepEqual(recapIdentity({ name: "  ", handle: "chaseanalytics" }), {
+    name: "@chaseanalytics",
+    handle: "",
+  });
 });
