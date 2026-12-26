@@ -710,7 +710,7 @@ export function EventDetail({
         {featured.length ? (
           <div>
             {marketLabel("Main line")}
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
               {featured.map((s, i) => renderChip(s, `main-${market}-${i}`))}
             </div>
           </div>
@@ -722,7 +722,7 @@ export function EventDetail({
                 ARE its lines, and calling them alternates reads as a sidebar to
                 something that isn't shown. */}
             {marketLabel(featured.length ? `Alternate ${market}` : market)}
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
               {alt.visible.map((s, i) => renderChip(s, `alt-${market}-${i}`))}
             </div>
             {alt.hidden > 0 || alt.expanded ? (
@@ -825,7 +825,7 @@ export function EventDetail({
           {featuredGroups.map(([market, opts]) => (
             <div key={market}>
               {marketLabel(market)}
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
                 {opts.map((s, i) => renderChip(s, `${market}-${i}`))}
               </div>
             </div>
@@ -945,7 +945,7 @@ export function EventDetail({
                       {visibleMarkets.map(([market, opts]) => (
                         <div key={market}>
                           {marketLabel(market)}
-                          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
                             {opts.map((s, i) =>
                               renderChip(
                                 s,
@@ -998,7 +998,7 @@ function DetailSkeleton() {
   return (
     <div className="space-y-1.5" aria-hidden>
       <Skeleton className="h-2.5 w-16 rounded" />
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-1.5">
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-10 w-20 rounded-md" />
         ))}

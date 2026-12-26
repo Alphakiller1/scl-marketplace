@@ -237,7 +237,7 @@ function UnifiedPickEntryInner() {
 
       <div
         className={cn(
-          "grid gap-5 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:items-start",
+          "grid gap-5 lg:grid-cols-[minmax(0,1fr)_min(23.5rem,44%)] lg:items-start",
         )}
       >
         <div className="min-w-0 space-y-2.5">

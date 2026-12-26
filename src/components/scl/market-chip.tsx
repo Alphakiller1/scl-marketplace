@@ -48,7 +48,7 @@ export function MarketChip({
   className?: string;
 }) {
   const missing = oddsAmerican === null;
-  const propPlayer = playerProp && extractPlayerName(label);
+  const propPlayer = playerProp !== false && extractPlayerName(label);
   const extreme =
     !missing && typeof oddsAmerican === "number"
       ? isExtremeAmericanOdds(oddsAmerican)

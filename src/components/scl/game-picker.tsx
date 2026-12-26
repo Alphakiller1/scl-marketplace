@@ -420,10 +420,23 @@ export function GamePicker({
               </button>
             </>
           ) : (
-            <p>
-              No games for this day. Try another date or check back closer to
-              game time.
-            </p>
+            <>
+              <p>No games for this day.</p>
+              {day === "today" && upcomingEvents.length > 0 ? (
+                <button
+                  type="button"
+                  className="scl-link min-h-11 px-3"
+                  onClick={() => {
+                    setDayChoice("upcoming");
+                    setOpenId(null);
+                  }}
+                >
+                  View upcoming games
+                </button>
+              ) : (
+                <p>Try another date or check back closer to game time.</p>
+              )}
+            </>
           )}
         </div>
       )}
