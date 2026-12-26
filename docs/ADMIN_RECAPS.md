@@ -79,7 +79,7 @@ corrected.
 
 ### Rendering and publishing
 
-The server renderer uses the studio drawing code with native Canvas2D paths and locally registered font weights. The offline sample script uses synthetic records and local images. It does not run a schedule or publish a post. Provider configuration and posting behavior are handled separately in `src/lib/recap-publisher.ts`.
+All card types use the site’s SCL trophy in the masthead. The server renderer uses the studio drawing code with native Canvas2D paths and locally registered font weights. The offline sample script uses synthetic records and local images. It does not run a schedule or publish a post. Provider configuration and posting behavior are handled separately in `src/lib/recap-publisher.ts`.
 
 ## Files
 

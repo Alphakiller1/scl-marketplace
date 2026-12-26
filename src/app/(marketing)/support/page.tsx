@@ -1,3 +1,4 @@
+import { SclLogo } from "@/components/scl-logo";
 import type { Metadata } from "next";
 import { LifeBuoy, Mail } from "lucide-react";
 
@@ -19,6 +20,7 @@ export default function SupportPage() {
             aria-hidden
           />
           <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
+            <SclLogo className="mr-1 inline-block size-7 align-middle" />
             Support
           </p>
         </div>

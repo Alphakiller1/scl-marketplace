@@ -915,24 +915,6 @@
     letter-spacing: 0.005em;
     margin-block: 0.375rem;
   }
-  .scl-masthead .scl-eyebrow::before,
-  .scl-hero-label::before {
-    content: "";
-    display: inline-block;
-    width: 1.4rem;
-    height: 0.82rem;
-    vertical-align: -0.06rem;
-    margin-inline: 0.15rem 0.55rem;
-    transform: skewX(-22deg);
-    background: linear-gradient(
-      90deg,
-      var(--scl-pink) 25%,
-      transparent 25% 37.5%,
-      color-mix(in srgb, var(--scl-pink), var(--scl-blue)) 37.5% 62.5%,
-      transparent 62.5% 75%,
-      var(--scl-blue) 75%
-    );
-  }
   .scl-shortcut {
     align-items: center;
     justify-content: center;

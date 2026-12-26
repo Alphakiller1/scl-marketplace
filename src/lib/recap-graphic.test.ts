@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { renderRecap, RECAP_DIMENSIONS } from "@/lib/recap-graphic";
+import { Path2D as NativePath } from "@napi-rs/canvas";
+import { SCL_LOGO_PATHS } from "@/lib/scl-logo-paths";
+import {
+  renderRecap as renderWithPath,
+  RECAP_DIMENSIONS,
+} from "@/lib/recap-graphic";
 import {
   defaultRecapOptions,
   summarizeRecap,
@@ -9,6 +14,31 @@ import {
 } from "@/lib/recaps";
 import { computeCapperStats } from "@/lib/stats";
 import { RECAP_CALENDAR } from "@/lib/og/tokens";
+
+function renderRecap(
+  ...[canvas, data, options, summary, label, fonts, load]: Parameters<
+    typeof renderWithPath
+  >
+) {
+  const paths: string[] = [];
+  return renderWithPath(
+    canvas,
+    data,
+    options,
+    summary,
+    label,
+    fonts,
+    load,
+    (svg) => {
+      paths.push(svg);
+      return new NativePath(svg) as unknown as Path2D;
+    },
+  ).then((result) => {
+    for (const piece of Object.values(SCL_LOGO_PATHS))
+      assert(paths.includes(piece), "missing SCL trophy path");
+    return result;
+  });
+}
 
 test("all export layouts keep six-week calendar summary above the footer; logos fit without cropping", async () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "Image");

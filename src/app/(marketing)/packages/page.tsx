@@ -1,3 +1,4 @@
+import { SclLogo } from "@/components/scl-logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, PackageOpen, ShieldCheck } from "lucide-react";
@@ -122,6 +123,7 @@ export default async function PackagesPage() {
       <header className="border-border border-b pb-6">
         <div className="scl-masthead">
           <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
+            <SclLogo className="mr-1 inline-block size-7 align-middle" />
             SCL public offer register
           </p>
           <div className="mt-2 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">

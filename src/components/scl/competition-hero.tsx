@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { VerificationBadge } from "@/components/scl/badges";
+import { SclLogo } from "@/components/scl-logo";
 import { HERO_SLIDES } from "@/lib/hero-slides";
 import { cn } from "@/lib/utils";
 
@@ -75,7 +75,7 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
                 >
                   <p className="scl-eyebrow scl-hero-label">
                     <span className="inline-flex items-center gap-1.5">
-                      <VerificationBadge size="xs" />
+                      <SclLogo className="size-7 shrink-0" />
                       {slide.eyebrow}
                     </span>
                   </p>

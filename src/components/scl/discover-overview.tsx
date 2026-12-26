@@ -1,4 +1,4 @@
-import { Compass } from "lucide-react";
+import { SclLogo } from "@/components/scl-logo";
 
 export function DiscoverOverview() {
   return (
@@ -6,10 +6,7 @@ export function DiscoverOverview() {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <div className="scl-eyebrow flex items-center gap-2 text-[color:var(--scl-muted-data)]">
-            <Compass
-              className="size-3.5 text-[color:var(--scl-blue)]"
-              aria-hidden
-            />
+            <SclLogo className="size-7 shrink-0" />
             Public evidence directory
           </div>
           <h1 className="scl-page-title mt-1.5">Discover</h1>

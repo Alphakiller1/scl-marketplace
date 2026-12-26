@@ -143,6 +143,7 @@ export async function renderRecapServer(
     sportLabel,
     SERVER_RECAP_FONTS,
     load,
+    (svg) => new Path2D(svg) as unknown as globalThis.Path2D,
   );
   return { png: canvas.toBuffer("image/png"), width, height, ...flags };
 }

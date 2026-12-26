@@ -1,3 +1,4 @@
+import { SclLogo } from "@/components/scl-logo";
 import Link from "next/link";
 import { ClipboardList, MailWarning, Images, ArrowUpRight } from "lucide-react";
 
@@ -103,7 +104,10 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-7 sm:space-y-8">
       <header className="scl-masthead">
-        <div className="scl-eyebrow">Capper dashboard</div>
+        <div className="scl-eyebrow">
+          <SclLogo className="mr-1 inline-block size-7 align-middle" />
+          Capper dashboard
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className="scl-page-title">

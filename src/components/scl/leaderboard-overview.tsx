@@ -1,14 +1,11 @@
-import { Trophy } from "lucide-react";
+import { SclLogo } from "@/components/scl-logo";
 
 export function LeaderboardOverview() {
   return (
     <header className="scl-masthead">
       <div>
         <div className="scl-eyebrow flex items-center gap-2 text-[color:var(--scl-muted-data)]">
-          <Trophy
-            className="size-3.5 text-[color:var(--scl-blue)]"
-            aria-hidden
-          />
+          <SclLogo className="size-7 shrink-0" />
           Public rankings
         </div>
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">

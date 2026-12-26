@@ -1,3 +1,4 @@
+import { SclLogo } from "@/components/scl-logo";
 import type { Metadata } from "next";
 import { ReceiptText } from "lucide-react";
 
@@ -60,6 +61,7 @@ export default async function PicksPage({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="scl-masthead w-full">
             <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
+              <SclLogo className="mr-1 inline-block size-7 align-middle" />
               SCL Public Evidence Ledger
             </p>
             <h1 className="scl-page-title text-foreground mt-1">

@@ -1,3 +1,4 @@
+import { SCL_LOGO_PATHS } from "@/lib/scl-logo-paths";
 import {
   SCL_BRAND_NAME,
   SCL_PUBLIC_DOMAIN,
@@ -230,6 +231,7 @@ export async function createRecapDesign(
   canvas: RecapCanvas,
   format: RecapOptions["format"],
   fonts: RecapFonts,
+  createPath: (svg: string) => Path2D,
 ) {
   await loadRecapFonts(fonts);
   const [width, height] = RECAP_DIMENSIONS[format];
@@ -367,19 +369,24 @@ export async function createRecapDesign(
     x.letterSpacing = "0px";
     if (performance) rect(0, 0, width, begin, bg + "f5");
     x.save();
-    x.translate(56, top);
-    x.scale(0.95, 0.95);
-    x.fillStyle = ramp(0, 54);
-    for (let i = 0; i < 3; i++) {
-      const l = 16 * i;
-      x.beginPath();
-      x.moveTo(l, 17);
-      x.lineTo(l + 13, -17);
-      x.lineTo(l + 24, -17);
-      x.lineTo(l + 11, 17);
-      x.closePath();
-      x.fill();
-    }
+    // Draw the same 32-unit trophy as SclLogo at native export resolution.
+    x.translate(45, top - 36);
+    x.scale(2.35, 2.35);
+    const gradient = x.createLinearGradient(6, 4, 26, 28);
+    gradient.addColorStop(0, OG.pink);
+    gradient.addColorStop(0.5, OG.pink);
+    gradient.addColorStop(1, OG.blue);
+    x.fillStyle = OG.pink;
+    x.fill(createPath(SCL_LOGO_PATHS.crown));
+    x.fillStyle = gradient;
+    x.fill(createPath(SCL_LOGO_PATHS.bowl));
+    x.lineWidth = 1.7;
+    x.lineCap = "round";
+    x.strokeStyle = gradient;
+    x.stroke(createPath(SCL_LOGO_PATHS.handles));
+    x.fillStyle = OG.blue;
+    x.fill(createPath(SCL_LOGO_PATHS.stem));
+    x.fill(createPath(SCL_LOGO_PATHS.base));
     x.restore();
     txt(brand, 130, top, 32, white, "display", 700, "left", 599, 1.7);
     txt(asOfLabel(today), 1024, top, 23, white, "ui", 600, "right", 335, 1.4);
