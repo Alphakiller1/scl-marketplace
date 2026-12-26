@@ -150,7 +150,7 @@ function CapperCell({ row }: { row: RegisterRow }) {
       className="focus-visible:ring-ring group inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-sm focus-visible:ring-2 focus-visible:outline-none max-[320px]:flex-col max-[320px]:items-start"
     >
       <CapperAvatar name={name} src={row.capper?.avatarUrl} size="sm" />
-      <span className="min-w-0">
+      <span className="min-w-0 max-[320px]:w-full">
         <span className="block text-sm font-semibold [overflow-wrap:anywhere] whitespace-normal underline-offset-4 group-hover:underline">
           @{row.pkg.capperHandle.replace(/^@/, "")}
         </span>
