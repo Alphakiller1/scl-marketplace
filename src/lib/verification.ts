@@ -130,6 +130,8 @@ export type BulkSinglesReceipt = {
   suspendedMoveKeys: string[];
   /** Keys of Plays that were written — slip drops these; others stay. */
   writtenMoveKeys: string[];
+  /** Positions in the submitted batch that did not write; they stay in the slip. */
+  unwrittenIndexes: number[];
   /** Integrity / prep rejects that did not write (distinct from suspended). */
   failedCount: number;
   failed: BulkReceiptIssue[];
@@ -191,7 +193,9 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
       receipt.picks.every((p) => isVerifiedTier(p.tier));
     const issueBits: string[] = [];
     if (receipt.failedCount > 0) {
-      issueBits.push(`${receipt.failedCount} couldn't be verified`);
+      issueBits.push(
+        `${receipt.failedCount} couldn't be logged — kept in your slip`,
+      );
     }
     if (receipt.suspendedCount > 0) {
       issueBits.push(

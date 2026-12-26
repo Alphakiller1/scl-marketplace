@@ -33,6 +33,8 @@ Status: acceptance target for `/dashboard/picks/new` and its unified Singles / P
 
 ## Data honesty
 
+- Tapping a selected price again removes it from the slip.
+- When part of a batch cannot be logged, those picks stay in the slip with their units and analysis.
 - Duplicate matchup rows remain collapsed by event identity.
 - Missing prices remain em dashes and cannot be selected.
 - Extreme prices remain selectable but retain the quiet Review mark, source book, and capture-time context.
