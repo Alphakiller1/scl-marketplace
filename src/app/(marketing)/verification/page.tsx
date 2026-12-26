@@ -35,7 +35,7 @@ const stages = [
 export default function VerificationPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <header className="max-w-3xl">
+      <header className="scl-masthead">
         <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
           Transparent by design
         </p>

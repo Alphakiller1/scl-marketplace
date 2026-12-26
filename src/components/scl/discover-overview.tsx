@@ -2,7 +2,7 @@ import { Compass } from "lucide-react";
 
 export function DiscoverOverview() {
   return (
-    <header className="scl-section-mark pt-3 sm:pt-4">
+    <header className="scl-masthead">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <div className="scl-eyebrow flex items-center gap-2 text-[color:var(--scl-muted-data)]">

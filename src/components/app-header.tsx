@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { NewPickFab } from "@/components/scl/new-pick-fab";
 import { AppNav } from "@/components/app-nav";
 import { navIsCompact, navIsCrowded } from "@/lib/app-nav-breakpoint";
 import { SclLogo } from "@/components/scl-logo";
@@ -17,7 +18,7 @@ export function AppHeader({
   nav: { href: string; label: string }[];
 }) {
   return (
-    <header className="border-border bg-sidebar @container/header sticky top-0 z-40 w-full border-b pt-[env(safe-area-inset-top)]">
+    <header className="scl-topbar border-border bg-sidebar @container/header sticky top-0 z-40 w-full border-b pt-[env(safe-area-inset-top)]">
       <div
         className={cn(
           "mx-auto flex h-16 items-center justify-between gap-3 px-4 @max-[14rem]/header:gap-0 @max-[14rem]/header:px-1 @min-[40rem]/header:px-6",
@@ -52,6 +53,7 @@ export function AppHeader({
           <AppNav nav={nav} />
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {area === "Capper" ? <NewPickFab /> : null}
           <ThemeToggle />
           <div className="hidden @min-[40rem]/header:block">
             <SignOutButton />

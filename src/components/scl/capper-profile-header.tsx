@@ -41,7 +41,7 @@ export function CapperProfileHeader({ capper }: { capper: CapperSummary }) {
   });
 
   return (
-    <header className="border-border relative overflow-hidden border-b bg-[linear-gradient(165deg,color-mix(in_srgb,var(--scl-ink-800)_70%,var(--scl-ink-900))_0%,var(--scl-ink-900)_100%)]">
+    <header className="scl-profile-court border-border relative isolate overflow-hidden border-b bg-[linear-gradient(165deg,color-mix(in_srgb,var(--scl-ink-800)_70%,var(--scl-ink-900))_0%,var(--scl-ink-900)_100%)]">
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--scl-blue)_40%,transparent)_35%,color-mix(in_srgb,var(--scl-pink)_28%,transparent)_70%,transparent)]"
         aria-hidden

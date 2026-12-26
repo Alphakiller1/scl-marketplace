@@ -2,7 +2,7 @@ import { Trophy } from "lucide-react";
 
 export function LeaderboardOverview() {
   return (
-    <header className="scl-section-mark pt-3 sm:pt-4">
+    <header className="scl-masthead">
       <div>
         <div className="scl-eyebrow flex items-center gap-2 text-[color:var(--scl-muted-data)]">
           <Trophy

@@ -120,7 +120,7 @@ export default async function PackagesPage() {
       data-package-count={marketplace.packages.length}
     >
       <header className="border-border border-b pb-6">
-        <div className="scl-section-mark">
+        <div className="scl-masthead">
           <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
             SCL public offer register
           </p>

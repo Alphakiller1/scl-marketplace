@@ -24,6 +24,7 @@ export default async function SecurityPage() {
     <div className="space-y-8">
       <section className="space-y-6">
         <SectionHeader
+          page
           icon={KeyRound}
           title="Password"
           subtitle="Change the password you use to sign in to SCL"

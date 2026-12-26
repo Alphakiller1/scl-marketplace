@@ -91,7 +91,7 @@ export function PlayListItem({
   const gameDate = formatGameDate(pickEventDate(play));
 
   return (
-    <div className="border-border bg-card overflow-hidden rounded-xl border p-3.5">
+    <div className="border-border bg-card focus-within:border-border-strong hover:border-border-strong overflow-hidden rounded-xl border p-3.5 transition-colors sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <SportTag sport={play.sport} />
@@ -305,7 +305,7 @@ export function ParlayListItem({
         : oddsSourceBoardLabel(null);
 
   return (
-    <div className="border-border bg-card overflow-hidden rounded-xl border p-3.5">
+    <div className="border-border bg-card focus-within:border-border-strong hover:border-border-strong overflow-hidden rounded-xl border p-3.5 transition-colors sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="bg-surface-2 text-muted-foreground rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold tracking-wide uppercase">

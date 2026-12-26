@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export function SectionHeader({
   title,
   subtitle,
+  page = false,
   href,
   hrefLabel = "View all",
   icon: Icon,
@@ -13,15 +14,18 @@ export function SectionHeader({
 }: {
   title: string;
   subtitle?: string;
+  page?: boolean;
   href?: string;
   hrefLabel?: string;
   icon?: React.ComponentType<{ className?: string }>;
   className?: string;
 }) {
+  const Heading = page ? "h1" : "h2";
   return (
     <div
       className={cn(
         "flex flex-wrap items-start justify-between gap-x-3",
+        page && "scl-masthead",
         className,
       )}
     >
@@ -31,10 +35,16 @@ export function SectionHeader({
             <Icon className="size-4" aria-hidden />
           </span>
         ) : null}
-        <div className="scl-section-mark min-w-0">
-          <h2 className="scl-display text-lg leading-tight font-semibold tracking-[0.02em] normal-case">
+        <div className={cn("min-w-0", !page && "scl-section-mark")}>
+          <Heading
+            className={
+              page
+                ? "scl-page-title"
+                : "scl-display text-xl leading-tight font-semibold tracking-[0.02em] normal-case"
+            }
+          >
             {title}
-          </h2>
+          </Heading>
           {subtitle ? (
             <p className="text-muted-foreground mt-0.5 text-sm leading-relaxed">
               {subtitle}

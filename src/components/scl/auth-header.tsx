@@ -13,7 +13,7 @@ export function AuthHeader({
   description: string;
 }) {
   return (
-    <header className="mb-6">
+    <header className="scl-auth-heading mb-6">
       <span className="mb-4 flex size-11 items-center justify-center rounded-xl bg-[color:var(--scl-ink-700)] text-[color:var(--scl-pink)]">
         <Icon className="size-5" aria-hidden />
       </span>

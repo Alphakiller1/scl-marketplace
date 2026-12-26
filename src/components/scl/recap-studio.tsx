@@ -1,7 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Download, Share2, Sparkles } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Camera,
+  Download,
+  Share2,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -222,13 +229,19 @@ export function RecapStudio({ data }: { data: RecapData }) {
   }
   return (
     <div className="@container/main space-y-6">
-      <div>
-        <h1 className="scl-display text-3xl font-bold tracking-wide uppercase">
-          Social media recaps
-        </h1>
+      <div className="scl-masthead">
+        <h1 className="scl-page-title">Social media recaps</h1>
         <p className="text-muted-foreground mt-2 text-base">
           Turn your SCL results into a performance card or monthly calendar.
         </p>
+        {tab === "studio" && (
+          <a
+            className="scl-shortcut mt-3 inline-flex @min-[60rem]/main:hidden"
+            href="#graphic-preview"
+          >
+            View graphic <ArrowDown className="size-4" aria-hidden />
+          </a>
+        )}
       </div>
       <Tabs
         value={tab}
@@ -265,7 +278,11 @@ export function RecapStudio({ data }: { data: RecapData }) {
             />
           ) : null}
           <div className="grid min-w-0 gap-6 @min-[60rem]/main:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
-            <section className="border-border bg-card min-w-0 space-y-5 rounded-xl border p-4 sm:p-5">
+            <section
+              tabIndex={-1}
+              id="recap-options"
+              className="border-border bg-card min-w-0 scroll-mt-24 space-y-5 rounded-xl border p-4 sm:p-5"
+            >
               <SectionHeader icon={Sparkles} title="Build your recap" />
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -528,11 +545,15 @@ export function RecapStudio({ data }: { data: RecapData }) {
             </section>
             <div className="min-w-0 space-y-5">
               <section
-                className="border-border bg-card min-w-0 rounded-xl border p-4 sm:p-6"
+                className="border-border bg-card min-w-0 scroll-mt-24 rounded-xl border p-4 sm:p-6"
+                id="graphic-preview"
+                tabIndex={-1}
                 aria-label="Recap preview"
               >
                 <div className="mb-4 flex flex-wrap justify-between gap-2 text-sm">
-                  <span>Graphic preview</span>
+                  <span className="scl-display text-xl font-semibold">
+                    Graphic preview
+                  </span>
                   <span className="text-muted-foreground">
                     {RECAP_DIMENSIONS[options.format].join(" × ")} PNG
                   </span>
@@ -580,6 +601,13 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 ) : null}
               </section>
               <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+                <a
+                  className="scl-shortcut inline-flex @min-[60rem]/main:hidden"
+                  href="#recap-options"
+                >
+                  <ArrowUp className="size-4" aria-hidden />
+                  Edit settings
+                </a>
                 <SectionHeader icon={Share2} title="Capture and share" />
                 <div className="flex flex-wrap gap-2">
                   <Button

@@ -4,7 +4,6 @@ import { CAPPER_NAV } from "@/lib/capper-navigation";
 import { requireCapperAccess } from "@/lib/session";
 import { AppHeader } from "@/components/app-header";
 import { CapperRouteSkeleton } from "@/components/scl/capper-route-skeleton";
-import { NewPickFab } from "@/components/scl/new-pick-fab";
 import { PasswordUpdateNotice } from "@/components/scl/password-update-notice";
 import { countUnreadStorefrontMessagesForCapper } from "@/lib/queries/storefront-messages";
 
@@ -23,11 +22,10 @@ async function CapperChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <AppHeader area="Capper" nav={nav} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 sm:py-8 sm:pb-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-8 sm:px-6 sm:py-8 sm:pb-8">
         {account.passwordUpdateRequiredAt ? <PasswordUpdateNotice /> : null}
         {children}
       </main>
-      <NewPickFab />
     </>
   );
 }
