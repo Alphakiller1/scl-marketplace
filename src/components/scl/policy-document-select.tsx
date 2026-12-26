@@ -20,7 +20,7 @@ export function PolicyDocumentSelect({ value }: { value: string }) {
         onChange={(event) =>
           router.push(`/admin/policies?document=${event.target.value}`)
         }
-        className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-10 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3"
+        className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-11 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3"
       >
         {POLICY_SLUGS.map((slug) => (
           <option key={slug} value={slug}>

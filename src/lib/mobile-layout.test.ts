@@ -9,16 +9,16 @@ function readSource(relativePath: string): string {
   return fs.readFileSync(path.join(workspaceRoot, relativePath), "utf8");
 }
 
-test("shared compact controls retain 40px mobile touch targets", () => {
+test("shared compact controls retain 44px mobile touch targets", () => {
   const buttonSource = readSource("src/components/ui/button.tsx");
   const sportPillsSource = readSource("src/components/scl/sport-pills.tsx");
   const stakeChipsSource = readSource(
     "src/components/scl/stake-quick-chips.tsx",
   );
-  assert.match(buttonSource, /sm: "h-10[\s\S]*?lg:h-9/);
-  assert.match(buttonSource, /"icon-sm":[\s\S]*?size-10[\s\S]*?lg:size-9/);
+  assert.match(buttonSource, /sm: "h-11[\s\S]*?lg:h-9/);
+  assert.match(buttonSource, /"icon-sm":[\s\S]*?size-11[\s\S]*?lg:size-9/);
   assert.match(sportPillsSource, /flex h-11 shrink-0 items-center/);
-  assert.match(stakeChipsSource, /min-h-10 min-w-10/);
+  assert.match(stakeChipsSource, /min-h-11 min-w-11/);
 });
 
 test("public profile and home filters avoid undersized mobile actions", () => {

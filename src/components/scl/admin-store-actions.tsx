@@ -194,7 +194,7 @@ export function AdminStoreActions({
         <Button
           type="button"
           size="sm"
-          className="min-h-10"
+          className="min-h-11"
           disabled={pending || !allowed("APPROVE")}
           onClick={() => run("APPROVE")}
         >
@@ -204,7 +204,7 @@ export function AdminStoreActions({
           type="button"
           size="sm"
           variant="secondary"
-          className="min-h-10"
+          className="min-h-11"
           disabled={pending || !allowed("MARK_LIVE") || !goLive.canMarkLive}
           onClick={() => run("MARK_LIVE")}
           title={
@@ -217,7 +217,7 @@ export function AdminStoreActions({
           type="button"
           size="sm"
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
           disabled={pending || !allowed("REQUEST_CHANGES")}
           onClick={() => run("REQUEST_CHANGES")}
         >
@@ -227,7 +227,7 @@ export function AdminStoreActions({
           type="button"
           size="sm"
           variant="destructive"
-          className="min-h-10"
+          className="min-h-11"
           disabled={pending || !allowed("SUSPEND")}
           onClick={() => run("SUSPEND")}
         >
@@ -237,7 +237,7 @@ export function AdminStoreActions({
           type="button"
           size="sm"
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
           disabled={pending || !allowed("RESTORE")}
           onClick={() => run("RESTORE")}
         >

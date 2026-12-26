@@ -121,7 +121,7 @@ export function PlayListItem({
           />
           <button
             type="button"
-            className="focus-visible:ring-ring hover:bg-surface-2 inline-flex size-10 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring hover:bg-surface-2 inline-flex size-11 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
             aria-expanded={open}
             aria-controls={`owner-receipt-${play.id}`}
             aria-label={`${open ? "Close" : "View"} bet slip for ${selectionWithMarket(play)}`}
@@ -327,7 +327,7 @@ export function ParlayListItem({
           />
           <button
             type="button"
-            className="focus-visible:ring-ring hover:bg-surface-2 inline-flex size-10 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring hover:bg-surface-2 inline-flex size-11 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
             aria-expanded={open}
             aria-controls={`owner-receipt-${parlay.id}`}
             aria-label={`${open ? "Close" : "View"} ${parlay.legs.length}-leg parlay bet slip`}

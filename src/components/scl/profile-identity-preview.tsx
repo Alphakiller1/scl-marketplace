@@ -77,7 +77,7 @@ export function ProfileIdentityPreview({
           </p>
         ) : null}
 
-        <p className="mt-3 min-h-10 text-sm font-medium">
+        <p className="mt-3 min-h-11 text-sm font-medium">
           {profile.headline?.trim() || "Your Capper Headline"}
         </p>
 

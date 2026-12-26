@@ -16,7 +16,7 @@ export function AdminLeaguePickDemand({
   leagues: LeaguePickDemand[];
 }) {
   return (
-    <Card className="space-y-4 p-4 sm:p-5">
+    <Card className="space-y-4 p-4 @min-[37rem]/main:p-5">
       <SectionHeader
         icon={Users}
         title="League pick demand"
@@ -37,7 +37,7 @@ export function AdminLeaguePickDemand({
         </p>
       ) : leagues.length ? (
         <div className="border-border overflow-hidden rounded-lg border">
-          <div className="bg-surface-2 text-muted-foreground hidden grid-cols-[minmax(12rem,1.5fr)_8rem_8rem_12rem] gap-3 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase md:grid">
+          <div className="bg-surface-2 text-muted-foreground hidden grid-cols-[minmax(12rem,1.5fr)_8rem_8rem_12rem] gap-3 border-b px-4 py-2 text-xs font-medium tracking-wide uppercase @min-[44rem]/main:grid">
             <span>League</span>
             <span>Active cappers</span>
             <span>Pick volume</span>
@@ -47,10 +47,10 @@ export function AdminLeaguePickDemand({
             {leagues.map((row) => (
               <article
                 key={row.key}
-                className="grid gap-3 p-4 md:grid-cols-[minmax(12rem,1.5fr)_8rem_8rem_12rem] md:items-center"
+                className="grid gap-3 p-4 @min-[44rem]/main:grid-cols-[minmax(12rem,1.5fr)_8rem_8rem_12rem] @min-[44rem]/main:items-center"
               >
                 <div className="min-w-0">
-                  <span className="text-muted-foreground mb-1 block text-xs font-medium md:hidden">
+                  <span className="text-muted-foreground mb-1 block text-xs font-medium @min-[44rem]/main:hidden">
                     League
                   </span>
                   <p className="truncate text-sm font-semibold">{row.league}</p>
@@ -59,7 +59,7 @@ export function AdminLeaguePickDemand({
                   ) : null}
                 </div>
                 <div>
-                  <span className="text-muted-foreground mb-1 block text-xs font-medium md:hidden">
+                  <span className="text-muted-foreground mb-1 block text-xs font-medium @min-[44rem]/main:hidden">
                     Active cappers
                   </span>
                   <span className="nums text-sm font-semibold">
@@ -67,7 +67,7 @@ export function AdminLeaguePickDemand({
                   </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground mb-1 block text-xs font-medium md:hidden">
+                  <span className="text-muted-foreground mb-1 block text-xs font-medium @min-[44rem]/main:hidden">
                     Pick volume
                   </span>
                   <span className="nums text-sm">
@@ -75,7 +75,7 @@ export function AdminLeaguePickDemand({
                   </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground mb-1 block text-xs font-medium md:hidden">
+                  <span className="text-muted-foreground mb-1 block text-xs font-medium @min-[44rem]/main:hidden">
                     Last activity
                   </span>
                   <span className="text-sm">

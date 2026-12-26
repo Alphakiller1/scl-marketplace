@@ -23,7 +23,7 @@ export default async function DiscoverPage() {
   const emptyLanes = lanes.filter((lane) => lane.entries.length === 0);
 
   return (
-    <main
+    <div
       className="mx-auto max-w-[1400px] min-w-0 px-4 py-4 sm:px-6 sm:py-5 lg:px-8"
       data-visual-mode="rank"
     >
@@ -71,6 +71,6 @@ export default async function DiscoverPage() {
           <ArrowRight className="size-4" aria-hidden />
         </Button>
       </section>
-    </main>
+    </div>
   );
 }

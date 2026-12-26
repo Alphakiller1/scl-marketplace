@@ -412,7 +412,7 @@ export function GamePicker({
         type="button"
         onClick={requestCoverage}
         disabled={coverageSent}
-        className="flex min-h-10 w-full items-center justify-center rounded-[14px] border border-dashed border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] px-3 text-sm font-medium text-[color:var(--scl-muted-data)] transition-colors hover:bg-[color:var(--scl-ink-700)] disabled:opacity-60"
+        className="flex min-h-11 w-full items-center justify-center rounded-[14px] border border-dashed border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] px-3 text-sm font-medium text-[color:var(--scl-muted-data)] transition-colors hover:bg-[color:var(--scl-ink-700)] disabled:opacity-60"
       >
         {coverageSent
           ? "Coverage request recorded"
@@ -504,7 +504,7 @@ function GameRow({
       id={triggerId}
       type="button"
       onClick={onToggle}
-      className="hover:bg-surface-2/60 flex min-h-10 w-full items-center gap-3 px-3 py-2.5 text-left transition-colors"
+      className="hover:bg-surface-2/60 flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-left transition-colors"
       aria-expanded={open}
       aria-label={`${event.away} at ${event.home}`}
     >

@@ -70,7 +70,7 @@ export function AdminWhopSyncPanel({
         type="button"
         size="sm"
         variant="outline"
-        className="min-h-10"
+        className="min-h-11"
         disabled={pending || !syncConfigured || !whopConnected}
         onClick={sync}
       >

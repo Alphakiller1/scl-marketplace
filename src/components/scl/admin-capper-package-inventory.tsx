@@ -139,7 +139,7 @@ export function AdminCapperPackageInventory({
                     </span>
                     {currentConnectionId &&
                     pkg.storeConnectionId === currentConnectionId ? (
-                      <span className="bg-primary/15 text-primary rounded px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase">
+                      <span className="bg-primary/15 rounded px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-[color:var(--scl-pink-text)] uppercase">
                         This storefront
                       </span>
                     ) : null}
@@ -175,7 +175,7 @@ export function AdminCapperPackageInventory({
                   {capperUserId ? (
                     <Link
                       href={`/admin/cappers/${capperUserId}?packageId=${pkg.id}#manual-package-manager`}
-                      className="scl-link inline-flex min-h-10 shrink-0 items-center text-xs font-medium"
+                      className="scl-link inline-flex min-h-11 shrink-0 items-center text-xs font-medium"
                     >
                       Edit
                     </Link>
@@ -188,7 +188,7 @@ export function AdminCapperPackageInventory({
                       // /go writes a ClickEvent on every GET — prefetching an
                       // admin list of these would invent clicks wholesale.
                       prefetch={false}
-                      className="scl-link inline-flex min-h-10 shrink-0 items-center text-xs font-medium"
+                      className="scl-link inline-flex min-h-11 shrink-0 items-center text-xs font-medium"
                     >
                       Open offer
                     </Link>

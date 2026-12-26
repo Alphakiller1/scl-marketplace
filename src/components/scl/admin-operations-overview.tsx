@@ -11,7 +11,7 @@ import { SectionHeader } from "@/components/scl/section";
 import { StatBlock } from "@/components/scl/stat";
 
 const tileClass =
-  "hover:bg-surface-2 focus-visible:ring-ring block min-h-10 rounded-lg p-2 transition-colors outline-none focus-visible:ring-2";
+  "hover:bg-surface-2 focus-visible:ring-ring block min-h-11 rounded-lg p-2 transition-colors outline-none focus-visible:ring-2";
 
 function LinkedStat({
   href,

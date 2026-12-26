@@ -94,8 +94,8 @@ export default async function MyPicksPage({
                 aria-current={sort === option.key ? "page" : undefined}
                 className={
                   sort === option.key
-                    ? "bg-primary text-primary-foreground inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center rounded-lg border px-3 text-sm font-semibold"
+                    ? "bg-primary text-primary-foreground inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-semibold"
                 }
               >
                 {option.label}

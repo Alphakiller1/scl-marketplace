@@ -27,7 +27,7 @@ import { getAdminCapperAccounts } from "@/lib/queries/admin-cappers";
 export const metadata = { title: "Capper accounts" };
 
 const selectClassName =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-10 rounded-lg border px-3 text-sm outline-none focus-visible:ring-3";
+  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-11 rounded-lg border px-3 text-sm outline-none focus-visible:ring-3";
 
 export default async function AdminCappersPage({
   searchParams,
@@ -54,9 +54,9 @@ export default async function AdminCappersPage({
 
       <form
         action="/admin/cappers"
-        className="border-border bg-card grid gap-3 rounded-xl border p-4 md:grid-cols-2 xl:grid-cols-[minmax(16rem,1.5fr)_repeat(4,minmax(8rem,1fr))_auto]"
+        className="border-border bg-card grid gap-3 rounded-xl border p-4 @min-[44rem]/main:grid-cols-2 @min-[68rem]/main:grid-cols-[minmax(16rem,1.5fr)_repeat(4,minmax(8rem,1fr))_auto]"
       >
-        <label className="space-y-1 md:col-span-2 xl:col-span-1">
+        <label className="space-y-1 @min-[44rem]/main:col-span-2 @min-[68rem]/main:col-span-1">
           <span className="text-muted-foreground text-xs font-semibold uppercase">
             Search
           </span>
@@ -135,7 +135,7 @@ export default async function AdminCappersPage({
       {result.rows.length ? (
         <>
           <div className="border-border overflow-hidden rounded-xl border">
-            <div className="border-border bg-surface-2 text-muted-foreground hidden grid-cols-[minmax(0,1.35fr)_8rem_9rem_8rem_auto] gap-4 border-b px-4 py-2 text-xs font-semibold uppercase lg:grid">
+            <div className="border-border bg-surface-2 text-muted-foreground hidden grid-cols-[minmax(0,1.35fr)_8rem_9rem_8rem_auto] gap-4 border-b px-4 py-2 text-xs font-semibold uppercase @min-[60rem]/main:grid">
               <span>Capper</span>
               <span>Account</span>
               <span>Activity</span>
@@ -160,7 +160,7 @@ export default async function AdminCappersPage({
                 return (
                   <article
                     key={account.id}
-                    className="bg-card grid gap-4 p-4 lg:grid-cols-[minmax(0,1.35fr)_8rem_9rem_8rem_auto] lg:items-center"
+                    className="bg-card grid gap-4 p-4 @min-[60rem]/main:grid-cols-[minmax(0,1.35fr)_8rem_9rem_8rem_auto] @min-[60rem]/main:items-center"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -246,7 +246,7 @@ export default async function AdminCappersPage({
                     <Button
                       size="sm"
                       variant="secondary"
-                      className="min-h-10 w-full lg:w-auto"
+                      className="min-h-11 w-full @min-[60rem]/main:w-auto"
                       render={<Link href={`/admin/cappers/${account.id}`} />}
                       nativeButton={false}
                     >

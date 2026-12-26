@@ -139,7 +139,7 @@ export function CapperCard({
         )}
       </div>
 
-      <div className="mt-3 flex min-h-10 items-center justify-between gap-3">
+      <div className="mt-3 flex min-h-11 items-center justify-between gap-3">
         <div className="min-w-0">
           <span className="text-muted-foreground block text-[0.7rem] font-semibold uppercase">
             {countLabel(graded, "graded pick", "graded picks")}

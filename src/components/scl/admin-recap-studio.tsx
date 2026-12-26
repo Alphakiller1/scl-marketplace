@@ -247,7 +247,7 @@ export function AdminRecapStudio({
 
   return (
     <div className="space-y-5">
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <div className="grid min-w-0 gap-6 @min-[60rem]/main:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <section className="border-border bg-card min-w-0 space-y-5 rounded-xl border p-4 sm:p-5">
           <SectionHeader icon={Sparkles} title="Build a recap" />
 
@@ -518,7 +518,7 @@ export function AdminRecapStudio({
               />
               <Button
                 variant="ghost"
-                className="min-h-10"
+                className="min-h-11"
                 onClick={() => setCustomInstagram(null)}
               >
                 Reset Instagram caption
@@ -549,7 +549,7 @@ export function AdminRecapStudio({
               </p>
               <Button
                 variant="ghost"
-                className="min-h-10"
+                className="min-h-11"
                 onClick={() => setCustomX(null)}
               >
                 Reset X caption
