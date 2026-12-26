@@ -3,7 +3,6 @@
 import { Check } from "lucide-react";
 
 import { BettingTitle } from "@/components/scl/betting-title";
-import { BookMark } from "@/components/scl/book-mark";
 import { PlayerHeadshot } from "@/components/scl/player-headshot";
 import { bookShort } from "@/lib/books";
 import { cn } from "@/lib/utils";
@@ -23,18 +22,20 @@ export function MarketChip({
   oddsAmerican,
   book,
   league,
+  fallback,
   selected,
   disabled,
   onClick,
   className,
 }: {
   label: string;
-  /** American price, or null when the active book has no line. */
+  /** American price, or null when no book has a line. */
   oddsAmerican: number | null;
   /** Odds API bookmaker key — shown as a mono short tag when present. */
   book?: string;
   /** Player-prop league hint so a named player shows a real headshot. */
   league?: HeadshotLeague;
+  fallback?: boolean;
   selected?: boolean;
   disabled?: boolean;
   onClick?: () => void;
@@ -52,6 +53,7 @@ export function MarketChip({
       type="button"
       onClick={onClick}
       disabled={disabled || missing}
+      data-price=""
       aria-pressed={selected}
       title={
         extreme
@@ -59,74 +61,46 @@ export function MarketChip({
           : undefined
       }
       className={cn(
-        "group flex min-h-[3.25rem] w-full items-center justify-between gap-2 rounded-[var(--scl-radius-chip)] border px-3.5 py-2 text-left transition-all duration-150 ease-out active:translate-y-px",
+        "group flex min-h-12 w-full items-center justify-between gap-2 rounded-[10px] border px-2.5 py-1.5 text-left motion-safe:transition-colors",
         selected
           ? "scl-fill-brand shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--scl-pink-ink)_55%,transparent)]"
           : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-700)] hover:border-[color:var(--scl-blue)] hover:bg-[color:var(--scl-ink-600)] hover:shadow-[var(--scl-shadow-card)]",
         missing &&
-          "cursor-default opacity-55 hover:border-[color:var(--scl-line)] hover:bg-[color:var(--scl-ink-700)] hover:shadow-none",
+          "text-muted-foreground cursor-default hover:border-[color:var(--scl-line)] hover:bg-[color:var(--scl-ink-700)] hover:shadow-none",
         className,
       )}
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex min-w-0 items-center gap-1.5">
-          {propPlayer ? (
-            <PlayerHeadshot
-              selection={label}
-              league={league}
-              size={22}
-              className="shrink-0"
-            />
-          ) : null}
-          <BettingTitle
-            text={label}
-            className={cn(
-              "min-w-0 truncate text-sm font-medium",
-              selected
-                ? "font-semibold text-[color:var(--scl-pink-ink)]"
-                : "text-[color:var(--scl-muted-data)]",
-            )}
-          />
-          {bookTag ? (
-            <span
-              className={cn(
-                "scl-data inline-flex shrink-0 items-center gap-0.5 text-[0.56rem] font-medium tracking-[0.08em] uppercase",
-                selected
-                  ? "text-[color:var(--scl-pink-ink)]/80"
-                  : "text-[color:var(--scl-muted-data)]",
-              )}
-            >
-              {book ? <BookMark bookKey={book} size={16} /> : null}
-              {bookTag}
-            </span>
-          ) : null}
-        </span>
-        {extreme ? (
-          <span
-            className={cn(
-              "scl-data text-[0.56rem] tracking-[0.1em] uppercase",
-              selected
-                ? "text-[color:var(--scl-pink-ink)]/75"
-                : "text-[color:var(--scl-muted-label)]",
-            )}
-          >
-            Review
-            {bookTag ? ` · ${bookTag}` : ""}
+      {selected && <Check className="size-4 shrink-0" aria-hidden />}
+      {propPlayer && (
+        <PlayerHeadshot
+          selection={label}
+          league={league}
+          size={22}
+          className="shrink-0"
+        />
+      )}
+      <BettingTitle
+        text={label}
+        className="min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere] sm:text-base"
+      />
+      <span className="flex flex-wrap items-center justify-end gap-x-2 text-xs font-medium">
+        {extreme && <span>Review</span>}
+        {bookTag && (
+          <span className="scl-data">
+            {fallback && "Best · "}
+            {bookTag}
           </span>
-        ) : null}
-      </span>
-      <span
-        className={cn(
-          "scl-data flex shrink-0 items-center gap-1 text-[0.95rem] leading-none font-bold tabular-nums",
-          selected
-            ? "text-[color:var(--scl-pink-ink)]"
-            : missing
-              ? "text-[color:var(--scl-muted-label)]"
-              : "text-[color:var(--scl-text)]",
         )}
-      >
-        {selected ? <Check className="size-3.5 shrink-0" aria-hidden /> : null}
-        {missing ? "—" : formatOdds(oddsAmerican)}
+        <span className="scl-data min-w-[3.25rem] text-right text-base font-bold">
+          {missing ? (
+            <>
+              <span aria-hidden>—</span>
+              <span className="sr-only">Unavailable</span>
+            </>
+          ) : (
+            formatOdds(oddsAmerican)
+          )}
+        </span>
       </span>
     </button>
   );
