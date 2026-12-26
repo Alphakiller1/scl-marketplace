@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
           render={<Link href="/login" />}
           nativeButton={false}
           variant="outline"
-          className="mt-5 min-h-10 w-full"
+          className="mt-5 min-h-11 w-full"
         >
           Return to log in
         </Button>
@@ -78,7 +78,7 @@ export default function ForgotPasswordPage() {
             type="text"
             autoComplete="username"
             spellCheck={false}
-            className="min-h-10"
+            className="min-h-11 rounded-[8px]"
             {...register("identifier")}
           />
           {errors.identifier ? (
@@ -87,7 +87,7 @@ export default function ForgotPasswordPage() {
         </div>
         <Button
           type="submit"
-          className="min-h-10 w-full"
+          className="min-h-11 w-full"
           disabled={isSubmitting}
         >
           {isSubmitting ? "Requesting…" : "Send secure reset link"}

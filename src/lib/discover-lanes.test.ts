@@ -239,23 +239,23 @@ test("market beaters require verified graded positive avg CLV", () => {
 test("DISCOVER_LANES locks exact titles and empty copy", () => {
   const expected = [
     [
-      "Proven Over Time",
+      "Proven over time",
       "No Capper Currently Meets The Long-Window Sample Requirement.",
     ],
     [
-      "Best Verified ROI Over 30 Days",
+      "Best verified ROI over 30 days",
       "No Capper Has Enough Verified, Graded Picks In The Current 30-Day Window.",
     ],
     [
-      "Consistent Specialists",
+      "Consistent specialists",
       "No Capper Has A Large Enough Sport Or Market Sample To Qualify.",
     ],
     [
-      "Newly Credible",
+      "Newly credible",
       "No Newer Capper Currently Meets Both The Verification And Sample Requirements.",
     ],
     [
-      "Market Beaters",
+      "Market beaters",
       "No Capper Has Enough Closing-Line Snapshots To Qualify.",
     ],
   ] as const;

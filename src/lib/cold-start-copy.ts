@@ -54,7 +54,7 @@ export const HERO_SUBHEAD =
   "SCL Helps Bettors Inspect Capper History And Helps Serious Cappers Build Trust With Transparent, Independently Graded Records.";
 
 /** Fable Step 2 — hero secondary / bottom band (not founding recruitment). */
-export const TRACK_YOUR_RECORD_CTA = "Track Your Record";
+export const TRACK_YOUR_RECORD_CTA = "Track your record";
 
 export const BOTTOM_BAND_HEADLINE = "Build A Record People Can Trust";
 

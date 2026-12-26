@@ -51,8 +51,8 @@ export function RecentFormStrip({
   if (!form.length) return null;
 
   const tone: Record<FormResult, string> = {
-    W: "bg-pos/20 text-pos",
-    L: "bg-neg/20 text-neg",
+    W: "bg-card border border-pos/40 text-pos",
+    L: "bg-card border border-neg/40 text-neg",
     P: "bg-surface-3 text-muted-foreground",
   };
   const label: Record<FormResult, string> = {

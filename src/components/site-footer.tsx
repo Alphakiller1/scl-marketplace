@@ -9,52 +9,52 @@ export function SiteFooter() {
         <p>
           © {new Date().getFullYear()} {SCL_BRAND_NAME}
         </p>
-        <nav className="flex flex-wrap gap-x-5 gap-y-1">
+        <nav className="grid grid-cols-2 gap-x-2 max-[300px]:grid-cols-1 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-1">
           <Link
             href="/honors"
-            className="hover:text-foreground inline-flex min-h-10 items-center"
+            className="hover:text-foreground border-border inline-flex min-h-11 min-w-11 items-center justify-center border-b text-center sm:border-0"
           >
             SCL Honors
           </Link>
           <Link
             href="/verification"
-            className="hover:text-foreground inline-flex min-h-10 items-center"
+            className="hover:text-foreground border-border inline-flex min-h-11 min-w-11 items-center justify-center border-b text-center sm:border-0"
           >
-            How Verification Works
+            How verification works
           </Link>
           <Link
             href="/support"
-            className="hover:text-foreground inline-flex min-h-10 items-center"
+            className="hover:text-foreground border-border inline-flex min-h-11 min-w-11 items-center justify-center border-b text-center sm:border-0"
           >
             Support
           </Link>
           <Link
             href="/terms"
-            className="hover:text-foreground inline-flex min-h-10 items-center"
+            className="hover:text-foreground border-border inline-flex min-h-11 min-w-11 items-center justify-center border-b text-center sm:border-0"
           >
             Terms
           </Link>
           <Link
             href="/privacy"
-            className="hover:text-foreground inline-flex min-h-10 items-center"
+            className="hover:text-foreground border-border inline-flex min-h-11 min-w-11 items-center justify-center border-b text-center sm:border-0"
           >
             Privacy
           </Link>
           <Link
             href="/responsible-gaming"
-            className="hover:text-foreground inline-flex min-h-10 items-center"
+            className="hover:text-foreground border-border inline-flex min-h-11 min-w-11 items-center justify-center border-b text-center sm:border-0"
           >
             Responsible Gaming
           </Link>
           <Link
             href="/refund-policy"
-            className="hover:text-foreground inline-flex min-h-10 items-center"
+            className="hover:text-foreground border-border inline-flex min-h-11 min-w-11 items-center justify-center border-b text-center sm:border-0"
           >
             Refund Policy
           </Link>
           <Link
             href="/disclaimer"
-            className="hover:text-foreground inline-flex min-h-10 items-center"
+            className="hover:text-foreground border-border inline-flex min-h-11 min-w-11 items-center justify-center border-b text-center sm:border-0"
           >
             Disclaimer
           </Link>

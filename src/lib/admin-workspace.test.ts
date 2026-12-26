@@ -53,5 +53,5 @@ test("shared compact controls preserve 40px mobile tap targets", () => {
 
   assert.match(buttonSource, /sm: "h-10[\s\S]*?lg:h-9/);
   assert.match(buttonSource, /"icon-sm":[\s\S]*?size-10[\s\S]*?lg:size-9/);
-  assert.match(filterSource, /min-h-10[\s\S]*?lg:h-8/);
+  assert.match(filterSource, /min-h-11 min-w-11 cursor-pointer/);
 });

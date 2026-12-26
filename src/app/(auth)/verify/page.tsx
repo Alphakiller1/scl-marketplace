@@ -38,7 +38,7 @@ export default async function VerifyPage({
           render={<Link href="/resend-verification" />}
           nativeButton={false}
           variant="outline"
-          className="mt-5 min-h-10 w-full"
+          className="mt-5 min-h-11 w-full"
         >
           Send a new verification link
         </Button>
@@ -131,7 +131,7 @@ export default async function VerifyPage({
             </span>
             . Continuing signs that account out.
           </p>
-          <Button type="submit" className="min-h-10 w-full">
+          <Button type="submit" className="min-h-11 w-full">
             Continue to log in
           </Button>
         </form>
@@ -139,7 +139,7 @@ export default async function VerifyPage({
         <Button
           render={<Link href={loginHref} />}
           nativeButton={false}
-          className="mt-5 min-h-10 w-full"
+          className="mt-5 min-h-11 w-full"
         >
           {verified ? "Continue to log in" : "Log in"}
         </Button>
@@ -149,7 +149,7 @@ export default async function VerifyPage({
           render={<Link href="/resend-verification" />}
           nativeButton={false}
           variant="outline"
-          className="mt-2 min-h-10 w-full"
+          className="mt-2 min-h-11 w-full"
         >
           Send a new verification link
         </Button>

@@ -109,7 +109,7 @@ function EvidenceStrip({
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4 lg:grid-cols-4 lg:items-end">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 max-[320px]:grid-cols-1 lg:grid-cols-4 lg:items-end">
         <EvidenceMetric label="Record" evidence={evidence} />
         <EvidenceMetric label="ROI" evidence={evidence} />
         <EvidenceMetric label="Units" evidence={evidence} />
@@ -147,14 +147,14 @@ function CapperCell({ row }: { row: RegisterRow }) {
     <Link
       href={`/cappers/${row.pkg.capperHandle}`}
       prefetch={false}
-      className="focus-visible:ring-ring group inline-flex min-h-10 min-w-0 items-center gap-2 rounded-sm focus-visible:ring-2 focus-visible:outline-none"
+      className="focus-visible:ring-ring group inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-sm focus-visible:ring-2 focus-visible:outline-none max-[320px]:flex-col max-[320px]:items-start"
     >
       <CapperAvatar name={name} src={row.capper?.avatarUrl} size="sm" />
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold underline-offset-4 group-hover:underline">
+        <span className="block text-sm font-semibold [overflow-wrap:anywhere] whitespace-normal underline-offset-4 group-hover:underline">
           @{row.pkg.capperHandle.replace(/^@/, "")}
         </span>
-        <span className="text-muted-foreground block text-xs">
+        <span className="scl-data text-muted-foreground block text-xs font-medium">
           {publicRecord}
         </span>
       </span>
@@ -174,7 +174,7 @@ function OfferDetails({ pkg }: { pkg: PublicMarketplacePackage }) {
         </p>
       ) : null}
       {pkg.promoOffer ? (
-        <p className="mt-2 text-xs font-semibold text-[color:var(--scl-pink-text)]">
+        <p className="text-foreground mt-2 text-xs font-semibold">
           {pkg.promoOffer}
         </p>
       ) : null}
@@ -201,7 +201,7 @@ function ExternalStorefront({ pkg }: { pkg: PublicMarketplacePackage }) {
         trackingPath={pkg.trackingPath}
         label={packageCtaLabel(pkg.provider)}
         variant="outline"
-        className="min-h-10 gap-1.5"
+        className="min-h-11 gap-1.5"
       />
     </div>
   );
@@ -303,7 +303,7 @@ export function PackagesRegister({
             <span className="scl-eyebrow mb-1 block">
               Find a capper or offer
             </span>
-            <span className="border-input bg-background flex min-h-10 items-center gap-2 rounded-md border px-3">
+            <span className="border-input bg-background focus-within:ring-ring flex min-h-11 items-center gap-2 rounded-md border px-3 focus-within:ring-2">
               <Search className="text-muted-foreground size-4" aria-hidden />
               <input
                 type="search"
@@ -313,7 +313,7 @@ export function PackagesRegister({
                   setVisibleCount(PACKAGES_PAGE_SIZE);
                 }}
                 placeholder="Search cappers"
-                className="min-w-0 bg-transparent text-base outline-none sm:w-48 sm:text-sm"
+                className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none sm:w-48 sm:text-sm"
               />
             </span>
           </label>
@@ -325,7 +325,7 @@ export function PackagesRegister({
                 setSort(event.target.value as typeof sort);
                 setVisibleCount(PACKAGES_PAGE_SIZE);
               }}
-              className="border-input bg-background min-h-10 rounded-md border px-3 text-base sm:text-sm"
+              className="border-input bg-background min-h-11 max-w-full rounded-md border px-3 text-base sm:text-sm"
             >
               <option value="units">Attributed units</option>
               <option value="roi">Attributed ROI</option>
@@ -355,7 +355,7 @@ export function PackagesRegister({
                     size="sm"
                   />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold underline-offset-4 group-hover:underline">
+                    <span className="block text-sm font-semibold [overflow-wrap:anywhere] whitespace-normal underline-offset-4 group-hover:underline">
                       @{capper.handle.replace(/^@/, "")}
                     </span>
                     <span className="text-muted-foreground block text-xs">
@@ -457,7 +457,7 @@ export function PackagesRegister({
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-10"
+                className="min-h-11"
                 onClick={() =>
                   setVisibleCount((count) => count + PACKAGES_PAGE_SIZE)
                 }

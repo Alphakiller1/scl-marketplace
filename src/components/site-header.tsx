@@ -19,15 +19,16 @@ import { SCL_BRAND_NAME } from "@/lib/brand";
 export function SiteHeader() {
   return (
     <header className="border-border bg-sidebar sticky top-0 z-40 w-full border-b pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 max-[300px]:gap-0 max-[300px]:px-1 sm:px-6">
         <Link
           href="/"
-          className="flex min-h-10 min-w-0 items-center gap-2.5 font-semibold"
+          aria-label={SCL_BRAND_NAME}
+          className="flex min-h-11 min-w-11 items-center justify-center gap-2.5 font-semibold"
         >
           <span className="ring-border-strong flex size-9 items-center justify-center rounded-xl bg-[color:var(--scl-ink-800)] ring-1">
             <SclLogo className="size-6" />
           </span>
-          <span className="scl-display max-w-[9.5rem] text-xs leading-tight font-bold tracking-[0.02em] sm:max-w-none sm:text-sm lg:text-base">
+          <span className="scl-display max-w-[9.5rem] text-xs leading-tight font-bold tracking-[0.02em] max-[300px]:hidden sm:max-w-none sm:text-sm lg:text-base">
             {SCL_BRAND_NAME}
           </span>
         </Link>

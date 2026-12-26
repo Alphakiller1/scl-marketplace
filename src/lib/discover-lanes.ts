@@ -35,7 +35,7 @@ export type DiscoverLaneId =
 
 /**
  * No "verifiedShare": no lane leads with that number any more. It survives as
- * an eligibility gate on Newly Credible, not as something a card renders.
+ * an eligibility gate on Newly credible, not as something a card renders.
  */
 export type DiscoverPrimaryKind = "roi" | "clv";
 
@@ -65,7 +65,7 @@ export const DISCOVER_LANE_LOAD_FAILED_BODY =
 export const DISCOVER_LANES: readonly DiscoverLaneMeta[] = [
   {
     id: "proven",
-    title: "Proven Over Time",
+    title: "Proven over time",
     explainer:
       "Cappers With Long-Window Records And Enough Graded Picks For Stronger Context.",
     primaryLabel: "Long-Term ROI",
@@ -73,7 +73,7 @@ export const DISCOVER_LANES: readonly DiscoverLaneMeta[] = [
   },
   {
     id: "verified_month",
-    title: "Best Verified ROI Over 30 Days",
+    title: "Best verified ROI over 30 days",
     explainer:
       "Recent ROI From Graded Picks That Were Odds-Verified At Submission.",
     primaryLabel: "30-Day ROI",
@@ -82,7 +82,7 @@ export const DISCOVER_LANES: readonly DiscoverLaneMeta[] = [
   },
   {
     id: "specialists",
-    title: "Consistent Specialists",
+    title: "Consistent specialists",
     explainer:
       "Cappers With A Qualifying Record Concentrated In One Sport Or Market.",
     primaryLabel: "Specialty ROI",
@@ -90,7 +90,7 @@ export const DISCOVER_LANES: readonly DiscoverLaneMeta[] = [
   },
   {
     id: "newly_credible",
-    title: "Newly Credible",
+    title: "Newly credible",
     explainer:
       "Newer Cappers Whose Growing Record Was Captured From The Board At Submission.",
     primaryLabel: "Early ROI",
@@ -99,7 +99,7 @@ export const DISCOVER_LANES: readonly DiscoverLaneMeta[] = [
   },
   {
     id: "market_beaters",
-    title: "Market Beaters",
+    title: "Market beaters",
     explainer:
       "Cappers Whose Submitted Prices Have Compared Favorably With Market Closing Prices.",
     primaryLabel: "Avg CLV",

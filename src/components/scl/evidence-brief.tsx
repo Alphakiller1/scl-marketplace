@@ -22,6 +22,7 @@ import { ClvTrackerPanel } from "@/components/scl/clv-tracker-panel";
 import { LeagueRef, TeamRef } from "@/components/scl/entity-marks";
 import { LegacySportBreakdown } from "@/components/scl/legacy-sport-breakdown";
 import { PlayerHeadshot } from "@/components/scl/player-headshot";
+import { BettingTitle } from "@/components/scl/betting-title";
 import { ProofReceipt } from "@/components/scl/proof-receipt";
 import { ProvisionalRecordHelp } from "@/components/scl/provisional-record-help";
 import {
@@ -34,7 +35,7 @@ import {
 import { EmptyState } from "@/components/scl/states";
 import { loadPublicProfileHistory } from "@/app/actions/public-profile-history";
 import { summarizeClvTracker, type ClvTrackerSummary } from "@/lib/clv-tracker";
-import { asDate, formatOdds, formatUnits } from "@/lib/format";
+import { asDate, formatOdds, formatUnitDelta, formatUnits } from "@/lib/format";
 import { SPORTS } from "@/lib/constants";
 import type { LegacySportRecordView } from "@/lib/legacy-sport-records";
 import type { CapperSummary } from "@/lib/mock";
@@ -120,7 +121,11 @@ function playToProofReceipt(
       play.units,
     );
   const toWin =
-    receiptUnits == null ? "—" : formatUnits(receiptUnits, true, settled);
+    receiptUnits == null
+      ? "—"
+      : settled
+        ? formatUnitDelta(receiptUnits)
+        : formatUnits(receiptUnits, true, false);
   // Matchup first, market label only when the fixture was never recorded.
   const eventContext =
     matchupLabel(play) ??
@@ -190,7 +195,7 @@ function playToProofReceipt(
                 {index + 1}.
               </span>
               <span className="text-foreground font-medium">
-                {selectionWithMarket(leg)}
+                <BettingTitle text={selectionWithMarket(leg)} />
               </span>
               {/*
                 The market alone ("Total") does not say which game. A public
@@ -372,8 +377,8 @@ export function EvidenceBrief({
   const evidenceRecord = (
     <section className="border-border min-w-0 border-y py-3 sm:py-4 lg:pr-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="scl-eyebrow text-[color:var(--scl-muted-label)]">
-          Evidence Brief
+        <h2 className="scl-display text-[1.375rem] leading-[1.625rem] font-semibold [overflow-wrap:anywhere]">
+          Evidence brief
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           {isProvisional(activeMetrics.graded) ? (
@@ -437,7 +442,7 @@ export function EvidenceBrief({
                   <select
                     value={effectiveSport}
                     onChange={(event) => setChartSport(event.target.value)}
-                    className="border-input bg-background min-h-10 rounded-md border px-3 text-xs font-semibold"
+                    className="border-input bg-background min-h-11 rounded-md border px-3 text-xs font-semibold"
                   >
                     <option value="ALL">All sports</option>
                     {availableSports.map((sport) => (
@@ -594,7 +599,7 @@ function ProofHistoryLedger({
   return (
     <div
       data-profile-history-ledger
-      className="border-border mt-3 overflow-hidden border-y"
+      className="border-border mt-3 overflow-x-auto border-y"
     >
       {/*
         Fixed layout only once every column shows (md+). Below that the hidden
@@ -603,7 +608,7 @@ function ProofHistoryLedger({
         in the history shrank to ~26px on a phone the moment a ticket opened.
         Auto layout gives empty columns nothing, so Pick keeps the room.
       */}
-      <table className="w-full table-auto text-left text-xs md:table-fixed">
+      <table className="w-full min-w-[17rem] table-auto text-left text-xs md:table-fixed">
         <caption className="sr-only">
           Full proof history. Select Ticket to open one canonical proof receipt.
         </caption>
@@ -645,7 +650,7 @@ function ProofHistoryLedger({
                   <td className="py-1 pr-2 align-middle">
                     <button
                       type="button"
-                      className="border-border bg-surface-2 text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-10 items-center gap-1 rounded-full border px-2 text-[0.65rem] font-semibold hover:border-[color:var(--scl-blue)] focus-visible:ring-2 focus-visible:outline-none"
+                      className="border-border bg-surface-2 text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 items-center gap-1 rounded-full border px-2 text-[0.65rem] font-semibold hover:border-[color:var(--scl-blue)] focus-visible:ring-2 focus-visible:outline-none"
                       aria-expanded={expanded}
                       aria-controls={`proof-history-${play.id}`}
                       aria-label={`${expanded ? "Close" : "Open"} ticket for ${selectionWithMarket(play)}`}
@@ -687,8 +692,8 @@ function ProofHistoryLedger({
                           truncated phone row would cut off exactly the part
                           that says what the line is.
                         */}
-                        <span className="block [overflow-wrap:anywhere] md:truncate">
-                          {selectionWithMarket(play)}
+                        <span className="block [overflow-wrap:anywhere] whitespace-normal">
+                          <BettingTitle text={selectionWithMarket(play)} />
                         </span>
                         {game ? (
                           <span className="text-muted-foreground mt-0.5 block text-[0.65rem] font-normal [overflow-wrap:anywhere] md:hidden">
@@ -698,7 +703,7 @@ function ProofHistoryLedger({
                       </span>
                     </span>
                   </td>
-                  <td className="text-muted-foreground hidden truncate py-2.5 pr-2 md:table-cell">
+                  <td className="text-muted-foreground hidden py-2.5 pr-2 [overflow-wrap:anywhere] whitespace-normal md:table-cell">
                     {game ?? "—"}
                   </td>
                   <td className="scl-data text-muted-foreground hidden py-2.5 pr-2 tabular-nums sm:table-cell">
@@ -723,7 +728,7 @@ function ProofHistoryLedger({
                   >
                     {play.profitUnits == null
                       ? "—"
-                      : formatUnits(play.profitUnits, true, false)}
+                      : formatUnitDelta(play.profitUnits)}
                   </td>
                 </tr>
                 {expanded ? (
@@ -733,7 +738,7 @@ function ProofHistoryLedger({
                       className="bg-surface-2 px-2 py-3 sm:px-4 sm:py-4"
                     >
                       <div className="mx-auto max-w-3xl">
-                        {playToProofReceipt(play, "feed")}
+                        {playToProofReceipt(play, "expanded-paper")}
                       </div>
                     </td>
                   </tr>
@@ -750,7 +755,7 @@ function ProofHistoryLedger({
             {shown.length > initialRows.length ? (
               <button
                 type="button"
-                className="text-muted-foreground hover:text-foreground min-h-10 rounded-md px-3 text-xs font-semibold underline-offset-4 hover:underline"
+                className="text-muted-foreground hover:text-foreground min-h-11 rounded-md px-3 text-xs font-semibold underline-offset-4 hover:underline"
                 onClick={() => {
                   setShown(initialRows);
                   setNextCursor(initialNextCursor);
@@ -764,7 +769,7 @@ function ProofHistoryLedger({
             {canLoadMore ? (
               <button
                 type="button"
-                className="border-border bg-surface-2 hover:bg-surface-3 min-h-10 rounded-md border px-3 text-xs font-semibold"
+                className="border-border bg-surface-2 hover:bg-surface-3 min-h-11 rounded-md border px-3 text-xs font-semibold"
                 disabled={isLoading}
                 onClick={loadMore}
               >
@@ -885,7 +890,7 @@ function PerformanceScopeBar({
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h2 className="scl-eyebrow text-[color:var(--scl-muted-label)]">
+          <h2 className="scl-display text-[1.375rem] leading-[1.625rem] font-semibold [overflow-wrap:anywhere]">
             Performance
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
@@ -899,7 +904,7 @@ function PerformanceScopeBar({
         </div>
         <div className="-mx-1 max-w-full overflow-x-auto px-1 py-0.5">
           <div
-            className="border-border bg-surface-2 inline-flex min-h-10 items-center gap-0.5 rounded-[var(--scl-radius-chip)] border p-0.5"
+            className="border-border bg-surface-2 inline-flex min-h-11 max-w-full flex-wrap items-center gap-0.5 rounded-[var(--scl-radius-chip)] border p-0.5"
             role="group"
             aria-label="Performance timeframe"
           >
@@ -910,7 +915,7 @@ function PerformanceScopeBar({
                   key={window.key}
                   type="button"
                   className={cn(
-                    "scl-data min-h-10 min-w-10 rounded-full px-2.5 text-[0.68rem] leading-none font-semibold whitespace-nowrap tabular-nums",
+                    "scl-data min-h-11 min-w-11 rounded-full px-1.5 text-[0.68rem] leading-none font-semibold whitespace-nowrap tabular-nums",
                     selected
                       ? "bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)]"
                       : "text-muted-foreground hover:text-foreground",
@@ -946,7 +951,7 @@ function MetricRow({
   return (
     <div
       data-profile-metric-row
-      className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1fr]"
+      className="grid grid-cols-2 gap-x-4 gap-y-4 max-[320px]:grid-cols-1 sm:grid-cols-3 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1fr]"
     >
       <MetricCell>
         {metrics.record ? (

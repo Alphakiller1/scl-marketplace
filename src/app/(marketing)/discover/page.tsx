@@ -54,7 +54,7 @@ export default async function DiscoverPage() {
             id="discover-directory-handoff"
             className="scl-display text-foreground mt-1 text-xl font-semibold"
           >
-            Need Every Public Record?
+            Need every public record?
           </h2>
           <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-relaxed">
             The Leaderboard separates ranked records from cappers still building
@@ -65,9 +65,9 @@ export default async function DiscoverPage() {
           render={<Link href="/leaderboard" />}
           nativeButton={false}
           variant="nav"
-          className="min-h-10 shrink-0 gap-2"
+          className="scl-public-action h-auto min-h-11 max-w-full shrink-0 gap-2"
         >
-          Open Leaderboard
+          Open leaderboard
           <ArrowRight className="size-4" aria-hidden />
         </Button>
       </section>

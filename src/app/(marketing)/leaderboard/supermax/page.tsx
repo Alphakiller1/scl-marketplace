@@ -1,15 +1,18 @@
+import { perfScale, perfToneClass } from "@/lib/perf-scale";
 import Link from "next/link";
 import { CapperAvatar } from "@/components/scl/capper-avatar";
 import { formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import { getSupermaxLeaderboard } from "@/lib/queries/supermax";
 
-export const metadata = { title: "Supermax Leaderboard" };
+export const metadata = { title: "Supermax leaderboard" };
 export default async function SupermaxLeaderboardPage() {
   const rows = await getSupermaxLeaderboard();
   return (
-    <main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
-      <p className="scl-eyebrow">One 20u straight per day</p>
-      <h1 className="scl-page-title">Supermax Leaderboard</h1>
+    <div className="mx-auto w-full max-w-[1400px] min-w-0 px-4 py-8 sm:px-6 lg:px-8">
+      <p className="scl-eyebrow">
+        One <span className="scl-data font-semibold">20U</span> straight per day
+      </p>
+      <h1 className="scl-page-title">Supermax leaderboard</h1>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
         A separate view of Supermax record, units, ROI, and win percentage.
         Every play remains attributed to its sport and is counted only once
@@ -20,33 +23,59 @@ export default async function SupermaxLeaderboardPage() {
           rows.map((row, index) => (
             <article
               key={row.capperId}
-              className="border-border bg-card grid grid-cols-[auto_1fr] gap-3 rounded-xl border p-3 sm:grid-cols-[auto_minmax(0,1fr)_repeat(4,minmax(5rem,auto))] sm:items-center"
+              className="border-border bg-card hover:bg-surface-2 relative grid min-h-[4.5rem] min-w-0 gap-y-1 rounded-[8px] border px-2.5 py-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(23rem,55%)] sm:items-center sm:gap-x-3 sm:px-4"
             >
-              <span className="scl-data font-bold tabular-nums">
-                #{index + 1}
-              </span>
               <Link
                 href={`/cappers/${row.handle}`}
-                className="flex min-h-10 items-center gap-2 font-semibold"
+                prefetch={false}
+                className="focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-[8px] after:absolute after:inset-0 after:rounded-[8px] focus-visible:ring-2 focus-visible:outline-none sm:min-h-11"
               >
-                <CapperAvatar name={row.handle} src={row.avatarUrl} size="sm" />
-                @{row.handle}
+                <span className="scl-data text-muted-foreground w-7 shrink-0 text-sm font-bold">
+                  #{index + 1}
+                </span>
+                <CapperAvatar
+                  name={row.handle}
+                  src={row.avatarUrl}
+                  size="sm"
+                  className="size-7 max-[280px]:hidden"
+                />
+                <span className="min-w-0 text-[0.9375rem] font-semibold [overflow-wrap:anywhere]">
+                  @{row.handle}
+                </span>
               </Link>
-              {[
-                ["Record", formatRecord(row.wins, row.losses, row.pushes)],
-                ["Units", formatUnits(row.units)],
-                ["ROI", formatRoi(row.roi)],
-                ["Win%", `${row.winPct.toFixed(1)}%`],
-              ].map(([label, value]) => (
-                <div key={label} className="text-right">
-                  <span className="text-muted-foreground block text-[0.65rem] uppercase">
-                    {label}
-                  </span>
-                  <span className="scl-data font-bold tabular-nums">
-                    {value}
-                  </span>
-                </div>
-              ))}
+              <dl className="grid min-w-0 grid-cols-[1.15fr_1.2fr_1fr_1fr] gap-x-1 text-right max-[320px]:grid-cols-2 max-[320px]:gap-y-2 sm:gap-x-3">
+                {(
+                  [
+                    [
+                      "Record",
+                      formatRecord(row.wins, row.losses, row.pushes),
+                      null,
+                    ],
+                    [
+                      "Units",
+                      formatUnits(row.units),
+                      perfScale("units", row.units),
+                    ],
+                    ["ROI", formatRoi(row.roi), perfScale("roi", row.roi)],
+                    [
+                      "Win%",
+                      `${row.winPct.toFixed(1)}%`,
+                      perfScale("winPct", row.winPct),
+                    ],
+                  ] as const
+                ).map(([label, value, scale]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-muted-foreground text-[0.65rem] leading-3 tracking-wide uppercase">
+                      {label}
+                    </dt>
+                    <dd
+                      className={`scl-data mt-0.5 text-[0.8125rem] leading-4 font-bold [overflow-wrap:anywhere] max-[350px]:text-[0.7rem] sm:text-sm ${scale ? perfToneClass(scale.tone) : ""}`}
+                    >
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </article>
           ))
         ) : (
@@ -55,6 +84,6 @@ export default async function SupermaxLeaderboardPage() {
           </p>
         )}
       </div>
-    </main>
+    </div>
   );
 }

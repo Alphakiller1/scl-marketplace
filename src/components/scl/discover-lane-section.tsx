@@ -34,7 +34,7 @@ export function DiscoverLaneSection({
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="flex min-w-0 items-start gap-3">
             <span
-              className="scl-data mt-0.5 shrink-0 text-xs font-semibold text-[color:var(--scl-pink-text)] tabular-nums"
+              className="scl-data text-muted-foreground mt-0.5 shrink-0 text-xs font-semibold tabular-nums"
               aria-hidden
             >
               {String(index + 1).padStart(2, "0")}

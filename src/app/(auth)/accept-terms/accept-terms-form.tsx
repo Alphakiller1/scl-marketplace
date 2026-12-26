@@ -108,7 +108,7 @@ export function AcceptTermsForm({
 
       <Button
         type="button"
-        className="min-h-10 w-full"
+        className="min-h-11 w-full"
         disabled={pending || !allAccepted}
         onClick={submit}
       >

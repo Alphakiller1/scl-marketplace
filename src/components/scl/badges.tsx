@@ -190,21 +190,19 @@ const STATUS_STYLES: Record<
   { label: string; className: string; title: string; live?: boolean }
 > = {
   "pre-game": {
-    // Informational blue OUTLINE — public taxonomy uses "Pending" before tip.
     label: "Pending",
     title: "Event has not started — pick is logged, not yet graded",
-    className:
-      "border border-[color:var(--scl-blue)]/40 text-[color:var(--scl-text)]",
+    className: "bg-surface-2 text-foreground ring-1 ring-border",
   },
   pending: {
     label: "Pending",
     title: "Waiting for the event to start or settle",
-    className: "bg-muted/60 text-muted-foreground",
+    className: "bg-surface-2 text-foreground ring-1 ring-border",
   },
   live: {
     label: "Pending",
     title: "Event is in progress — the result remains pending until grading",
-    className: "bg-live/15 text-foreground ring-1 ring-live/30",
+    className: "bg-surface-2 text-foreground ring-1 ring-border",
     live: true,
   },
   "awaiting-grade": {
@@ -263,8 +261,8 @@ export function StatusBadge({
     >
       {s.live ? (
         <span className="relative flex size-1.5">
-          <span className="bg-live absolute inline-flex size-full animate-ping rounded-full opacity-75" />
-          <span className="bg-live relative inline-flex size-1.5 rounded-full" />
+          <span className="bg-muted-foreground absolute inline-flex size-full rounded-full opacity-75 motion-safe:animate-ping motion-reduce:animate-none" />
+          <span className="bg-muted-foreground relative inline-flex size-1.5 rounded-full" />
         </span>
       ) : null}
       {s.label}

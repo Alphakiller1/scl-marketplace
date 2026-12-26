@@ -20,9 +20,7 @@ export function AuthHeader({
       <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
         {eyebrow}
       </p>
-      <h1 className="scl-display mt-1 text-3xl leading-8 font-bold tracking-[0.02em]">
-        {title}
-      </h1>
+      <h1 className="scl-page-title mt-1">{title}</h1>
       <p className="text-muted-foreground mt-2 text-sm">{description}</p>
     </header>
   );
@@ -60,9 +58,9 @@ export function AuthFormSkeleton() {
         <Skeleton className="h-7 w-48" />
         <Skeleton className="h-4 w-full" />
       </div>
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-11 w-full" />
+      <Skeleton className="h-11 w-full" />
+      <Skeleton className="h-11 w-full" />
     </div>
   );
 }

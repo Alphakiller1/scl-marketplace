@@ -50,7 +50,7 @@ export function DiscoverLaneCard({ entry }: { entry: DiscoverLaneEntry }) {
       prefetch={false}
       className="hover:bg-surface-2/60 focus-visible:ring-ring flex flex-col gap-2.5 py-3 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:flex-row sm:items-center sm:gap-4"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3 max-[320px]:flex-col max-[320px]:items-start">
         <CapperAvatar name={capper.name} src={capper.avatarUrl} size="sm" />
         <div className="min-w-0">
           <CapperIdentityLabel
@@ -74,7 +74,7 @@ export function DiscoverLaneCard({ entry }: { entry: DiscoverLaneEntry }) {
             <span aria-hidden className="text-border">
               ·
             </span>
-            <span className="scl-data tabular-nums">
+            <span className="scl-data font-semibold tabular-nums">
               {gradedSample.toLocaleString()} graded
             </span>
           </div>
@@ -91,6 +91,7 @@ export function DiscoverLaneCard({ entry }: { entry: DiscoverLaneEntry }) {
       <div className="flex flex-wrap items-center justify-end gap-3 sm:gap-4">
         <SampleMaturityMeter
           graded={sampleForScale}
+          showCount={false}
           compact
           className="w-[4.5rem]"
         />

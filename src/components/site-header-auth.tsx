@@ -38,11 +38,11 @@ export function SiteHeaderAuth() {
         nativeButton={false}
         variant="nav"
         size="sm"
-        className="hidden min-h-10 sm:inline-flex"
+        className="hidden min-h-11 sm:inline-flex"
       >
         {workspace.label}
       </Button>
-      <SignOutButton className="hidden min-h-10 sm:inline-flex" />
+      <SignOutButton className="hidden min-h-11 sm:inline-flex" />
       <MobileSiteNav workspace={workspace} />
     </>
   );
@@ -56,7 +56,7 @@ function SignedOutChrome() {
         nativeButton={false}
         variant="ghost"
         size="sm"
-        className="hidden min-h-10 sm:inline-flex"
+        className="hidden min-h-11 sm:inline-flex"
       >
         Log In
       </Button>
@@ -65,7 +65,7 @@ function SignedOutChrome() {
         nativeButton={false}
         variant="brand"
         size="sm"
-        className="hidden min-h-10 sm:inline-flex"
+        className="hidden min-h-11 sm:inline-flex"
       >
         Join SCL
       </Button>

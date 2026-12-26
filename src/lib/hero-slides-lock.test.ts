@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { HERO_SLIDES } from "@/lib/hero-slides";
 
 /**
- * Owner lock — updated from the August 2026 modernization feedback.
+ * Owner lock — includes the approved responsive design copy.
  * Visual fidelity work must not rewrite this approved launch language.
  */
 test("hero CTA language remains owner-locked", () => {
@@ -21,24 +21,24 @@ test("hero CTA language remains owner-locked", () => {
       {
         id: "founding",
         eyebrow: "Founding Roster Forming",
-        title: "Apply As A Founding Capper",
-        cta: "Track Your Record",
+        title: "Apply as a founding capper",
+        cta: "Track your record",
         href: "/signup",
         body: "Build a public, inspectable record from day one — every pick, timestamp, line, and result verified. Because transparency matters.",
       },
       {
         id: "discover",
         eyebrow: "Discover Cappers",
-        title: "Find & Tail The Best Cappers In The World",
-        cta: "Explore Leaderboard",
+        title: "Compare verified cappers",
+        cta: "Explore leaderboard",
         href: "/leaderboard",
-        body: "Follow the Leaderboard, Win More Bets — compare verified records by units, ROI, and sample size.",
+        body: "Compare units, ROI and graded picks on the leaderboard.",
       },
       {
         id: "verify",
         eyebrow: "Track & Verify",
-        title: "Sell, Track, & Verify Your Predictions",
-        cta: "Track Your Record",
+        title: "Sell, track, & verify your predictions",
+        cta: "Track your record",
         href: "/signup",
         body: "Log verified plays, earn a public rank others can check, and keep payments on your own storefront. SCL does not process payments.",
       },

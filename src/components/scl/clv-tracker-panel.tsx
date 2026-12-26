@@ -44,7 +44,9 @@ export function ClvTrackerPanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="scl-eyebrow text-muted-foreground">CLV tracker</h3>
+          <h3 className="scl-display text-[1.375rem] leading-[1.625rem] font-semibold [overflow-wrap:anywhere]">
+            CLV tracker
+          </h3>
           <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
             Pricing metric — submitted price vs the same book&apos;s close.
           </p>

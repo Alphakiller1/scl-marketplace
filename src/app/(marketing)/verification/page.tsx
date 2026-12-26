@@ -10,7 +10,7 @@ import {
 import { SCL_BRAND_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "How Verification Works",
+  title: "How verification works",
   description: `How ${SCL_BRAND_NAME} uses standardized sportsbook market data and independent grading to verify records consistently.`,
 };
 
@@ -39,9 +39,7 @@ export default function VerificationPage() {
         <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
           Transparent by design
         </p>
-        <h1 className="scl-display mt-3 text-4xl font-bold tracking-[0.02em] sm:text-5xl">
-          How Verification Works
-        </h1>
+        <h1 className="scl-page-title mt-3">How verification works</h1>
         <p className="text-muted-foreground mt-4 text-base leading-relaxed sm:text-lg">
           SCL uses standardized sportsbook market data to help verify picks and
           results.

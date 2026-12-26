@@ -22,7 +22,7 @@ export default function AccountRestrictedPage() {
         render={<Link href="/" />}
         nativeButton={false}
         variant="outline"
-        className="min-h-10 w-full"
+        className="min-h-11 w-full"
       >
         Return to SCL
       </Button>
