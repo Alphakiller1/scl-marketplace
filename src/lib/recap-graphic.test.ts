@@ -95,6 +95,7 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           }[] = [],
           images: number[][] = [];
         const rotations: number[] = [];
+        const rules: number[][] = [];
         const daySurfaces = new Set<string>();
         const cells: { width: number; top: number; bottom: number }[] = [];
         const panels: {
@@ -116,6 +117,14 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
                 size: sizeOf(state.font),
                 face: state.font,
               }),
+            fillRect: (
+              left: number,
+              top: number,
+              width: number,
+              height: number,
+            ) => {
+              if (height === 4) rules.push([left, width]);
+            },
             rotate: (angle: number) => rotations.push(angle),
             roundRect: (
               left: number,
@@ -213,6 +222,11 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
         );
         const identity = texts.find((t) => t.value === "@sample")!;
         assert(texts.indexOf(backdrop.at(-1)!) < texts.indexOf(identity));
+        assert.deepEqual(
+          rules[0],
+          [0, canvas.width],
+          `${kind}/${format}: masthead rule must reach both edges`,
+        );
         // The masthead pairs the brand with its as-of date. Diagonal copies
         // remain inside crops even when the header falls outside the frame.
         // The masthead is the brand set in the display face; every other
