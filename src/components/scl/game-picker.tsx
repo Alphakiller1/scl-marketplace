@@ -16,7 +16,7 @@ import { DayToggle } from "@/components/scl/day-toggle";
 import { EventDetail, type OddsPick } from "@/components/scl/odds-assist";
 import { LeagueMark } from "@/components/scl/league-mark";
 import { SkeletonCard } from "@/components/scl/states";
-import { TeamMark } from "@/components/scl/team-mark";
+import { PickMarks } from "@/components/scl/pick-marks";
 import { bookLabel, bookShort } from "@/lib/books";
 import {
   categoryCounts,
@@ -35,7 +35,7 @@ import {
   slateGroupLabel,
   type SlateDay,
 } from "@/lib/slate";
-import { getTeamIdentity } from "@/lib/teams";
+import { pickTeam } from "@/lib/pick-team";
 import { cn } from "@/lib/utils";
 import type { OddsEvent, OddsSelection } from "@/lib/odds-board";
 
@@ -294,6 +294,7 @@ export function GamePicker({
                     : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] text-[color:var(--scl-muted-data)]",
                 )}
               >
+                {p.key !== "all" && <LeagueMark leagueKey={p.key} size="sm" />}
                 {p.label}
                 <span className="scl-data hidden text-xs sm:inline">
                   {p.count}
@@ -497,8 +498,8 @@ function GameRow({
   triggerId?: string;
   onToggle: () => void;
 }) {
-  const away = getTeamIdentity(event.away, event.sport);
-  const home = getTeamIdentity(event.home, event.sport);
+  const away = pickTeam(event.away, event.sport);
+  const home = pickTeam(event.home, event.sport);
   const timeLabel = etTimeLabel(event.commenceTime);
 
   return (
@@ -510,10 +511,12 @@ function GameRow({
       aria-expanded={open}
       aria-label={`${event.away} at ${event.home}, ${timeLabel} ET, ${event.sport}`}
     >
-      <span className="flex shrink-0 items-center -space-x-1.5" aria-hidden>
-        <TeamMark team={away} size="md" />
-        <TeamMark team={home} size="md" />
-      </span>
+      <PickMarks
+        sport={event.sport}
+        eventLabel={`${event.away} @ ${event.home}`}
+        large
+        teamsOnly
+      />
       <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2">
         <span className="scl-display block text-lg leading-tight font-semibold [overflow-wrap:anywhere] sm:text-xl">
           {away.shortName}{" "}
