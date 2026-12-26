@@ -27,6 +27,20 @@ export const RECAP_FONTS: RecapFonts = {
   ui: "Barlow, Arial, sans-serif",
   data: "Inter, Arial, sans-serif",
 };
+export function resolveRecapFonts() {
+  // next/font hashes each family name, so resolve the real stacks from the
+  // design tokens and let the graphic draw in the product's own faces.
+  const styles = getComputedStyle(document.documentElement);
+  const face = (token: string, fallback: string) => {
+    const resolved = styles.getPropertyValue(token).trim();
+    return resolved && !resolved.includes("var(") ? resolved : fallback;
+  };
+  return {
+    display: face("--scl-font-display", RECAP_FONTS.display),
+    ui: face("--scl-font-ui", RECAP_FONTS.ui),
+    data: face("--scl-font-data", RECAP_FONTS.data),
+  };
+}
 export type Face = keyof RecapFonts;
 
 /**

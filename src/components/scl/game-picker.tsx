@@ -13,7 +13,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { BookMark } from "@/components/scl/book-mark";
 import { DayToggle } from "@/components/scl/day-toggle";
-import { EventDetail, type OddsPick } from "@/components/scl/odds-assist";
+import type { MarketMode } from "@/lib/market-kind";
+import {
+  EventDetail,
+  MarketModeToggle,
+  type OddsPick,
+} from "@/components/scl/odds-assist";
 import { LeagueMark } from "@/components/scl/league-mark";
 import { SkeletonCard } from "@/components/scl/states";
 import { PickMarks } from "@/components/scl/pick-marks";
@@ -82,6 +87,7 @@ export function GamePicker({
   const [loading, setLoading] = useState(true);
   const [dayChoice, setDayChoice] = useState<SlateDay | null>(null);
   const [category, setCategory] = useState<string>("all");
+  const [mode, setMode] = useState<MarketMode>("game");
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Record<string, EventDetailData>>({});
@@ -304,6 +310,9 @@ export function GamePicker({
           })}
         </div>
       </div>
+      <div className="bg-card sticky top-16 z-10 px-2.5 pb-2.5 sm:px-4">
+        <MarketModeToggle mode={mode} onChange={setMode} />
+      </div>
       {/*
         The second half of this notice used to promise "every price is checked
         live again before your pick is recorded". That stopped being true when
@@ -373,6 +382,7 @@ export function GamePicker({
                     />
                     {open ? (
                       <EventDetail
+                        mode={mode}
                         event={e}
                         detail={detail[e.id]}
                         onPick={onPick}

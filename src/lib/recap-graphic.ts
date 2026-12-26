@@ -24,6 +24,7 @@ import {
   type Metric,
 } from "@/lib/recap-design";
 export {
+  resolveRecapFonts,
   RECAP_DIMENSIONS,
   RECAP_FONTS,
   snapWeight,

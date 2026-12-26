@@ -33,7 +33,7 @@ import {
 } from "@/lib/recaps";
 import {
   RECAP_DIMENSIONS,
-  RECAP_FONTS,
+  resolveRecapFonts,
   renderRecap,
   recapCaption,
   canvasPng,
@@ -108,18 +108,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
   useEffect(() => {
     if (!summary || tab !== "studio") return;
     let active = true;
-    // next/font hashes each family name, so resolve the real stacks from the
-    // design tokens and let the graphic draw in the product's own faces.
-    const styles = getComputedStyle(document.documentElement);
-    const face = (token: string, fallback: string) => {
-      const resolved = styles.getPropertyValue(token).trim();
-      return resolved && !resolved.includes("var(") ? resolved : fallback;
-    };
-    const fonts = {
-      display: face("--scl-font-display", RECAP_FONTS.display),
-      ui: face("--scl-font-ui", RECAP_FONTS.ui),
-      data: face("--scl-font-data", RECAP_FONTS.data),
-    };
+    const fonts = resolveRecapFonts();
     const offscreen = document.createElement("canvas");
     renderRecap(offscreen, data, options, summary, label, fonts)
       .then(({ usedFallback, artworkFallback }) => {
