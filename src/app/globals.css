@@ -466,6 +466,16 @@
       box-shadow 150ms ease,
       transform 150ms ease;
   }
+  .scl-pick-action.scl-cta-brand,
+  .scl-pick-action.scl-cta-nav {
+    font-family: var(--scl-font-ui);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+    border-radius: 10px;
+    white-space: normal;
+  }
   .scl-cta-brand:hover {
     background: linear-gradient(
       180deg,

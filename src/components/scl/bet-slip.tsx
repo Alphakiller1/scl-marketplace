@@ -372,7 +372,7 @@ export function BetSlip({
             onClick={onSubmit}
             disabled={submitDisabled}
             aria-busy={submitting}
-            className="scl-cta-brand h-auto min-h-12 w-full text-base font-bold tracking-normal normal-case"
+            className="scl-cta-brand scl-pick-action h-auto min-h-12 w-full"
           >
             {submitLabel}
             <ArrowRight aria-hidden />

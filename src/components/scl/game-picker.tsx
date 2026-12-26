@@ -288,7 +288,7 @@ export function GamePicker({
                 aria-pressed={active}
                 aria-label={p.label + " · " + p.count + " games"}
                 className={cn(
-                  "flex min-h-11 min-w-11 flex-auto items-center justify-center gap-1.5 rounded-[10px] border px-1.5 text-sm font-semibold sm:flex-none sm:px-3",
+                  "flex min-h-11 min-w-11 flex-auto items-center justify-center gap-1 rounded-[10px] border px-1 text-xs font-semibold sm:flex-none sm:px-3 sm:text-sm",
                   active
                     ? "border-[color:var(--scl-blue)] bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)]"
                     : "border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] text-[color:var(--scl-muted-data)]",
@@ -507,7 +507,7 @@ function GameRow({
       id={triggerId}
       type="button"
       onClick={onToggle}
-      className="hover:bg-surface-2/60 flex min-h-[3.875rem] w-full items-center gap-2 px-2.5 py-2 text-left motion-safe:transition-colors sm:min-h-[4.25rem] sm:gap-3 sm:px-4"
+      className="hover:bg-surface-2/60 flex min-h-[3.75rem] w-full items-center gap-2 px-2.5 py-2 text-left motion-safe:transition-colors sm:min-h-[4.25rem] sm:gap-3 sm:px-4"
       aria-expanded={open}
       aria-label={`${event.away} at ${event.home}, ${timeLabel} ET, ${event.sport}`}
     >

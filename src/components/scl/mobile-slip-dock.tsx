@@ -156,7 +156,7 @@ export function MobileSlipDock({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="scl-cta-brand min-h-11 max-w-[46%] px-3 text-base font-bold tracking-normal normal-case"
+          className="scl-cta-brand scl-pick-action min-h-11 max-w-[46%] px-3"
           aria-haspopup="dialog"
           aria-expanded={open}
         >

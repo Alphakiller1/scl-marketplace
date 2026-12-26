@@ -3,6 +3,8 @@
 import { Check } from "lucide-react";
 
 import { BettingTitle } from "@/components/scl/betting-title";
+import { TeamMark } from "@/components/scl/team-mark";
+import type { TeamIdentity } from "@/lib/teams";
 import { PlayerHeadshot } from "@/components/scl/player-headshot";
 import { bookShort } from "@/lib/books";
 import { cn } from "@/lib/utils";
@@ -22,6 +24,8 @@ export function MarketChip({
   oddsAmerican,
   book,
   league,
+  team,
+  playerProp,
   fallback,
   selected,
   disabled,
@@ -35,6 +39,8 @@ export function MarketChip({
   book?: string;
   /** Player-prop league hint so a named player shows a real headshot. */
   league?: HeadshotLeague;
+  team?: TeamIdentity;
+  playerProp?: boolean;
   fallback?: boolean;
   selected?: boolean;
   disabled?: boolean;
@@ -42,7 +48,7 @@ export function MarketChip({
   className?: string;
 }) {
   const missing = oddsAmerican === null;
-  const propPlayer = extractPlayerName(label);
+  const propPlayer = playerProp && extractPlayerName(label);
   const extreme =
     !missing && typeof oddsAmerican === "number"
       ? isExtremeAmericanOdds(oddsAmerican)
@@ -71,6 +77,7 @@ export function MarketChip({
       )}
     >
       {selected && <Check className="size-4 shrink-0" aria-hidden />}
+      {team && <TeamMark team={team} size="sm" className="rounded-none" />}
       {propPlayer && (
         <PlayerHeadshot
           selection={label}

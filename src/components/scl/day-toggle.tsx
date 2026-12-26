@@ -58,7 +58,7 @@ export function DayToggle({
           )}
         >
           {DAY_LABEL[d]}
-          <span className="sr-only"> {dateLabel[d]}</span>
+          {!loading && <span className="sr-only"> {dateLabel[d]}</span>}
           {!loading && (
             <span className="scl-data ml-1 text-xs">{counts[d]}</span>
           )}

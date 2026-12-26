@@ -20,6 +20,7 @@ import { TeamMark } from "@/components/scl/team-mark";
 import { cn } from "@/lib/utils";
 import { formatOdds } from "@/lib/format";
 import { splitAltLadder } from "@/lib/alt-ladder";
+import { pickTeam } from "@/lib/pick-team";
 import { bookShort } from "@/lib/books";
 import { selectionForActiveBook } from "@/lib/game-picker";
 import { allGameLineLabels, isGameLineMarket } from "@/lib/market-kind";
@@ -621,6 +622,12 @@ export function EventDetail({
         label={labelOverride ?? s.selection}
         oddsAmerican={priced.oddsAmerican}
         book={priced.book}
+        team={
+          s.side === event.away || s.side === event.home
+            ? pickTeam(s.side, event.sport)
+            : undefined
+        }
+        playerProp={!isGameMarket(s.market)}
         fallback={Boolean(activeBook && priced.book !== activeBook)}
         league={toHeadshotLeague(event.sport)}
         selected={selected}
