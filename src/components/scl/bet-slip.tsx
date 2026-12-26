@@ -27,6 +27,7 @@ import {
   decimalToAmerican,
 } from "@/lib/odds";
 import { bookShort, isBookKey } from "@/lib/books";
+import { pickTeam } from "@/lib/pick-team";
 import { cn } from "@/lib/utils";
 
 /**
@@ -173,6 +174,11 @@ export function BetSlip({
         <ul className="divide-y">
           {selections.map((s) => {
             const open = expanded === s.id;
+            const matchup = s.eventLabel
+              ?.split(" @ ")
+              .map((n) => pickTeam(n, s.sport).shortName)
+              .join(" @ ");
+            const book = s.book ? bookShort(s.book) : "Source unknown";
             const info = (
               <>
                 <span className="flex items-center gap-1">
@@ -189,17 +195,29 @@ export function BetSlip({
                 </span>
                 <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
                   <PickMarks sport={s.sport} eventLabel={s.eventLabel} />
-                  <span>{s.eventLabel ?? s.sport}</span>
-                </span>
-                <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs font-medium">
-                  {s.book && isBookKey(s.book) && (
-                    <BookMark bookKey={s.book} size={16} />
-                  )}
-                  {s.book ? bookShort(s.book) : "Source unknown"} · {s.market}
-                  <span className="scl-data text-foreground text-sm font-bold">
-                    {formatOdds(s.oddsAmerican)}
+                  <span title={s.eventLabel}>
+                    {batch || parlay
+                      ? (matchup ?? s.sport)
+                      : (s.eventLabel ?? s.sport)}
+                    {parlay && (
+                      <>
+                        {" "}
+                        · {book} · {s.market}
+                      </>
+                    )}
                   </span>
                 </span>
+                {!parlay && (
+                  <span className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs font-medium">
+                    {s.book && isBookKey(s.book) && (
+                      <BookMark bookKey={s.book} size={16} />
+                    )}
+                    {book} · {s.market}
+                    <span className="scl-data text-foreground text-sm font-bold">
+                      {formatOdds(s.oddsAmerican)}
+                    </span>
+                  </span>
+                )}
               </>
             );
             const units = (
@@ -213,7 +231,7 @@ export function BetSlip({
               />
             );
             return (
-              <li key={s.id} className="py-2">
+              <li key={s.id} className={parlay ? "py-1" : "py-2"}>
                 <div className="flex items-center gap-1">
                   {batch ? (
                     <button
@@ -227,6 +245,11 @@ export function BetSlip({
                     </button>
                   ) : (
                     <div className="min-w-0 flex-1 space-y-0.5">{info}</div>
+                  )}
+                  {parlay && (
+                    <span className="scl-data text-sm font-bold">
+                      {formatOdds(s.oddsAmerican)}
+                    </span>
                   )}
                   {batch && units}
                   <button
@@ -324,7 +347,16 @@ export function BetSlip({
           <div className="space-y-2 border-t py-2">
             {combinedAmerican !== null && (
               <div className="flex justify-between text-sm font-semibold">
-                Combined odds
+                <span>
+                  Combined odds
+                  {new Set(selections.map((s) => s.book).filter(Boolean)).size >
+                    1 && (
+                    <span className="text-muted-foreground text-xs">
+                      {" "}
+                      · Mixed books
+                    </span>
+                  )}
+                </span>
                 <span className="scl-data text-base font-bold text-[color:var(--scl-pink-text)]">
                   {formatOdds(combinedAmerican)}
                 </span>

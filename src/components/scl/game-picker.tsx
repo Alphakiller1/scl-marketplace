@@ -467,11 +467,16 @@ function BookMenu({
           value={activeBook ?? "best"}
           onValueChange={(key) => onChange(key === "best" ? null : key)}
         >
-          <DropdownMenuRadioItem className="min-h-11" value="best">
+          <DropdownMenuRadioItem closeOnClick className="min-h-11" value="best">
             Best price
           </DropdownMenuRadioItem>
           {railBooks().map((book) => (
-            <DropdownMenuRadioItem className="min-h-11" key={book} value={book}>
+            <DropdownMenuRadioItem
+              closeOnClick
+              className="min-h-11"
+              key={book}
+              value={book}
+            >
               <BookMark bookKey={book} size={20} />
               {bookLabel(book)}
             </DropdownMenuRadioItem>

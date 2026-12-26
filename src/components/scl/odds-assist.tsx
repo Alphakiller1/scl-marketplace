@@ -792,6 +792,7 @@ export function EventDetail({
                 >
                   {tabs.slice(3).map((t) => (
                     <DropdownMenuRadioItem
+                      closeOnClick
                       key={t.key}
                       value={t.key}
                       className="min-h-11"
