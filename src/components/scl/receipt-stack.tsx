@@ -1,3 +1,4 @@
+import { ReceiptShareButton } from "@/components/scl/receipt-share-button";
 import { BettingTitle } from "@/components/scl/betting-title";
 import { PickReceiptTicket } from "@/components/scl/pick-receipt-ticket";
 import {
@@ -38,6 +39,9 @@ export function ReceiptStack({ receipt }: { receipt: BulkSinglesReceipt }) {
             {receipt.picks.map((pick, i) => (
               <li key={i}>
                 <PickReceiptTicket receipt={pick} compact />
+                {pick.receiptId && (
+                  <ReceiptShareButton kind="straight" id={pick.receiptId} />
+                )}
               </li>
             ))}
           </ul>

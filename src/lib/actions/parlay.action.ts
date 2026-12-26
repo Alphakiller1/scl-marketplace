@@ -245,9 +245,9 @@ export async function createParlay(
           ),
         },
       },
-      select: { createdAt: true },
+      select: { id: true, createdAt: true },
     });
-    return { ok: true as const, createdAt: parlay.createdAt };
+    return { ok: true as const, id: parlay.id, createdAt: parlay.createdAt };
   });
   if (!writeResult.ok) return writeResult;
 
@@ -259,6 +259,7 @@ export async function createParlay(
       kind: "parlay",
       legCount: decided.length,
       combinedOddsAmerican,
+      receiptId: writeResult.id,
       capturedAt: writeResult.createdAt.toISOString(),
       allLoggedPreGame,
       verifiedLegCount,

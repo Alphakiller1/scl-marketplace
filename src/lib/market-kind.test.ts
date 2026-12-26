@@ -6,6 +6,7 @@ import { join } from "node:path";
 import {
   allGameLineLabels,
   CORE_GAME_MARKETS,
+  marketModeFor,
   isGameLineMarket,
 } from "@/lib/market-kind";
 import { PROP_MARKET_LABEL } from "@/lib/odds-verify";
@@ -109,5 +110,31 @@ describe("odds-assist tab strip", () => {
         );
       }
     }
+  });
+});
+
+describe("Wager type switch", () => {
+  it("keeps period and game lines separate from team props", () => {
+    for (const market of allGameLineLabels()) {
+      assert.equal(
+        marketModeFor({ market }),
+        market === TEAM_TOTAL_LABEL ? "team" : "game",
+        market,
+      );
+    }
+  });
+  it("groups every named player prop without dropping unnamed team totals into the player list", () => {
+    for (const market of Object.values(PROP_MARKET_LABEL)) {
+      assert.equal(
+        marketModeFor({ market, player: "Example Player" }),
+        "props",
+        market,
+      );
+    }
+    assert.equal(marketModeFor({ market: "Points", player: " " }), null);
+    assert.equal(
+      marketModeFor({ market: TEAM_TOTAL_LABEL, player: "Club" }),
+      "team",
+    );
   });
 });

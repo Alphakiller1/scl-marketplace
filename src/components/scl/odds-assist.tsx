@@ -13,6 +13,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DayToggle } from "@/components/scl/day-toggle";
+import { receiptTeam } from "@/lib/receipt-team";
 import { MarketChip } from "@/components/scl/market-chip";
 import { PlayerHeadshot } from "@/components/scl/player-headshot";
 import { SkeletonCard } from "@/components/scl/states";
@@ -20,10 +21,15 @@ import { TeamMark } from "@/components/scl/team-mark";
 import { cn } from "@/lib/utils";
 import { formatOdds } from "@/lib/format";
 import { splitAltLadder } from "@/lib/alt-ladder";
-import { pickTeam } from "@/lib/pick-team";
 import { bookShort } from "@/lib/books";
 import { selectionForActiveBook } from "@/lib/game-picker";
-import { allGameLineLabels, isGameLineMarket } from "@/lib/market-kind";
+import {
+  allGameLineLabels,
+  isGameLineMarket,
+  marketModeFor,
+  MARKET_MODES,
+  type MarketMode,
+} from "@/lib/market-kind";
 import { pickKey } from "@/lib/slip";
 import { toHeadshotLeague } from "@/lib/player-headshots";
 import {
@@ -162,6 +168,7 @@ export function OddsAssist({
   // Conflicting (non-exact) chips stay clickable so conflict toasts can fire.
   selectedKeys?: Set<string>;
 }) {
+  const [mode, setMode] = useState<MarketMode>("game");
   const [cache, setCache] = useState<Record<string, BoardData>>({});
   const [openId, setOpenId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Record<string, EventDetailData>>({});
@@ -348,12 +355,16 @@ export function OddsAssist({
                       onToggle={() => setOpenId(open ? null : e.id)}
                     />
                     {open ? (
-                      <EventDetail
-                        event={e}
-                        detail={detail[e.id]}
-                        onPick={onPick}
-                        selectedKeys={selectedKeys}
-                      />
+                      <>
+                        <MarketModeToggle mode={mode} onChange={setMode} />
+                        <EventDetail
+                          mode={mode}
+                          event={e}
+                          detail={detail[e.id]}
+                          onPick={onPick}
+                          selectedKeys={selectedKeys}
+                        />
+                      </>
                     ) : null}
                   </li>
                 );
@@ -535,6 +546,39 @@ function BoardMlPrice({
   );
 }
 
+export function MarketModeToggle({
+  mode,
+  onChange,
+}: {
+  mode: MarketMode;
+  onChange: (mode: MarketMode) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Wager type"
+      className="bg-background border-border grid grid-cols-3 gap-1 rounded-xl border p-1"
+    >
+      {(Object.keys(MARKET_MODES) as MarketMode[]).map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={mode === value}
+          onClick={() => onChange(value)}
+          className={cn(
+            "focus-visible:ring-ring min-h-11 rounded-lg px-1 text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none sm:text-sm",
+            mode === value
+              ? "scl-fill-brand text-white"
+              : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+          )}
+        >
+          {MARKET_MODES[value]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * One expanded event: featured game lines (shown immediately) plus alternate lines and player
  * props once the per-event fetch returns. Props: sticky player search, category filter pills,
@@ -543,12 +587,14 @@ function BoardMlPrice({
  * (honest "—" when that book has no line).
  */
 export function EventDetail({
+  mode,
   event,
   detail,
   onPick,
   selectedKeys,
   activeBook,
 }: {
+  mode: MarketMode;
   event: OddsEvent;
   detail: EventDetailData | undefined;
   onPick: (pick: OddsPick) => void;
@@ -565,7 +611,7 @@ export function EventDetail({
   const [altExpanded, setAltExpanded] = useState<Record<string, boolean>>({});
   const [tab, setTab] = useState<string | null>(null);
 
-  const shown =
+  const board =
     detail?.status === "ready" && detail.selections.length > 0
       ? mergeEventBoardSelections(
           event.selections,
@@ -574,12 +620,11 @@ export function EventDetail({
         )
       : event.selections;
 
-  // Hierarchy: featured game lines (always visible) → player props (searchable) → alternate
-  // spread/total ladders (collapsed). Keeps props discoverable instead of buried under a wall.
+  const shown = board.filter((s) => marketModeFor(s) === mode);
   const featuredGroups = groupByMarket(
     shown.filter((s) => isGameMarket(s.market) && s.featured),
   );
-  const propSelections = shown.filter((s) => !isGameMarket(s.market));
+  const propSelections = mode === "props" ? shown : [];
   const propMarkets = availablePropMarkets(propSelections);
   const playerGroups = filterPlayerPropGroups(
     groupPropsByPlayer(propSelections),
@@ -623,9 +668,12 @@ export function EventDetail({
         oddsAmerican={priced.oddsAmerican}
         book={priced.book}
         team={
-          s.side === event.away || s.side === event.home
-            ? pickTeam(s.side, event.sport)
-            : undefined
+          receiptTeam({
+            ...s,
+            sport: event.sport,
+            awayTeam: event.away,
+            homeTeam: event.home,
+          }) ?? undefined
         }
         playerProp={!isGameMarket(s.market)}
         fallback={Boolean(activeBook && priced.book !== activeBook)}
@@ -665,7 +713,7 @@ export function EventDetail({
     shown.some((s) => s.market === market),
   );
   const tabs: { key: string; label: string; count: number }[] = [
-    ...(featuredGroups.length
+    ...(mode === "game" && featuredGroups.length
       ? [
           {
             key: "popular",
@@ -683,23 +731,14 @@ export function EventDetail({
         : market,
       count: shown.filter((s) => s.market === market).length,
     })),
-    ...(propSelections.length
-      ? [
-          {
-            key: "props",
-            label: "Player props",
-            count: propSelections.length,
-          },
-        ]
-      : []),
   ];
-  const expandedSport =
-    event.sport === "MLB" || event.sport === "NBA" || event.sport === "WNBA";
-  const defaultTab =
-    expandedSport && detail?.status === "ready" && propSelections.length
+  // Keep the chosen game tab while viewing props. A late fetch cannot switch modes.
+  const activeTab =
+    mode === "props"
       ? "props"
-      : (tabs[0]?.key ?? "popular");
-  const activeTab = tab && tabs.some((t) => t.key === tab) ? tab : defaultTab;
+      : tab && tabs.some((t) => t.key === tab)
+        ? tab
+        : (tabs[0]?.key ?? "popular");
 
   const overflowMarket = tabs.slice(3).find((t) => t.key === activeTab);
   const marketBlock = (market: string) => {
@@ -746,11 +785,11 @@ export function EventDetail({
 
   return (
     <div className="@container/markets space-y-3 px-3 pt-0.5 pb-3">
-      {tabs.length > 1 && (
+      {mode !== "props" && tabs.length > 1 && (
         <div
           role="group"
           aria-label="Markets"
-          className="flex items-stretch border-b text-sm font-semibold @max-[16rem]/markets:grid @max-[16rem]/markets:grid-cols-2 @max-[10rem]/markets:grid-cols-1"
+          className="flex items-stretch border-b text-sm font-semibold @max-[19rem]/markets:grid @max-[19rem]/markets:grid-cols-2 @max-[10rem]/markets:grid-cols-1"
         >
           {tabs.slice(0, 3).map((t) => (
             <button
@@ -847,6 +886,15 @@ export function EventDetail({
         </p>
       ) : null}
 
+      {detail?.status === "ready" && !shown.length && (
+        <p
+          role="status"
+          className="bg-surface-2 text-muted-foreground rounded-lg p-3 text-sm"
+        >
+          No {MARKET_MODES[mode].toLowerCase()} available for this matchup. Try
+          another game or wager type.
+        </p>
+      )}
       {/* Player props — search, stat pills, per-player accordions */}
       {activeTab === "props" && propSelections.length ? (
         <div className="space-y-2.5">

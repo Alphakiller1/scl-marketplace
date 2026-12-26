@@ -109,6 +109,8 @@ export function computeVerifiedShare(tiers: VerificationTier[]): number {
 
 /** Payload returned by createPlay on success — facts from the server decision. */
 export type StraightReceipt = {
+  /** Only persisted picks can open the owner share preview. */
+  receiptId?: string;
   kind: "straight";
   selection: string;
   market: string;
@@ -174,6 +176,8 @@ export type BulkSinglesReceipt = {
 
 /** Payload returned by createParlay on success — rolled-up leg trust facts. */
 export type ParlayReceipt = {
+  /** Only persisted picks can open the owner share preview. */
+  receiptId?: string;
   kind: "parlay";
   legCount: number;
   combinedOddsAmerican: number;

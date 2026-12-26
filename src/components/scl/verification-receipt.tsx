@@ -1,4 +1,5 @@
 "use client";
+import { ReceiptShareButton } from "@/components/scl/receipt-share-button";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleCheck } from "lucide-react";
@@ -52,7 +53,12 @@ export function VerificationReceipt({
       {receipt.kind === "bulk" ? (
         <ReceiptStack receipt={receipt} />
       ) : (
-        <PickReceiptTicket receipt={receipt} legs={legs} />
+        <>
+          <PickReceiptTicket receipt={receipt} legs={legs} />
+          {receipt.receiptId && (
+            <ReceiptShareButton kind={receipt.kind} id={receipt.receiptId} />
+          )}
+        </>
       )}
       <div className="space-y-2">
         <Button

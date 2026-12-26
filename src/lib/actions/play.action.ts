@@ -396,9 +396,9 @@ export async function createPlay(input: PlayInput): Promise<PlayResult> {
           create: packageIds.map((packageId) => ({ packageId })),
         },
       },
-      select: { createdAt: true },
+      select: { id: true, createdAt: true },
     });
-    return { ok: true as const, createdAt: play.createdAt };
+    return { ok: true as const, id: play.id, createdAt: play.createdAt };
   });
   if (!writeResult.ok) return writeResult;
 
@@ -408,6 +408,7 @@ export async function createPlay(input: PlayInput): Promise<PlayResult> {
     ok: true,
     receipt: {
       ...prep.ready.receiptBase,
+      receiptId: writeResult.id,
       capturedAt: writeResult.createdAt.toISOString(),
     },
   };
@@ -529,11 +530,12 @@ export async function createPlays(
             ).map((packageId) => ({ packageId })),
           },
         },
-        select: { createdAt: true },
+        select: { id: true, createdAt: true },
       });
       writtenMoveKeys.push(ready.moveKey);
       writtenReceipts.push({
         ...ready.receiptBase,
+        receiptId: play.id,
         capturedAt: play.createdAt.toISOString(),
       });
     }
