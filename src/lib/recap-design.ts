@@ -390,7 +390,7 @@ export async function createRecapDesign(
     x.restore();
     txt(brand, 130, top, 32, white, "display", 700, "left", 599, 1.7);
     txt(asOfLabel(today), 1024, top, 23, white, "ui", 600, "right", 335, 1.4);
-    rect(56, begin, 968, 4, ramp(56, 1024));
+    rect(0, begin, width, 4, ramp(0, width));
   }
   function avatar(
     row: Identity,
