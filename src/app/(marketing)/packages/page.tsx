@@ -6,7 +6,7 @@ import { PackagesRegister } from "@/components/scl/packages-register";
 import { Button } from "@/components/ui/button";
 import { STOREFRONT_PAYMENT_DISCLAIMER } from "@/lib/cold-start-copy";
 import { getPublicCapperEvidenceByIds } from "@/lib/queries/leaderboard";
-import { getPackagePerformanceEvidence } from "@/lib/queries/package-performance";
+import { getPackageRecordEvidence } from "@/lib/queries/package-performance";
 import {
   listActiveMarketplacePackagesResult,
   listPublicMarketplaceCappersResult,
@@ -91,11 +91,8 @@ export default async function PackagesPage() {
   let evidence = { cappers: [], failed: false } as Awaited<
     ReturnType<typeof getPublicCapperEvidenceByIds>
   >;
-  let packagePerformance = {
-    evidence: {},
-    profiles: {},
-    failed: false,
-  } as Awaited<ReturnType<typeof getPackagePerformanceEvidence>>;
+  let packagePerformance: Awaited<ReturnType<typeof getPackageRecordEvidence>> =
+    { evidence: {}, failed: false };
 
   if (!marketplace.failed && marketplace.packages.length > 0) {
     // Keep the heavier catalog reads sequential inside this request. Fluid
@@ -104,7 +101,7 @@ export default async function PackagesPage() {
     evidence = await getPublicCapperEvidenceByIds(
       marketplace.packages.map((pkg) => pkg.capperId),
     );
-    packagePerformance = await getPackagePerformanceEvidence(
+    packagePerformance = await getPackageRecordEvidence(
       marketplace.packages.map((pkg) => pkg.id),
     );
   }
