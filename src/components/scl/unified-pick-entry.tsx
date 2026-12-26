@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { BetSlip } from "@/components/scl/bet-slip";
 import { GamePicker } from "@/components/scl/game-picker";
 import { MobileSlipDock } from "@/components/scl/mobile-slip-dock";
+import { PickMarks } from "@/components/scl/pick-marks";
+import { bookShort } from "@/lib/books";
 import { ReceiptStack } from "@/components/scl/receipt-stack";
 import { SlipModeToggle } from "@/components/scl/slip-mode-toggle";
 import { SlipStoreProvider, useSlipStore } from "@/components/scl/slip-store";
@@ -76,6 +78,7 @@ function UnifiedPickEntryInner() {
     parlayUnits,
     parlayIsSupermax,
     selectedKeys,
+    pendingConflict,
     togglePick,
     clearSlip,
     keepUnlogged,
@@ -269,10 +272,31 @@ function UnifiedPickEntryInner() {
           title="Pick slip"
           countLabel={
             mode === "parlay"
-              ? `${selections.length} Leg${selections.length === 1 ? "" : "s"}`
-              : `${selections.length} Pick${selections.length === 1 ? "" : "s"}`
+              ? `${selections.length} leg${selections.length === 1 ? "" : "s"}`
+              : `${selections.length} pick${selections.length === 1 ? "" : "s"}`
           }
           oddsLabel={dockOdds}
+          conflict={Boolean(pendingConflict)}
+          detail={
+            selections.length === 1 && selections[0] ? (
+              <>
+                <PickMarks
+                  sport={selections[0].sport}
+                  eventLabel={selections[0].eventLabel}
+                />
+                <span className="truncate">{selections[0].selection}</span>
+                {selections[0].book && (
+                  <span className="scl-data shrink-0">
+                    {bookShort(selections[0].book)}
+                  </span>
+                )}
+              </>
+            ) : mode === "parlay" ? (
+              "Parlay"
+            ) : (
+              "Singles"
+            )
+          }
         >
           {slip}
         </MobileSlipDock>
