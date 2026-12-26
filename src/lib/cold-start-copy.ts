@@ -38,28 +38,28 @@ export const ROI_LEADERS_EMPTY_BODY =
 
 export const ROI_LEADERS_EMPTY_LABEL = "Minimum sample required";
 
-export const FOUNDING_BANNER_HEADLINE = "Founding Cappers Wanted";
+export const FOUNDING_BANNER_HEADLINE = "Founding cappers wanted";
 
 export const FOUNDING_BANNER_BODY =
-  "Build Your Public Record From Day One. SCL Is Opening Early Access To Cappers Who Want Every Pick, Timestamp, Line, And Result To Be Inspectable Before They Send Bettors Anywhere.";
+  "Build your public record from day one. SCL is opening early access to cappers who want every pick, timestamp, line, and result to be inspectable before they send bettors anywhere.";
 
-export const FOUNDING_BANNER_CTA = "Apply As A Founding Capper";
+export const FOUNDING_BANNER_CTA = "Apply as a founding capper";
 
 export const FOUNDING_BANNER_SECONDARY =
-  "SCL Does Not Process Payments. You Keep Your Storefront On Whop, Winible, DubClub, Or Your Approved Checkout.";
+  "SCL does not process payments. You keep your storefront on Whop, Winible, DubClub, or your approved checkout.";
 
-export const HERO_HEADLINE = "Verified Records For Bettors And Cappers";
+export const HERO_HEADLINE = "Verified records for bettors and cappers";
 
 export const HERO_SUBHEAD =
-  "SCL Helps Bettors Inspect Capper History And Helps Serious Cappers Build Trust With Transparent, Independently Graded Records.";
+  "SCL helps bettors inspect capper history and helps serious cappers build trust with transparent, independently graded records.";
 
 /** Fable Step 2 — hero secondary / bottom band (not founding recruitment). */
 export const TRACK_YOUR_RECORD_CTA = "Track your record";
 
-export const BOTTOM_BAND_HEADLINE = "Build A Record People Can Trust";
+export const BOTTOM_BAND_HEADLINE = "Build a record people can trust";
 
 export const BOTTOM_BAND_BODY =
-  "Log Odds-Verified Plays. Earn A Public Rank Others Can Check.";
+  "Log odds-verified plays. Earn a public rank others can check.";
 
 /** Rank-mode right rail — factual eligibility copy (GPT review welcome). */
 export const HOW_RANKING_WORKS_TITLE = "How ranking works";

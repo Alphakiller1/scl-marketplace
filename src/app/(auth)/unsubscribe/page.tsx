@@ -75,7 +75,7 @@ export default async function UnsubscribePage({
       <AuthHeader
         icon={done ? CheckCircle2 : XCircle}
         eyebrow="Email preferences"
-        title={done ? "Unsubscribed" : "Link not recognised"}
+        title={done ? "Unsubscribed" : "Link not recognized"}
         description={
           done
             ? "You will not receive SCL announcements again."

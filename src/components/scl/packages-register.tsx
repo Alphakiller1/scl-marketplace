@@ -201,7 +201,6 @@ function ExternalStorefront({ pkg }: { pkg: PublicMarketplacePackage }) {
         trackingPath={pkg.trackingPath}
         label={packageCtaLabel(pkg.provider)}
         variant="outline"
-        className="min-h-11 gap-1.5"
       />
     </div>
   );
@@ -282,7 +281,8 @@ export function PackagesRegister({
             aria-hidden
           />
           <p className="text-sm font-semibold">
-            {rows.length} public offer{rows.length === 1 ? "" : "s"}
+            <span className="scl-data">{rows.length}</span> public offer
+            {rows.length === 1 ? "" : "s"}
             {profileMatches.length > 0 ? (
               <span className="text-muted-foreground font-normal">
                 {" "}
@@ -293,7 +293,7 @@ export function PackagesRegister({
             {hasMore ? (
               <span className="text-muted-foreground font-normal">
                 {" "}
-                · showing {visibleRows.length}
+                · showing <span className="scl-data">{visibleRows.length}</span>
               </span>
             ) : null}
           </p>

@@ -20,19 +20,19 @@ import { MIN_GRADED_FOR_SIGNAL } from "@/lib/sample";
 test("platform report copy uses publicly listed + singular-aware counts", () => {
   assert.equal(
     platformReportSubtitle(30),
-    "Odds-Verified Bet Types From Publicly Listed Cappers — Last 30 Days.",
+    "Odds-verified bet types from publicly listed cappers — last 30 days.",
   );
   assert.equal(
     PLATFORM_REPORT_ELIGIBILITY_FOOTNOTE,
-    "Odds-Verified Picks From Publicly Listed Cappers, Including Ranked Cappers And Cappers Building A Record. Test Accounts Are Excluded.",
+    "Odds-verified picks from publicly listed cappers, including ranked cappers and cappers building a record. Test accounts are excluded.",
   );
   assert.equal(countLabel(1, "graded pick", "graded picks"), "1 graded pick");
   assert.equal(countLabel(2, "graded pick", "graded picks"), "2 graded picks");
   assert.equal(countLabel(1, "capper", "cappers"), "1 capper");
-  assert.equal(platformReportSegmentLabel(1), "Active Bet Type");
-  assert.equal(platformReportSegmentLabel(3), "Active Bet Types");
-  assert.equal(platformReportLeagueLabel(1), "Tracked League");
-  assert.equal(platformReportLeagueLabel(2), "Tracked Leagues");
+  assert.equal(platformReportSegmentLabel(1), "Active bet type");
+  assert.equal(platformReportSegmentLabel(3), "Active bet types");
+  assert.equal(platformReportLeagueLabel(1), "Tracked league");
+  assert.equal(platformReportLeagueLabel(2), "Tracked leagues");
 });
 
 test("rankLeagueAction groups by league fallback and ranks by pick volume", () => {

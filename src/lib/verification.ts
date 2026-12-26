@@ -201,10 +201,10 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
     return {
       headline:
         receipt.submittedCount === 1
-          ? "Pick Submitted"
+          ? "Pick submitted"
           : receipt.submittedCount === 0
-            ? "No Picks Submitted"
-            : `${receipt.submittedCount} Picks Submitted`,
+            ? "No picks submitted"
+            : `${receipt.submittedCount} picks submitted`,
       summary: receipt.summaryLine,
       context: null,
       statusLine:
@@ -222,7 +222,7 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
         : `${receipt.oddsAmerican}`;
     if (verified) {
       return {
-        headline: "Pick Submitted",
+        headline: "Pick submitted",
         summary: `${receipt.selection} ${odds}`,
         context: receipt.market,
         statusLine: receipt.loggedPreGame
@@ -233,7 +233,7 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
       };
     }
     return {
-      headline: "Pick Submitted",
+      headline: "Pick submitted",
       summary: `${receipt.selection} ${odds}`,
       context: receipt.market,
       statusLine:
@@ -253,7 +253,7 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
 
   if (allVerified) {
     return {
-      headline: "Parlay Submitted",
+      headline: "Parlay submitted",
       summary,
       context: null,
       statusLine: receipt.allLoggedPreGame
@@ -265,7 +265,7 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
   }
   if (noneVerified) {
     return {
-      headline: "Parlay Submitted",
+      headline: "Parlay submitted",
       summary,
       context: null,
       statusLine: "All legs were recorded; the result will still be graded",
@@ -274,7 +274,7 @@ export function submissionReceiptCopy(receipt: SubmissionReceipt): ReceiptCopy {
     };
   }
   return {
-    headline: "Parlay Submitted",
+    headline: "Parlay submitted",
     summary,
     context: null,
     statusLine: `${receipt.verifiedLegCount} of ${receipt.legCount} legs odds-verified`,

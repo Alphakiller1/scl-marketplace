@@ -56,7 +56,7 @@ test("submissionReceiptCopy: verified straight pick", () => {
     oddsVerified: true,
     tier: "VERIFIED",
   });
-  assert.equal(copy.headline, "Pick Submitted");
+  assert.equal(copy.headline, "Pick submitted");
   assert.equal(copy.summary, "Dream ML -315");
   assert.equal(copy.context, "Moneyline");
   assert.equal(copy.statusLine, "Odds captured pre-game");
@@ -75,7 +75,7 @@ test("submissionReceiptCopy: legacy straight uses neutral recorded language", ()
     oddsVerified: false,
     tier: "SELF_REPORTED",
   });
-  assert.equal(copy.headline, "Pick Submitted");
+  assert.equal(copy.headline, "Pick submitted");
   assert.match(copy.statusLine, /recorded pre-game/i);
   assert.doesNotMatch(copy.statusLine, /not verified/i);
   assert.equal(copy.tone, "muted");
@@ -92,7 +92,7 @@ test("submissionReceiptCopy: verified parlay", () => {
     verifiedLegCount: 3,
     tiers: ["VERIFIED", "VERIFIED", "VERIFIED"],
   });
-  assert.equal(copy.headline, "Parlay Submitted");
+  assert.equal(copy.headline, "Parlay submitted");
   assert.equal(copy.summary, "3 legs · +625");
   assert.equal(copy.statusLine, "All legs locked from the board");
   assert.equal(copy.gradingLine, "Graded automatically after results settle");
@@ -109,7 +109,7 @@ test("submissionReceiptCopy: mixed-tier parlay stays honest", () => {
     verifiedLegCount: 2,
     tiers: ["VERIFIED", "VERIFIED", "SELF_REPORTED"],
   });
-  assert.equal(copy.headline, "Parlay Submitted");
+  assert.equal(copy.headline, "Parlay submitted");
   assert.match(copy.statusLine, /2 of 3 legs odds-verified/i);
   assert.doesNotMatch(copy.statusLine, /not verified/i);
   assert.equal(copy.tone, "muted");

@@ -41,7 +41,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <>
         <AuthHeader
           icon={ShieldCheck}
-          eyebrow="Password Recovery"
+          eyebrow="Password recovery"
           title="Password updated"
           description="Your new credentials are ready for secure SCL access."
         />
@@ -65,7 +65,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <>
       <AuthHeader
         icon={KeyRound}
-        eyebrow="Password Recovery"
+        eyebrow="Password recovery"
         title="Choose a new password"
         description="Set a new credential for your SCL account."
       />

@@ -54,7 +54,7 @@ export function DiscoverLaneSection({
           <dl className="shrink-0 pl-6 sm:pl-0">
             <div>
               <dt className="scl-eyebrow text-[color:var(--scl-muted-data)]">
-                Primary Measure
+                Primary measure
               </dt>
               <dd className="scl-data mt-0.5 text-sm font-bold">
                 {lane.primaryLabel}

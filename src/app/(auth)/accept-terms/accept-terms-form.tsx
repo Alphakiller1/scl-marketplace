@@ -65,7 +65,7 @@ export function AcceptTermsForm({
         <p className="text-muted-foreground text-xs font-semibold uppercase">
           Policy bundle {policyBundle.termsVersion}
         </p>
-        <h1 className="mt-1 text-2xl font-bold">Review Account Policies</h1>
+        <h1 className="mt-1 text-2xl font-bold">Review account policies</h1>
         <p className="text-muted-foreground mt-2 text-sm">
           These policies have been updated. Review each linked document —
           acceptance of the current versions is required before continuing to

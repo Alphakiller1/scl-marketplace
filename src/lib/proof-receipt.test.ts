@@ -126,12 +126,12 @@ describe("honest closing / CLV / evidence", () => {
   });
 
   it("empty Close/CLV tooltips stay honest", () => {
-    assert.equal(missingCloseOrClvTooltip(null), "Not Available");
-    assert.equal(missingCloseOrClvTooltip(undefined), "Not Available");
+    assert.equal(missingCloseOrClvTooltip(null), "Not available");
+    assert.equal(missingCloseOrClvTooltip(undefined), "Not available");
     const past = new Date(Date.now() - 60_000).toISOString();
-    assert.equal(missingCloseOrClvTooltip(past), "Not Available");
+    assert.equal(missingCloseOrClvTooltip(past), "Not available");
     const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    assert.equal(missingCloseOrClvTooltip(future), "Not Captured Yet");
+    assert.equal(missingCloseOrClvTooltip(future), "Not captured yet");
     assert.doesNotMatch(
       missingCloseOrClvTooltip(past),
       /event window|still open/i,

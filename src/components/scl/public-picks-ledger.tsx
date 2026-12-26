@@ -278,7 +278,7 @@ export function PublicPicksLedger({
             aria-hidden
           />
           <h3 className="scl-display text-foreground mt-3 text-lg font-semibold">
-            {defaultScope ? "No Public Picks Yet" : "No Records In This Scope"}
+            {defaultScope ? "No public picks yet" : "No records in this scope"}
           </h3>
           <p className="text-muted-foreground mx-auto mt-1 max-w-md text-sm leading-relaxed">
             {defaultScope
@@ -571,7 +571,7 @@ function ExpandedEvidence({
             value={pick.book ? bookLabel(pick.book) : "Live board"}
           />
           <AuditRow
-            label="Submission Proof"
+            label="Submission proof"
             value={boardVerified ? "Verified" : "Recorded"}
           />
           <AuditRow

@@ -8,6 +8,22 @@ export type PublicPickEmbargoState = {
   embargoedUntil: Date | null;
 };
 
+/** Neutral stand-in for every embargoed selection. */
+export const HIDDEN_PICK_LABEL = "Pick hidden";
+
+/**
+ * The market is part of the sealed pick: display code appends prop labels to
+ * the selection, so an unmasked one publishes "Pick hidden Passing Yards".
+ */
+export function maskPublicPick(
+  pick: { selection: string; market: string },
+  isEmbargoed: boolean,
+): { selection: string; market: string } {
+  return isEmbargoed
+    ? { selection: HIDDEN_PICK_LABEL, market: "" }
+    : { selection: pick.selection, market: pick.market };
+}
+
 /**
  * A missing start time fails closed while a pick is pending. That prevents an
  * incomplete odds-provider record from leaking a selection before settlement.

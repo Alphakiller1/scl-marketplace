@@ -414,8 +414,9 @@
   .scl-page-title {
     overflow-wrap: anywhere;
     font-family: var(--scl-font-display);
-    font-size: 2.5rem;
-    line-height: 2.75rem;
+    /* The vw cap only binds at enlarged text, where a word would split. */
+    font-size: min(2.5rem, 15.5vw);
+    line-height: 1.1;
     @media (width < 20rem) {
       font-size: 1.75rem;
       line-height: 2rem;

@@ -62,7 +62,9 @@ export function HonorsSpotlight({
                 {label}
               </h3>
               {subtitle ? (
-                <p className="text-muted-foreground text-xs">{subtitle}</p>
+                <p className="scl-data text-muted-foreground text-xs">
+                  {subtitle}
+                </p>
               ) : null}
             </div>
             {awards.length ? (

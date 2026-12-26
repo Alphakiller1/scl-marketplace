@@ -61,7 +61,7 @@ export function MobileSiteNav({
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 sm:hidden"
+            className="size-11 @min-[40rem]/header:hidden"
             aria-label="Open Main menu"
             title="Open Main menu"
           />
@@ -85,7 +85,7 @@ export function MobileSiteNav({
 
         <nav
           className="grid min-w-0 shrink-0 grid-cols-1 gap-2 px-4 max-[300px]:px-2"
-          aria-label="Mobile Navigation"
+          aria-label="Mobile navigation"
         >
           {MARKETING_NAV.map((item) => {
             const Icon = item.icon;
@@ -104,7 +104,7 @@ export function MobileSiteNav({
                 }
               >
                 <Icon
-                  className="text-muted-foreground size-5 shrink-0"
+                  className="size-5 shrink-0 text-[color:var(--scl-blue)]"
                   aria-hidden
                 />
                 {item.label}
@@ -173,8 +173,8 @@ export function MobileAppNav({ area, nav }: { area: string; nav: NavItem[] }) {
             variant="ghost"
             size="icon"
             className={`size-11 ${navSheetTriggerClass(nav)}`}
-            aria-label={`Open ${area} Menu`}
-            title={`Open ${area} Menu`}
+            aria-label={`Open ${area} menu`}
+            title={`Open ${area} menu`}
           />
         }
       >
@@ -187,7 +187,7 @@ export function MobileAppNav({ area, nav }: { area: string; nav: NavItem[] }) {
         <SheetHeader className="border-border border-b px-5 py-5">
           <BrandLabel label={`${area} Workspace`} />
           <SheetTitle className="mt-3 text-xl font-bold">
-            Workspace Menu
+            Workspace menu
           </SheetTitle>
           <SheetDescription>
             Manage your public record and capper identity.

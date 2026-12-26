@@ -191,7 +191,7 @@ function playToProofReceipt(
             className="flex items-baseline justify-between gap-3 px-3 py-2"
           >
             <span className="min-w-0">
-              <span className="text-muted-foreground mr-2 tabular-nums">
+              <span className="scl-data text-muted-foreground mr-2 tabular-nums">
                 {index + 1}.
               </span>
               <span className="text-foreground font-medium">
@@ -495,7 +495,7 @@ export function EvidenceBrief({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="scl-display text-base font-semibold tracking-[0.02em] normal-case">
-              Pick History
+              Pick history
             </h2>
             <p className="text-muted-foreground mt-1 text-sm">
               Select View to open the associated ticket in place.
@@ -599,7 +599,10 @@ function ProofHistoryLedger({
   return (
     <div
       data-profile-history-ledger
-      className="border-border mt-3 overflow-x-auto border-y"
+      role="region"
+      aria-label="Pick history table"
+      tabIndex={0}
+      className="focus-visible:ring-ring border-border mt-3 overflow-x-auto border-y focus-visible:ring-2 focus-visible:outline-none"
     >
       {/*
         Fixed layout only once every column shows (md+). Below that the hidden
@@ -667,7 +670,7 @@ function ProofHistoryLedger({
                       />
                     </button>
                   </td>
-                  <td className="text-muted-foreground hidden truncate py-2.5 pr-2 tabular-nums sm:table-cell">
+                  <td className="text-muted-foreground scl-data hidden truncate py-2.5 pr-2 tabular-nums sm:table-cell">
                     {asDate(play.createdAt)?.toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
@@ -898,8 +901,7 @@ function PerformanceScopeBar({
               {profilePerfWindowLabel(active)}
             </span>
             <span aria-hidden> · </span>
-            <span className="tabular-nums">{graded.toLocaleString()}</span>{" "}
-            graded
+            <span className="scl-data">{graded.toLocaleString()}</span> graded
           </p>
         </div>
         <div className="-mx-1 max-w-full overflow-x-auto px-1 py-0.5">
@@ -949,66 +951,68 @@ function MetricRow({
   // reads 1714-1569-12 — so on the five-across layout it gets a wider track and
   // every cell gets a real gap. Equal tracks let it run flush into the ROI value.
   return (
-    <div
-      data-profile-metric-row
-      className="grid grid-cols-2 gap-x-4 gap-y-4 max-[320px]:grid-cols-1 sm:grid-cols-3 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1fr]"
-    >
-      <MetricCell>
-        {metrics.record ? (
-          <RecordStat record={metrics.record} truncateValue={false} />
-        ) : (
-          <StatBlock label="Record" value="—" truncateValue={false} />
-        )}
-      </MetricCell>
-      <MetricCell>
-        {metrics.winPct != null ? (
-          <WinRateStat
-            winPct={metrics.winPct}
-            gradedCount={metrics.graded}
+    <div className="@container">
+      <div
+        data-profile-metric-row
+        className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1fr] @max-[18.5rem]:grid-cols-1"
+      >
+        <MetricCell>
+          {metrics.record ? (
+            <RecordStat record={metrics.record} truncateValue={false} />
+          ) : (
+            <StatBlock label="Record" value="—" truncateValue={false} />
+          )}
+        </MetricCell>
+        <MetricCell>
+          {metrics.winPct != null ? (
+            <WinRateStat
+              winPct={metrics.winPct}
+              gradedCount={metrics.graded}
+              truncateValue={false}
+            />
+          ) : (
+            <StatBlock label="Win%" value="—" truncateValue={false} />
+          )}
+        </MetricCell>
+        <MetricCell>
+          {metrics.roi != null ? (
+            <RoiStat
+              roi={metrics.roi}
+              gradedCount={metrics.graded}
+              truncateValue={false}
+            />
+          ) : (
+            <StatBlock label="ROI" value="—" truncateValue={false} />
+          )}
+        </MetricCell>
+        <MetricCell>
+          {metrics.units != null ? (
+            <UnitStat
+              units={metrics.units}
+              gradedCount={metrics.graded}
+              truncateValue={false}
+            />
+          ) : (
+            <StatBlock label="Units" value="—" truncateValue={false} />
+          )}
+        </MetricCell>
+        <MetricCell>
+          <StatBlock
+            label="Sample"
+            value={metrics.graded.toLocaleString()}
             truncateValue={false}
           />
-        ) : (
-          <StatBlock label="Win%" value="—" truncateValue={false} />
-        )}
-      </MetricCell>
-      <MetricCell>
-        {metrics.roi != null ? (
-          <RoiStat
-            roi={metrics.roi}
-            gradedCount={metrics.graded}
+        </MetricCell>
+        <MetricCell last>
+          <StatBlock
+            label="CLV"
+            value={avgClv != null ? formatClvPts(avgClv) : "—"}
+            valueClassName={perfToneClass(clvScale.tone)}
+            aria-label={clvScale.ariaLabel}
             truncateValue={false}
           />
-        ) : (
-          <StatBlock label="ROI" value="—" truncateValue={false} />
-        )}
-      </MetricCell>
-      <MetricCell>
-        {metrics.units != null ? (
-          <UnitStat
-            units={metrics.units}
-            gradedCount={metrics.graded}
-            truncateValue={false}
-          />
-        ) : (
-          <StatBlock label="Units" value="—" truncateValue={false} />
-        )}
-      </MetricCell>
-      <MetricCell>
-        <StatBlock
-          label="Sample"
-          value={metrics.graded.toLocaleString()}
-          truncateValue={false}
-        />
-      </MetricCell>
-      <MetricCell last>
-        <StatBlock
-          label="CLV"
-          value={avgClv != null ? formatClvPts(avgClv) : "—"}
-          valueClassName={perfToneClass(clvScale.tone)}
-          aria-label={clvScale.ariaLabel}
-          truncateValue={false}
-        />
-      </MetricCell>
+        </MetricCell>
+      </div>
     </div>
   );
 }

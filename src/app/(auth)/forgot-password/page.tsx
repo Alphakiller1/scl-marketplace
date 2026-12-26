@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
       <>
         <AuthHeader
           icon={MailCheck}
-          eyebrow="Account Access"
+          eyebrow="Account access"
           title="Check your email"
           description="If an eligible SCL account matches that username or email, a secure link to set your password is on the way."
         />
@@ -66,7 +66,7 @@ export default function ForgotPasswordPage() {
     <>
       <AuthHeader
         icon={KeyRound}
-        eyebrow="Account Access"
+        eyebrow="Account access"
         title="Set or reset your password"
         description="Request a single-use link. Use whichever you sign in with — your username or your email."
       />

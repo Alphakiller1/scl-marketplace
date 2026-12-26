@@ -16,7 +16,7 @@ export function SignOutButton({ className }: { className?: string }) {
     >
       <LogOut className="size-4" />
       <span className="hidden sm:inline">Log out</span>
-      <span className="sm:hidden">Log Out</span>
+      <span className="sm:hidden">Log out</span>
     </Button>
   );
 }

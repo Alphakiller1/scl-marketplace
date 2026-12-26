@@ -51,7 +51,7 @@ export function AuthStatusNotice({
 
 export function AuthFormSkeleton() {
   return (
-    <div className="space-y-5" aria-label="Loading Account Form">
+    <div className="space-y-5" aria-label="Loading account form">
       <Skeleton className="size-11 rounded-xl" />
       <div className="space-y-2">
         <Skeleton className="h-3 w-24" />

@@ -72,7 +72,7 @@ export default function SignupPage() {
         <div className="space-y-5">
           <AuthHeader
             icon={MailCheck}
-            eyebrow="Account Created"
+            eyebrow="Account created"
             title="Verify your email"
             description="Your SCL identity is reserved. Confirm your email to activate capper access."
           />
@@ -99,7 +99,7 @@ export default function SignupPage() {
       <div className="space-y-5">
         <AuthHeader
           icon={MailCheck}
-          eyebrow="Account Created"
+          eyebrow="Account created"
           title={
             done.verifyUrl ? "One tap to finish" : "We couldn't send that email"
           }
@@ -136,7 +136,7 @@ export default function SignupPage() {
     <>
       <AuthHeader
         icon={UserRoundPlus}
-        eyebrow="Capper Onboarding"
+        eyebrow="Capper onboarding"
         title="Create your free SCL profile"
         description="Join 100+ sports cappers building verified records, growing their credibility, and competing on the SCL Leaderboard."
       />
@@ -144,7 +144,7 @@ export default function SignupPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <Field
           id="username"
-          label="SCL Username"
+          label="SCL username"
           autoComplete="username"
           register={register("username")}
           error={errors.username?.message}
@@ -167,7 +167,7 @@ export default function SignupPage() {
         />
         <PasswordField
           id="confirmPassword"
-          label="Confirm Password"
+          label="Confirm password"
           autoComplete="new-password"
           error={errors.confirmPassword?.message}
           {...register("confirmPassword")}

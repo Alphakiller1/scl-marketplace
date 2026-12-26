@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { VerificationBadge } from "@/components/scl/badges";
@@ -35,7 +35,7 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
     <section
       className="relative w-full overflow-hidden border-b border-[color:var(--scl-hero-line)] bg-[color:var(--scl-hero-ink)] text-[color:var(--scl-hero-text)] [--ring:var(--scl-hero-blue)]"
       aria-roledescription="carousel"
-      aria-label="SCL Highlights"
+      aria-label="SCL highlights"
       aria-live="polite"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -53,7 +53,7 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
       />
 
       <p className="sr-only">
-        Slide {index + 1} Of {HERO_SLIDES.length}: {activeSlide.title}
+        Slide {index + 1} of {HERO_SLIDES.length}: {activeSlide.title}
       </p>
 
       {/* Board rail must host Rank-schema width — prefer board share over copy. */}
@@ -117,6 +117,33 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
                 </div>
               );
             })}
+          </div>
+          {/* The hero advances on its own and carries no arrow chrome. With
+              reduced motion it never advances, so only then offer controls. */}
+          <div className="mt-4 hidden items-center gap-2 motion-reduce:flex">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-11 lg:size-11"
+              aria-label="Previous slide"
+              onClick={() => go(index - 1)}
+            >
+              <ChevronLeft aria-hidden />
+            </Button>
+            <span className="scl-data px-1 text-sm text-[color:var(--scl-hero-muted)]">
+              {index + 1} / {HERO_SLIDES.length}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-11 lg:size-11"
+              aria-label="Next slide"
+              onClick={() => go(index + 1)}
+            >
+              <ChevronRight aria-hidden />
+            </Button>
           </div>
         </div>
 

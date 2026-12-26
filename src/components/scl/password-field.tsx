@@ -37,7 +37,7 @@ export function PasswordField({
               ? `Hide ${label.toLowerCase()}`
               : `Show ${label.toLowerCase()}`
           }
-          title={visible ? "Hide Password" : "Show Password"}
+          title={visible ? "Hide password" : "Show password"}
           className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg outline-none focus-visible:ring-2"
           onClick={() => setVisible((current) => !current)}
         >

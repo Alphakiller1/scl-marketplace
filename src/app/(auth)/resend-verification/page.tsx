@@ -41,7 +41,7 @@ export default function ResendVerificationPage() {
       <>
         <AuthHeader
           icon={MailCheck}
-          eyebrow="Email Verification"
+          eyebrow="Email verification"
           title="Check your inbox"
           description="If an eligible pending account matches that username and email, a new link is on the way."
         />
@@ -66,7 +66,7 @@ export default function ResendVerificationPage() {
     <>
       <AuthHeader
         icon={Send}
-        eyebrow="Email Verification"
+        eyebrow="Email verification"
         title="Send a new verification link"
         description="Request a fresh single-use link for a pending SCL account. Use your username or the email you signed up with."
       />

@@ -109,8 +109,8 @@ export function LegacyBadge({
 }) {
   const label =
     carriedResults && carriedResults > 0
-      ? `Includes ${carriedResults.toLocaleString()} Settled Results Carried Over From The Previous SCL Platform — Totals Only, No Per-Pick Record`
-      : "Record Imported From The Previous SCL Platform";
+      ? `Includes ${carriedResults.toLocaleString()} settled results carried over from the previous SCL platform — totals only, no per-pick record`
+      : "Record imported from the previous SCL platform";
 
   return (
     <span
@@ -206,7 +206,7 @@ const STATUS_STYLES: Record<
     live: true,
   },
   "awaiting-grade": {
-    label: "Awaiting Grade",
+    label: "Awaiting grade",
     title: "Event finished — automatic grade pending",
     className: "bg-muted/50 text-muted-foreground",
   },
@@ -262,7 +262,7 @@ export function StatusBadge({
       {s.live ? (
         <span className="relative flex size-1.5">
           <span className="bg-muted-foreground absolute inline-flex size-full rounded-full opacity-75 motion-safe:animate-ping motion-reduce:animate-none" />
-          <span className="bg-muted-foreground relative inline-flex size-1.5 rounded-full" />
+          <span className="bg-foreground relative inline-flex size-1.5 rounded-full" />
         </span>
       ) : null}
       {s.label}

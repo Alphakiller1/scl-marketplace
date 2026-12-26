@@ -7,7 +7,7 @@ export function SectionHeader({
   title,
   subtitle,
   href,
-  hrefLabel = "View All",
+  hrefLabel = "View all",
   icon: Icon,
   className,
 }: {

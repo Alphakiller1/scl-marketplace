@@ -145,7 +145,7 @@ export function RankBoardTable({
                     <Link
                       href={`/cappers/${capper.handle}`}
                       prefetch={false}
-                      className="focus-visible:ring-ring inline-flex rounded-full focus-visible:ring-2 focus-visible:outline-none"
+                      className="focus-visible:ring-ring -mx-2 -my-2 inline-flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
                       aria-label={`Open rank ${rank}, ${capper.handle} profile`}
                     >
                       <RankBadge
@@ -247,7 +247,7 @@ export function RankBoardTable({
                     <Link
                       href={`/cappers/${capper.handle}`}
                       prefetch={false}
-                      className="focus-visible:ring-ring inline-flex size-8 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+                      className="focus-visible:ring-ring -mx-2 -my-2 inline-flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
                       aria-label={`Open ${capper.handle} profile`}
                     >
                       <ChevronRight
@@ -306,7 +306,7 @@ function RankBoardMobileRow({
         href={`/cappers/${capper.handle}`}
         prefetch={false}
         className={cn(
-          "focus-visible:ring-ring flex min-h-10 items-center gap-2 px-2.5 py-1.5 focus-visible:ring-2 focus-visible:outline-none sm:min-h-12",
+          "focus-visible:ring-ring flex min-h-11 items-center gap-2 px-2.5 py-1.5 focus-visible:ring-2 focus-visible:outline-none sm:min-h-12",
           compact ? "gap-1.5 px-2" : null,
         )}
         aria-label={`Open ${capper.handle} profile`}

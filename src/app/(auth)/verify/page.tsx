@@ -25,7 +25,7 @@ export default async function VerifyPage({
       <>
         <AuthHeader
           icon={MailWarning}
-          eyebrow="Email Verification"
+          eyebrow="Email verification"
           title="Check your inbox"
           description="Open the verification link sent when your SCL account was created."
         />
@@ -100,7 +100,7 @@ export default async function VerifyPage({
     <>
       <AuthHeader
         icon={verified ? CheckCircle2 : MailWarning}
-        eyebrow="Email Verification"
+        eyebrow="Email verification"
         title={verified ? "Account activated" : "This link is no longer active"}
         description={
           verified

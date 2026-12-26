@@ -116,7 +116,7 @@ function LoginForm() {
     <>
       <AuthHeader
         icon={LogIn}
-        eyebrow="Account Access"
+        eyebrow="Account access"
         title="Welcome back"
         description="Sign in with your username or email, and your password."
       />
@@ -172,7 +172,7 @@ function LoginForm() {
             href="/forgot-password"
             className="scl-link inline-flex min-h-11 items-center text-sm font-medium"
           >
-            Forgot Password?
+            Forgot password?
           </Link>
         </div>
 

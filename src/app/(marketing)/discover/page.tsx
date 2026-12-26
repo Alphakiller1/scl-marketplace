@@ -48,7 +48,7 @@ export default async function DiscoverPage() {
       >
         <div className="scl-section-mark">
           <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
-            Public Directory
+            Public directory
           </p>
           <h2
             id="discover-directory-handoff"

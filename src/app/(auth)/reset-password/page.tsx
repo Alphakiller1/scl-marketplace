@@ -18,7 +18,7 @@ export default async function ResetPasswordPage({
       <>
         <AuthHeader
           icon={KeyRound}
-          eyebrow="Password Recovery"
+          eyebrow="Password recovery"
           title="Reset link required"
           description="Request a new secure link to update your password."
         />

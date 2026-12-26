@@ -18,17 +18,17 @@ export default async function SupermaxLeaderboardPage() {
         Every play remains attributed to its sport and is counted only once
         overall.
       </p>
-      <div className="mt-6 space-y-2">
+      <div className="@container mt-6 space-y-2">
         {rows.length ? (
           rows.map((row, index) => (
             <article
               key={row.capperId}
-              className="border-border bg-card hover:bg-surface-2 relative grid min-h-[4.5rem] min-w-0 gap-y-1 rounded-[8px] border px-2.5 py-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(23rem,55%)] sm:items-center sm:gap-x-3 sm:px-4"
+              className="border-border bg-card hover:bg-surface-2 relative grid min-h-[4.5rem] min-w-0 gap-y-1 rounded-[8px] border px-2.5 py-1.5 @min-[37rem]:grid-cols-[minmax(0,1fr)_minmax(23rem,55%)] @min-[37rem]:items-center @min-[37rem]:gap-x-3 @min-[37rem]:px-4"
             >
               <Link
                 href={`/cappers/${row.handle}`}
                 prefetch={false}
-                className="focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-[8px] after:absolute after:inset-0 after:rounded-[8px] focus-visible:ring-2 focus-visible:outline-none sm:min-h-11"
+                className="focus-visible:ring-ring flex min-w-0 items-center gap-2 rounded-[8px] after:absolute after:inset-0 after:rounded-[8px] focus-visible:ring-2 focus-visible:outline-none @min-[37rem]:min-h-11"
               >
                 <span className="scl-data text-muted-foreground w-7 shrink-0 text-sm font-bold">
                   #{index + 1}
@@ -43,7 +43,7 @@ export default async function SupermaxLeaderboardPage() {
                   @{row.handle}
                 </span>
               </Link>
-              <dl className="grid min-w-0 grid-cols-[1.15fr_1.2fr_1fr_1fr] gap-x-1 text-right max-[320px]:grid-cols-2 max-[320px]:gap-y-2 sm:gap-x-3">
+              <dl className="grid min-w-0 grid-cols-[1.15fr_1.2fr_1fr_1fr] gap-x-1 text-right @max-[18rem]:grid-cols-2 @max-[18rem]:gap-y-2 @min-[37rem]:gap-x-3">
                 {(
                   [
                     [
@@ -69,7 +69,7 @@ export default async function SupermaxLeaderboardPage() {
                       {label}
                     </dt>
                     <dd
-                      className={`scl-data mt-0.5 text-[0.8125rem] leading-4 font-bold [overflow-wrap:anywhere] max-[350px]:text-[0.7rem] sm:text-sm ${scale ? perfToneClass(scale.tone) : ""}`}
+                      className={`scl-data mt-0.5 text-[0.8125rem] leading-4 font-bold [overflow-wrap:anywhere] max-[350px]:text-[0.7rem] @min-[37rem]:text-sm ${scale ? perfToneClass(scale.tone) : ""}`}
                     >
                       {value}
                     </dd>

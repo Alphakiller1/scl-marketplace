@@ -142,7 +142,12 @@ export function Leaderboard({
 
   return (
     <div className="space-y-3">
-      <div className="border-border scl-elevated hidden overflow-x-auto rounded-[14px] border xl:block">
+      <div
+        role="region"
+        aria-label="Ranked cappers table"
+        tabIndex={0}
+        className="focus-visible:ring-ring border-border scl-elevated hidden overflow-x-auto rounded-[14px] border focus-visible:ring-2 focus-visible:outline-none xl:block"
+      >
         <table
           className={cn(
             "w-full border-collapse text-sm",
@@ -328,7 +333,7 @@ function ExpandControls({
             key={n}
             href={leaderboardHref(filters, { limit: n })}
             className={cn(
-              "inline-flex h-10 items-center rounded-[9px] border px-3.5 text-sm font-semibold tabular-nums transition-colors lg:h-9",
+              "scl-data inline-flex min-h-11 min-w-11 items-center justify-center rounded-[9px] border px-3.5 text-sm font-semibold tabular-nums transition-colors",
               active
                 ? "border-[color:var(--scl-blue)] bg-[color:var(--scl-blue)] text-[color:var(--scl-blue-ink)] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
                 : "border-border bg-card text-muted-foreground hover:text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-[color:var(--scl-blue)]",

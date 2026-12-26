@@ -125,7 +125,12 @@ export function LegacySportBreakdown({
         </div>
       </div>
 
-      <div className="border-border mt-4 hidden min-w-0 overflow-x-auto rounded-xl border md:block">
+      <div
+        role="region"
+        aria-label="Record by sport table"
+        tabIndex={0}
+        className="focus-visible:ring-ring border-border mt-4 hidden min-w-0 overflow-x-auto rounded-xl border focus-visible:ring-2 focus-visible:outline-none md:block"
+      >
         <table className="w-full min-w-[36rem] table-fixed border-collapse">
           <caption className="sr-only">
             Sorted by {sortLabel.toLowerCase()}

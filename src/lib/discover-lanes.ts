@@ -53,57 +53,57 @@ export type DiscoverLaneMeta = {
  */
 export function discoverLaneEmptyDescription(laneId: DiscoverLaneId): string {
   if (laneId === "market_beaters") {
-    return "Avg CLV Compares Submitted Prices With Market Closing Prices. It Does Not Predict Results.";
+    return "Avg CLV compares submitted prices with market closing prices. It does not predict results.";
   }
-  return "This Lane Remains Empty Until A Capper Meets Its Published Criteria.";
+  return "This lane remains empty until a capper meets its published criteria.";
 }
 
-export const DISCOVER_LANE_LOAD_FAILED_TITLE = "Couldn't Load This Lane";
+export const DISCOVER_LANE_LOAD_FAILED_TITLE = "Couldn't load this lane";
 export const DISCOVER_LANE_LOAD_FAILED_BODY =
-  "Public Records Are Temporarily Unavailable. Please Try Again Shortly.";
+  "Public records are temporarily unavailable. Please try again shortly.";
 
 export const DISCOVER_LANES: readonly DiscoverLaneMeta[] = [
   {
     id: "proven",
     title: "Proven over time",
     explainer:
-      "Cappers With Long-Window Records And Enough Graded Picks For Stronger Context.",
+      "Cappers with long-window records and enough graded picks for stronger context.",
     primaryLabel: "Long-Term ROI",
-    empty: "No Capper Currently Meets The Long-Window Sample Requirement.",
+    empty: "No capper currently meets the long-window sample requirement.",
   },
   {
     id: "verified_month",
     title: "Best verified ROI over 30 days",
     explainer:
-      "Recent ROI From Graded Picks That Were Odds-Verified At Submission.",
+      "Recent ROI from graded picks that were odds-verified at submission.",
     primaryLabel: "30-Day ROI",
     empty:
-      "No Capper Has Enough Verified, Graded Picks In The Current 30-Day Window.",
+      "No capper has enough verified, graded picks in the current 30-day window.",
   },
   {
     id: "specialists",
     title: "Consistent specialists",
     explainer:
-      "Cappers With A Qualifying Record Concentrated In One Sport Or Market.",
+      "Cappers with a qualifying record concentrated in one sport or market.",
     primaryLabel: "Specialty ROI",
-    empty: "No Capper Has A Large Enough Sport Or Market Sample To Qualify.",
+    empty: "No capper has a large enough sport or market sample to qualify.",
   },
   {
     id: "newly_credible",
     title: "Newly credible",
     explainer:
-      "Newer Cappers Whose Growing Record Was Captured From The Board At Submission.",
+      "Newer cappers whose growing record was captured from the board at submission.",
     primaryLabel: "Early ROI",
     empty:
-      "No Newer Capper Currently Meets Both The Verification And Sample Requirements.",
+      "No newer capper currently meets both the verification and sample requirements.",
   },
   {
     id: "market_beaters",
     title: "Market beaters",
     explainer:
-      "Cappers Whose Submitted Prices Have Compared Favorably With Market Closing Prices.",
+      "Cappers whose submitted prices have compared favorably with market closing prices.",
     primaryLabel: "Avg CLV",
-    empty: "No Capper Has Enough Closing-Line Snapshots To Qualify.",
+    empty: "No capper has enough closing-line snapshots to qualify.",
   },
 ] as const;
 
