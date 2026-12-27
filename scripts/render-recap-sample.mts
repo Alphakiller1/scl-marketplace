@@ -12,6 +12,7 @@ import {
 } from "@/lib/og/recap-canvas-server";
 import {
   defaultRecapOptions,
+  RECAP_PICK_LIMIT,
   type RecapData,
   type RecapPosition,
 } from "@/lib/recaps";
@@ -45,6 +46,18 @@ const today = "2026-12-22",
     "West Bench",
     "Motion Lab",
   ];
+// A mix of game lines, props and a parlay, long and short, so the pick log
+// sample shows both an untouched row and one cut to its column.
+const selections = [
+  "Boston Celtics -3.5",
+  "Jayson Tatum Over 27.5 Points",
+  "Under 221.5",
+  "3-leg parlay",
+  "Minnesota Timberwolves ML",
+  "Anthony Edwards Over 6.5 Rebounds + Assists",
+  "Denver Nuggets -6.5",
+  "Shai Gilgeous-Alexander Over 32.5 Points + Rebounds + Assists",
+];
 const positions: RecapPosition[] = [];
 let seed = 67;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -63,6 +76,7 @@ for (let i = 1; i < 61; i++) {
       outcome,
       units: 1,
       profitUnits: outcome === "WIN" ? 0.91 : outcome === "LOSS" ? -1 : 0,
+      selection: selections[positions.length % selections.length]!,
     });
   }
 }
@@ -108,15 +122,19 @@ const honors = [
 const data = { today, rows, honors, honorsPeriodLabel: "November 2026" };
 
 for (const format of ADMIN_RECAP_FORMATS) {
-  for (const kind of ["performance", "calendar"] as const) {
+  for (const kind of ["performance", "calendar", "picks"] as const) {
     const options = {
       ...defaultRecapOptions(today),
       sport: "NBA",
       kind,
       format,
+      // A full table, so the sample shows the tightest rows each size draws.
+      picks: RECAP_PICK_LIMIT[format],
     };
     const result = await renderRecapServer(cap, options, "NBA", offline);
-    if (result.artworkFallback) throw Error("Missing basketball artwork");
+    // Only the performance card sits on artwork; the other two draw flat.
+    if (kind === "performance" && result.artworkFallback)
+      throw Error("Missing basketball artwork");
     await writeFile(join(output, kind + "-" + format + ".png"), result.png);
   }
   for (const kind of ["leaderboard", "podium", "honors"] as const) {
@@ -131,4 +149,4 @@ for (const format of ADMIN_RECAP_FORMATS) {
     }
   }
 }
-console.log("Rendered 21 sample PNGs in " + output);
+console.log("Rendered 24 sample PNGs in " + output);

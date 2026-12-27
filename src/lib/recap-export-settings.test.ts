@@ -93,3 +93,45 @@ test("a setting saved before the date toggle was removed still restores", () => 
     undefined,
   );
 });
+
+test("a pick log restores its count, its dates and a name of its own", () => {
+  const settings = {
+    ...defaultRecapOptions("2026-12-09"),
+    kind: "picks" as const,
+    period: "custom" as const,
+    from: "2026-11-02",
+    to: "2026-11-30",
+    format: "square" as const,
+    picks: 8,
+  };
+  const restored = readRecapSettings(JSON.stringify(settings), "2026-12-09");
+  // A pick log carries custom dates the same way a performance card does;
+  // only the month calendar has no period of its own.
+  assert.deepEqual(restored, settings);
+  assert(restored);
+  const [start, end] = recapRange(restored, "2026-12-09");
+  assert.equal(
+    recapExportName("@my capper", restored, { start, end }),
+    "scl-my-capper-all-picks-2026-11-02-to-2026-11-30-square.png",
+  );
+});
+test("settings saved before the pick log existed still restore", () => {
+  // The count is defaulted rather than required, so an older payload is
+  // not thrown away for missing a key it could not have written.
+  const older = { ...defaultRecapOptions("2026-12-09") } as Partial<
+    ReturnType<typeof defaultRecapOptions>
+  >;
+  delete older.picks;
+  const restored = readRecapSettings(JSON.stringify(older), "2026-12-09");
+  assert.equal(restored?.picks, 6);
+  assert.equal(restored?.kind, "performance");
+  // A count outside the range is a corrupt payload, not something to clamp.
+  for (const picks of [0, 2, 99, 1.5])
+    assert.equal(
+      readRecapSettings(
+        JSON.stringify({ ...defaultRecapOptions("2026-12-09"), picks }),
+        "2026-12-09",
+      ),
+      null,
+    );
+});

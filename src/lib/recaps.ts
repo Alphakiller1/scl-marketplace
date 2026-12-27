@@ -34,7 +34,36 @@ export type RecapPosition = {
   verified: boolean;
   units: number;
   profitUnits: number;
+  /**
+   * The pick as a reader needs to see it, for the pick log card: a play's
+   * selection with its prop stat spelled out, or "3-leg parlay". Only the
+   * log draws it; the performance and calendar cards read the aggregates.
+   */
+  selection: string;
 };
+/**
+ * How many picks a pick log can hold per format, before rows stop being
+ * legible at 1080px wide. Story is the tallest canvas and square the
+ * shortest, so each carries its own ceiling rather than one shared floor.
+ */
+export const RECAP_PICK_LIMIT: Record<RecapOptions["format"], number> = {
+  square: 8,
+  portrait: 12,
+  // A story is the tallest canvas but not the roomiest: Instagram's reply
+  // bar reserves its bottom ~250px, so it holds only two rows more than
+  // portrait before the type stops carrying.
+  story: 14,
+};
+export const RECAP_PICK_MINIMUM = 3;
+/** The count a pick log will actually draw: the ask, clamped to the format. */
+export function recapPickCount(options: RecapOptions): number {
+  const limit = RECAP_PICK_LIMIT[options.format];
+  if (!Number.isFinite(options.picks)) return Math.min(6, limit);
+  return Math.min(
+    limit,
+    Math.max(RECAP_PICK_MINIMUM, Math.floor(options.picks)),
+  );
+}
 export type RecapData = {
   userId: string;
   name: string;
@@ -47,13 +76,15 @@ export type RecapData = {
   hasLegacy: boolean;
 };
 export type RecapOptions = {
-  kind: "performance" | "calendar";
+  kind: "performance" | "calendar" | "picks";
   period: RecapPeriod;
   sport: string;
   month: string;
   from: string;
   to: string;
   format: "portrait" | "square" | "story";
+  /** How many of the capper's most recent picks the pick log lists. */
+  picks: number;
   visible: {
     sport: boolean;
     units: boolean;
@@ -64,6 +95,8 @@ export type RecapOptions = {
 export type RecapSummary = {
   stats: CapperStats;
   rows: RecapPosition[];
+  /** The rows a pick log lists: the newest first, clamped to the format. */
+  picks: RecapPosition[];
   title: string;
   start: string;
   end: string;
@@ -163,6 +196,17 @@ export function summarizeRecap(
   }
   return {
     rows,
+    /*
+     * Newest first, then clamped. `rows` arrives in the order the query
+     * built it - newest slate first - and sorting by date is stable, so
+     * two picks on one slate keep the order they were logged in.
+     */
+    picks:
+      options.kind === "picks"
+        ? [...rows]
+            .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+            .slice(0, recapPickCount(options))
+        : [],
     stats,
     title,
     start,
@@ -223,6 +267,7 @@ export function defaultRecapOptions(today: string): RecapOptions {
     from: addDays(today, -30),
     to: addDays(today, -1),
     format: "portrait",
+    picks: 6,
     visible: { sport: true, units: true, record: true, roi: true },
   };
 }

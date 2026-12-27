@@ -24,6 +24,9 @@ import { SPORTS } from "@/lib/constants";
 import { sportLabel } from "@/lib/legacy-sport-records";
 import {
   RECAP_PERIODS,
+  RECAP_PICK_LIMIT,
+  RECAP_PICK_MINIMUM,
+  recapPickCount,
   bestRecap,
   defaultRecapOptions,
   summarizeRecap,
@@ -81,6 +84,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
       summary: summary && {
         stats: summary.stats,
         days: summary.days,
+        picks: summary.picks,
         start: summary.start,
         end: summary.end,
         coverage: summary.coverage,
@@ -88,6 +92,21 @@ export function RecapStudio({ data }: { data: RecapData }) {
       },
     }),
     ready = rendered.key === key && !!summary && !renderError;
+  /*
+   * What the pick log will actually draw. The count is the capper's ask,
+   * but the format caps it - rows stop carrying below a legible size - and
+   * the window caps it again when it holds fewer settled picks than that.
+   * Saying so here is why the card never looks like it dropped rows.
+   */
+  const pickCeiling = RECAP_PICK_LIMIT[options.format],
+    pickShown = summary ? summary.picks.length : 0,
+    pickAsk = recapPickCount(options),
+    pickNote =
+      options.picks !== pickAsk
+        ? `${options.format === "square" ? "Square" : options.format === "portrait" ? "Portrait" : "Story"} holds ${pickCeiling} picks, so this recap shows ${pickAsk}.`
+        : pickShown < pickAsk
+          ? `This timeframe has ${pickShown === 1 ? "1 settled pick" : `${pickShown} settled picks`} for ${label}, so the card shows ${pickShown === 1 ? "that one" : `all ${pickShown}`}.`
+          : `Newest first, ${pickAsk} of ${pickCeiling} this size can hold.`;
   const generatedCaption = summary
       ? recapCaption(data, options, summary, label)
       : "",
@@ -100,7 +119,13 @@ export function RecapStudio({ data }: { data: RecapData }) {
     ]),
   );
   function update(patch: Partial<RecapOptions>) {
-    setOptions((o) => ({ ...o, ...patch }));
+    setOptions((o) => {
+      const next = { ...o, ...patch };
+      // Each size holds a different number of rows. Clamping here rather
+      // than only at draw time keeps the number in the field and the
+      // number on the card from disagreeing after a size change.
+      return patch.format ? { ...next, picks: recapPickCount(next) } : next;
+    });
     setBestNote("");
     if (Object.keys(patch).some((key) => key !== "format"))
       setCustomCaption(null);
@@ -221,7 +246,8 @@ export function RecapStudio({ data }: { data: RecapData }) {
       <div className="scl-masthead">
         <h1 className="scl-page-title">Social media recaps</h1>
         <p className="text-muted-foreground mt-2 text-base">
-          Turn your SCL results into a performance card or monthly calendar.
+          Turn your SCL results into a performance card, a monthly calendar or a
+          log of your recent picks.
         </p>
         {tab === "studio" && (
           <a
@@ -298,23 +324,29 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 <legend className="mb-2 text-sm font-semibold">
                   Recap graphic
                 </legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {(["performance", "calendar"] as const).map((kind) => (
-                    <Button
-                      key={kind}
-                      variant={options.kind === kind ? "default" : "outline"}
-                      className="min-h-11 px-2"
-                      aria-pressed={options.kind === kind}
-                      onClick={() => update({ kind })}
-                    >
-                      {kind === "performance"
-                        ? "Performance"
-                        : "Monthly calendar"}
-                    </Button>
-                  ))}
+                {/* Three kinds do not fit across the 19rem sidebar, so they stack
+                    there and only sit in a row while the panel is full width. */}
+                <div className="grid grid-cols-2 gap-2 @min-[40rem]/main:grid-cols-3 @min-[60rem]/main:grid-cols-1">
+                  {(["performance", "calendar", "picks"] as const).map(
+                    (kind) => (
+                      <Button
+                        key={kind}
+                        variant={options.kind === kind ? "default" : "outline"}
+                        className="min-h-11 px-2"
+                        aria-pressed={options.kind === kind}
+                        onClick={() => update({ kind })}
+                      >
+                        {kind === "performance"
+                          ? "Performance"
+                          : kind === "calendar"
+                            ? "Monthly calendar"
+                            : "Pick log"}
+                      </Button>
+                    ),
+                  )}
                 </div>
               </fieldset>
-              {options.kind === "performance" ? (
+              {options.kind !== "calendar" ? (
                 <div className="space-y-2">
                   <label
                     htmlFor="recap-period"
@@ -356,7 +388,7 @@ export function RecapStudio({ data }: { data: RecapData }) {
                   />
                 </div>
               )}
-              {options.kind === "performance" && options.period === "custom" ? (
+              {options.kind !== "calendar" && options.period === "custom" ? (
                 <div className="grid gap-3 sm:grid-cols-2 @min-[60rem]/main:grid-cols-1">
                   <div>
                     <label htmlFor="recap-from" className="text-sm">
@@ -406,6 +438,36 @@ export function RecapStudio({ data }: { data: RecapData }) {
                   ))}
                 </select>
               </div>
+              {options.kind === "picks" ? (
+                <div className="space-y-2">
+                  <label
+                    htmlFor="recap-picks"
+                    className="text-sm font-semibold"
+                  >
+                    Picks shown
+                  </label>
+                  <input
+                    id="recap-picks"
+                    className={field}
+                    type="number"
+                    min={RECAP_PICK_MINIMUM}
+                    max={pickCeiling}
+                    value={options.picks}
+                    aria-describedby="recap-picks-note"
+                    onChange={(e) =>
+                      update({
+                        picks: Math.floor(Number(e.target.value)) || 0,
+                      })
+                    }
+                  />
+                  <p
+                    id="recap-picks-note"
+                    className="text-muted-foreground text-sm"
+                  >
+                    {pickNote}
+                  </p>
+                </div>
+              ) : null}
               {options.kind === "performance" ? (
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-semibold">
