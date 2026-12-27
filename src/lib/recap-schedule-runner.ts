@@ -12,6 +12,7 @@ import { prisma } from "@/lib/prisma";
 import { getAdminRecapPayload } from "@/lib/queries/admin-recaps";
 import {
   getRecapSchedules,
+  toAdminRecapSchedule,
   type RecapScheduleRecord,
 } from "@/lib/queries/recap-schedules";
 import {
@@ -29,12 +30,16 @@ export type RecapScheduleRunResult = {
   provider: string;
   considered: number;
   due: number;
-  outcomes: {
-    scheduleId: string;
-    name: string;
-    status: RecapPublishOutcome["status"];
-    detail: string;
-  }[];
+  outcomes: RecapScheduleOutcome[];
+};
+
+export type RecapScheduleOutcome = {
+  scheduleId: string;
+  name: string;
+  status: RecapPublishOutcome["status"];
+  detail: string;
+  /** Set only when a provider posted and reported a permalink. */
+  url?: string;
 };
 
 /**
@@ -86,7 +91,7 @@ export async function runRecapSchedules(
  */
 async function skipUnconfigured(
   schedule: RecapScheduleRecord,
-): Promise<RecapScheduleRunResult["outcomes"][number]> {
+): Promise<RecapScheduleOutcome> {
   if (schedule.lastError !== RECAP_NOT_CONFIGURED_REASON) {
     await note(schedule.id, null, RECAP_NOT_CONFIGURED_REASON);
   }
@@ -102,7 +107,7 @@ async function runOne(
   schedule: RecapScheduleRecord,
   etDay: string,
   now: Date,
-): Promise<RecapScheduleRunResult["outcomes"][number]> {
+): Promise<RecapScheduleOutcome> {
   const base = { scheduleId: schedule.id, name: schedule.name };
   try {
     const payload = await getAdminRecapPayload({
@@ -154,13 +159,51 @@ async function runOne(
 
     const detail = outcome.status === "posted" ? "Posted." : outcome.reason;
     await note(schedule.id, outcome.status === "posted" ? etDay : null, detail);
-    return { ...base, status: outcome.status, detail };
+    return {
+      ...base,
+      status: outcome.status,
+      detail,
+      ...(outcome.status === "posted" && outcome.url
+        ? { url: outcome.url }
+        : {}),
+    };
   } catch (error) {
     const detail = error instanceof Error ? error.message : "Run failed";
     console.error("[recap-schedules] run failed", schedule.id, error);
     await note(schedule.id, null, detail);
     return { ...base, status: "not_configured" as const, detail };
   }
+}
+
+/**
+ * Run one schedule now, whatever the clock says.
+ *
+ * This is the Recaps tab's "Run now": an owner who has just wired a provider
+ * should not have to backdate a posting time and wait for the next cron tick
+ * to find out whether it works. Due-ness is deliberately the only thing
+ * skipped — an inactive schedule, an empty board and a missing provider all
+ * behave exactly as they would at the scheduled minute, because the point of
+ * the button is to rehearse the real run rather than a privileged one.
+ *
+ * A successful run stamps `lastPostedDay`, so the cron will not post the same
+ * recap again later the same ET day.
+ */
+export async function runRecapScheduleNow(
+  id: string,
+  now = new Date(),
+): Promise<RecapScheduleOutcome | null> {
+  const row = await prisma.recapSchedule.findUnique({ where: { id } });
+  if (!row) return null;
+
+  const schedule: RecapScheduleRecord = {
+    ...toAdminRecapSchedule(row),
+    lastPostedDay: row.lastPostedDay,
+    lastError: row.lastError,
+  };
+
+  return recapPublishProvider() === "none"
+    ? await skipUnconfigured(schedule)
+    : await runOne(schedule, etYmd(now), now);
 }
 
 /** Record the attempt. `postedDay` is only set on a real post. */

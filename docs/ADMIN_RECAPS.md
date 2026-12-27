@@ -64,6 +64,11 @@ Schedules live in `scl."RecapSchedule"` and are managed on the same page.
   one schedule promotes a free trial and another a different link.
 - **Positive-only** per schedule.
 - Schedules can be edited, paused, resumed and deleted.
+- **Run now** posts one schedule immediately instead of waiting for its slot.
+  It skips due-ness and nothing else: an inactive schedule, an empty board and
+  a missing provider behave exactly as they would at the scheduled minute, so
+  the button rehearses the real run. A successful run stamps `lastPostedDay`,
+  which uses up that schedule's post for the ET day.
 
 `/api/cron/recap-schedules` runs every 15 minutes (`vercel.json`) behind
 `CRON_SECRET`. For each active schedule `scheduleIsDue` decides:
@@ -77,23 +82,49 @@ The graphic is **re-rendered from the live leaderboard at posting time** and
 never stored, so a schedule cannot publish a board the site has since
 corrected.
 
+### Turning autoposting on
+
+The Recaps tab has an **Automatic posting** panel that reports which of the
+three steps is outstanding, because each has a different fix and a scheduler
+that posts nothing looks identical from the outside:
+
+1. `RECAP_PUBLISH_PROVIDER=x` in the production environment (X is the only
+   wired provider), then redeploy.
+2. `X_CLIENT_ID` / `X_CLIENT_SECRET` from the X developer app, as an OAuth 2.0
+   confidential client. Set `X_OAUTH_REDIRECT_URI` when the deploy origin is
+   not the apex domain — X matches it byte for byte.
+3. **Connect X** in that panel. Be signed into X as the SCL posting account in
+   the same browser first: the consent screen binds the token to whoever is
+   logged in there, and a token for the wrong account is not recoverable.
+
+The panel then shows the handle, the granted scopes and the renewal time.
+Missing `media` is called out separately because the connection can still post
+text while being unable to upload the graphic. `SocialToken.lastError` surfaces
+there too — non-null means a human must re-authorize.
+
+Confirm the whole chain with **Run now** on a schedule rather than waiting for
+the cron.
+
 ### Rendering and publishing
 
 All card types use the site’s SCL trophy in the masthead. The server renderer uses the studio drawing code with native Canvas2D paths and locally registered font weights. The offline sample script uses synthetic records and local images. It does not run a schedule or publish a post. Provider configuration and posting behavior are handled separately in `src/lib/recap-publisher.ts`.
 
 ## Files
 
-| File                                           | Role                                                                    |
-| ---------------------------------------------- | ----------------------------------------------------------------------- |
-| `src/lib/admin-recaps.ts`                      | Pure logic: options, labels, captions, schedule due-ness, row filtering |
-| `src/lib/admin-recap-graphic.ts`               | Canvas renderer for all three graphics                                  |
-| `src/lib/queries/admin-recaps.ts`              | Board + honors payload (`getAdminRecapPayload`)                         |
-| `src/lib/queries/recap-schedules.ts`           | Schedule list, soft-failing before the migration                        |
-| `src/lib/actions/recap-schedule.action.ts`     | Create / update / pause / delete                                        |
-| `src/lib/recap-publisher.ts`                   | Provider abstraction; refuses to claim a post                           |
-| `src/lib/recap-schedule-runner.ts`             | The cron's work                                                         |
-| `src/app/api/admin/recaps/route.ts`            | Admin-gated board reads for filter changes                              |
-| `src/app/api/cron/recap-schedules/route.ts`    | Cron entry point                                                        |
-| `src/app/(admin)/admin/recaps/page.tsx`        | The tab                                                                 |
-| `src/components/scl/admin-recap-studio.tsx`    | Generator + captions + sharing                                          |
-| `src/components/scl/admin-recap-schedules.tsx` | Schedule list + form                                                    |
+| File                                            | Role                                                                    |
+| ----------------------------------------------- | ----------------------------------------------------------------------- |
+| `src/lib/admin-recaps.ts`                       | Pure logic: options, labels, captions, schedule due-ness, row filtering |
+| `src/lib/admin-recap-graphic.ts`                | Canvas renderer for all three graphics                                  |
+| `src/lib/queries/admin-recaps.ts`               | Board + honors payload (`getAdminRecapPayload`)                         |
+| `src/lib/queries/recap-schedules.ts`            | Schedule list, soft-failing before the migration                        |
+| `src/lib/actions/recap-schedule.action.ts`      | Create / update / pause / delete                                        |
+| `src/lib/recap-publisher.ts`                    | Provider abstraction; refuses to claim a post                           |
+| `src/lib/queries/recap-publishing.ts`           | Readiness of the publishing chain, and the one blocker left             |
+| `src/lib/recap-publishing-notices.ts`           | Owner-facing wording for the OAuth callback's `?x=` codes               |
+| `src/components/scl/admin-recap-publishing.tsx` | Automatic posting panel: steps, connection detail, Connect X            |
+| `src/lib/recap-schedule-runner.ts`              | The cron's work                                                         |
+| `src/app/api/admin/recaps/route.ts`             | Admin-gated board reads for filter changes                              |
+| `src/app/api/cron/recap-schedules/route.ts`     | Cron entry point                                                        |
+| `src/app/(admin)/admin/recaps/page.tsx`         | The tab                                                                 |
+| `src/components/scl/admin-recap-studio.tsx`     | Generator + captions + sharing                                          |
+| `src/components/scl/admin-recap-schedules.tsx`  | Schedule list + form                                                    |
