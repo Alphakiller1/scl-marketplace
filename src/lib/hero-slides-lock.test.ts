@@ -37,10 +37,10 @@ test("hero CTA language remains owner-locked", () => {
       {
         id: "verify",
         eyebrow: "Track & Verify",
-        title: "Sell, track, & verify your predictions",
+        title: "Track. Verify. Build Your Winning Reputation.",
         cta: "Track your record",
         href: "/signup",
-        body: "Log verified plays, earn a public rank others can check, and keep payments on your own storefront. SCL does not process payments.",
+        body: "Every pick deserves a public record. Log your plays, track your performance, and build a transparent, verifiable track record that your followers can independently inspect. Even sell your picks through your own SCL storefront!",
       },
     ],
   );

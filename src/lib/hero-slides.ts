@@ -28,8 +28,8 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     id: "verify",
     eyebrow: "Track & Verify",
-    title: "Sell, track, & verify your predictions",
-    body: "Log verified plays, earn a public rank others can check, and keep payments on your own storefront. SCL does not process payments.",
+    title: "Track. Verify. Build Your Winning Reputation.",
+    body: "Every pick deserves a public record. Log your plays, track your performance, and build a transparent, verifiable track record that your followers can independently inspect. Even sell your picks through your own SCL storefront!",
     href: "/signup",
     cta: "Track your record",
   },
