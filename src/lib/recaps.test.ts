@@ -5,6 +5,7 @@ import {
   defaultRecapOptions,
   isRecapDate,
   recapDay,
+  RECAP_CALENDAR_DAY_LIMIT,
   recapPickCount,
   recapRange,
   RECAP_PICK_MINIMUM,
@@ -451,5 +452,107 @@ test("the pick log names a play by its selection and a parlay by its shape", () 
   assert.deepEqual(
     list.map((p) => p.selection),
     ["Davion Mitchell Over 21.5 Points + Assists", "3-leg parlay", "SPREAD"],
+  );
+});
+
+test("a calendar covers a month, a rolling span, or set dates", () => {
+  const cal = { ...defaultRecapOptions(data.today), kind: "calendar" as const };
+  // A month is unchanged: the whole month, whatever today is.
+  assert.deepEqual(recapRange({ ...cal, month: "2026-11" }, data.today), [
+    "2026-11-01",
+    "2026-11-30",
+  ]);
+  // A span is N completed slate days ending yesterday, the same rule every
+  // other rolling window uses.
+  assert.deepEqual(recapRange({ ...cal, calendarSpan: "14" }, "2026-12-09"), [
+    "2026-11-25",
+    "2026-12-08",
+  ]);
+  assert.deepEqual(recapRange({ ...cal, calendarSpan: "56" }, "2026-12-09"), [
+    "2026-10-14",
+    "2026-12-08",
+  ]);
+  // Set dates work on a calendar too, and are validated like any other.
+  assert.deepEqual(
+    recapRange(
+      { ...cal, calendarSpan: "custom", from: "2026-11-02", to: "2026-11-15" },
+      "2026-12-09",
+    ),
+    ["2026-11-02", "2026-11-15"],
+  );
+  assert.throws(() =>
+    recapRange(
+      { ...cal, calendarSpan: "custom", from: "2026-11-15", to: "2026-11-02" },
+      "2026-12-09",
+    ),
+  );
+  assert.throws(() =>
+    recapRange(
+      { ...cal, calendarSpan: "custom", from: "2026-11-02", to: "2027-01-01" },
+      "2026-12-09",
+    ),
+  );
+  // Longer than the grid can hold keeps the most recent days rather than
+  // drawing cells too small for a date and its units.
+  const [start, end] = recapRange(
+    { ...cal, calendarSpan: "custom", from: "2026-01-01", to: "2026-11-30" },
+    "2026-12-09",
+  );
+  assert.equal(end, "2026-11-30");
+  assert.equal(start, "2026-10-06");
+  assert.equal(
+    summarizeRecap(
+      { ...data, today: "2026-12-09" },
+      { ...cal, calendarSpan: "custom", from: "2026-01-01", to: "2026-11-30" },
+    ).days.length,
+    RECAP_CALENDAR_DAY_LIMIT,
+  );
+});
+test("a calendar span numbers its days from their own months", () => {
+  const cal = {
+    ...defaultRecapOptions("2026-12-09"),
+    kind: "calendar" as const,
+    calendarSpan: "custom" as const,
+    from: "2026-10-29",
+    to: "2026-11-03",
+  };
+  const { days, title } = summarizeRecap({ ...data, today: "2026-12-09" }, cal);
+  // Six cells, numbered 29, 30, 31, 1, 2, 3. Before this the grid placed a
+  // cell by its day number, so the second month landed on the first.
+  assert.deepEqual(
+    days.map((d) => [d.date, d.day]),
+    [
+      ["2026-10-29", 29],
+      ["2026-10-30", 30],
+      ["2026-10-31", 31],
+      ["2026-11-01", 1],
+      ["2026-11-02", 2],
+      ["2026-11-03", 3],
+    ],
+  );
+  assert.equal(title, "Oct 29 – Nov 3 2026");
+  // Inside one month the month name is not repeated.
+  assert.equal(
+    summarizeRecap(
+      { ...data, today: "2026-12-09" },
+      {
+        ...cal,
+        from: "2026-11-01",
+        to: "2026-11-28",
+      },
+    ).title,
+    "Nov 1 – 28 2026",
+  );
+  // A month still reads as its month, not as a range.
+  assert.equal(
+    summarizeRecap(
+      { ...data, today: "2026-12-09" },
+      {
+        ...cal,
+        calendarSpan: "month",
+        month: "2026-11",
+      },
+    ).title,
+    "November 2026",
   );
 });

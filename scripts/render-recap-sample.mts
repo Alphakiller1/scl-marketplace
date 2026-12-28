@@ -122,6 +122,20 @@ const honors = [
 const data = { today, rows, honors, honorsPeriodLabel: "November 2026" };
 
 for (const format of ADMIN_RECAP_FORMATS) {
+  for (const span of ["28", "56"] as const) {
+    const options = {
+      ...defaultRecapOptions(today),
+      sport: "NBA",
+      kind: "calendar" as const,
+      calendarSpan: span,
+      format,
+    };
+    const result = await renderRecapServer(cap, options, "NBA", offline);
+    await writeFile(
+      join(output, "calendar-" + span + "d-" + format + ".png"),
+      result.png,
+    );
+  }
   for (const kind of ["performance", "calendar", "picks"] as const) {
     const options = {
       ...defaultRecapOptions(today),
@@ -149,4 +163,4 @@ for (const format of ADMIN_RECAP_FORMATS) {
     }
   }
 }
-console.log("Rendered 24 sample PNGs in " + output);
+console.log("Rendered 30 sample PNGs in " + output);

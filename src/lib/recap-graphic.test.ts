@@ -1241,3 +1241,55 @@ test("only the performance recap sits on artwork", async () => {
     assert.deepEqual(requested.calendar, []);
   });
 });
+
+test("a calendar span draws every day once, even across a month boundary", async () => {
+  await withStubbedImage(async () => {
+    for (const format of ["square", "portrait", "story"] as const) {
+      const data = sampleData(
+        Array.from({ length: 56 }, (_, i) => {
+          const date = new Date(Date.parse("2026-12-08T12:00:00Z"));
+          date.setUTCDate(date.getUTCDate() - i);
+          return {
+            date: date.toISOString().slice(0, 10),
+            sport: "NBA",
+            outcome: "WIN" as const,
+            verified: true,
+            units: 1,
+            profitUnits: 0.91,
+            selection: "Boston Celtics -3.5",
+          };
+        }),
+      );
+      const { canvas, texts } = probe();
+      const options = {
+        ...defaultRecapOptions(data.today),
+        kind: "calendar" as const,
+        calendarSpan: "56" as const,
+        sport: "NBA",
+        format,
+      };
+      const summary = summarizeRecap(data, options);
+      assert.equal(summary.days.length, 56);
+      await renderRecap(canvas, data, options, summary, "NBA");
+      // Every cell draws its own day number. Before this the grid placed a
+      // cell by that number rather than by its place in the span, so the
+      // second month landed on the first and 25 days never drew at all.
+      const numbers = summary.days.map((d) => String(d.day));
+      const drawn = texts.filter((t) => numbers.includes(t.value));
+      assert.equal(drawn.length, 56, format + ": every day needs a cell");
+      // Nine rows of seven: each row shares a baseline, and no two rows do.
+      const rows = new Set(drawn.map((t) => t.y));
+      assert.equal(rows.size, 9, format + ": 56 days span nine week rows");
+      const disclaimer = texts.find((t) => t.value.startsWith("Historical"))!;
+      assert(
+        Math.max(...drawn.map((t) => t.y)) < disclaimer.y - 40,
+        format + ": the last week must clear the footer",
+      );
+      if (format === "story")
+        assert(disclaimer.y < canvas.height - 250, "story reply-bar reserve");
+      // The headline is the range, not a month name that would be a lie.
+      assert(texts.some((t) => t.value === "OCT 14 – DEC 8 2026"));
+      assert(texts.some((t) => t.value === "NBA / CALENDAR RECAP"));
+    }
+  });
+});

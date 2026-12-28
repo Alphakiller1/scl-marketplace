@@ -135,3 +135,54 @@ test("settings saved before the pick log existed still restore", () => {
       null,
     );
 });
+
+test("a calendar restores its span, and an older one still restores as a month", () => {
+  const span = {
+    ...defaultRecapOptions("2026-12-09"),
+    kind: "calendar" as const,
+    calendarSpan: "custom" as const,
+    from: "2026-11-02",
+    to: "2026-11-29",
+  };
+  assert.deepEqual(
+    readRecapSettings(JSON.stringify(span), "2026-12-09"),
+    span,
+    "a calendar carries custom dates through calendarSpan, not period",
+  );
+  // A calendar saved before spans existed covered a month. The field is
+  // defaulted rather than required, so it must still restore as one
+  // instead of silently becoming a rolling grid.
+  const older = {
+    ...defaultRecapOptions("2026-12-09"),
+    kind: "calendar" as const,
+    month: "2026-10",
+  } as Partial<ReturnType<typeof defaultRecapOptions>>;
+  delete older.calendarSpan;
+  const restored = readRecapSettings(JSON.stringify(older), "2026-12-09");
+  assert.equal(restored?.calendarSpan, "month");
+  assert.equal(restored?.month, "2026-10");
+  assert.deepEqual(recapRange(restored!, "2026-12-09"), [
+    "2026-10-01",
+    "2026-10-31",
+  ]);
+  // The filename follows the days covered, not the month picker's leftover.
+  assert.equal(
+    recapExportName("@my capper", span, { start: span.from, end: span.to }),
+    "scl-my-capper-all-calendar-2026-11-02-to-2026-11-29-portrait.png",
+  );
+  assert.equal(
+    recapExportName("@my capper", restored!, {
+      start: "2026-10-01",
+      end: "2026-10-31",
+    }),
+    "scl-my-capper-all-calendar-2026-10-portrait.png",
+  );
+  // A span the schema does not know is a corrupt payload, not a default.
+  assert.equal(
+    readRecapSettings(
+      JSON.stringify({ ...span, calendarSpan: "365" }),
+      "2026-12-09",
+    ),
+    null,
+  );
+});

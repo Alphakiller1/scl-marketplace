@@ -144,8 +144,7 @@ export async function renderRecap(
   if (o.visible.roi)
     fields.push({ label: "ROI", value: formatRoi(roi), numeric: roi });
   if (picks) drawPicks(design, data, logo, s, sport, fields, o);
-  else if (calendar)
-    drawCalendar(design, data, logo, s, sport, fields, o.visible.units);
+  else if (calendar) drawCalendar(design, data, logo, s, sport, fields, o);
   else {
     const start = size(424, 527, 800),
       block = start - begin;
@@ -202,15 +201,19 @@ function drawCalendar(
   s: RecapSummary,
   sport: string,
   fields: Metric[],
-  showUnits: boolean,
+  o: RecapOptions,
 ) {
+  const showUnits = o.visible.units;
+  const month = o.calendarSpan === "month";
   const { size, txt, begin, foot, identity, rect, metrics } = design;
   const side = size(74, 88, 109);
   const stacked = design.needsIdentityRow(data, logo, side);
   const hero = size(176, 240, 325),
     mid = begin + hero / 2;
   txt(
-    [sport, "MONTHLY RECAP"].filter(Boolean).join(" / "),
+    [sport, month ? "MONTHLY RECAP" : "CALENDAR RECAP"]
+      .filter(Boolean)
+      .join(" / "),
     57,
     mid - size(59, 77, 100),
     size(22, 24, 28),
@@ -225,7 +228,9 @@ function drawCalendar(
     s.title.toUpperCase(),
     54,
     mid - 1,
-    size(94, 111, 128),
+    // A span headline is a date range, not a word: at the month's size it
+    // would be fitted down so far that it no longer reads as the headline.
+    month ? size(94, 111, 128) : size(62, 73, 84),
     OG.text,
     "display",
     700,
@@ -287,8 +292,14 @@ function drawCalendar(
       112,
       2,
     );
-  for (const day of s.days) {
-    const i = day.day - 1 + first,
+  /*
+   * Positioned by its place in the span, not by its date. A span that
+   * crosses a month boundary repeats day numbers - 31 then 1 - and
+   * indexing on those stacked the second month on top of the first and
+   * left the rest of the grid empty.
+   */
+  for (const [at, day] of s.days.entries()) {
+    const i = at + first,
       left = 56 + (cw + gap) * (i % 7),
       y = gridY + Math.floor(i / 7) * step + gap,
       ch = step - gap;
