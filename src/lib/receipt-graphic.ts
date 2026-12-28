@@ -73,7 +73,7 @@ export async function renderReceipt(
       : r.outcome === "LOSS"
         ? OG.lossOnTint
         : OG.text;
-  const heading = single ? "BET RECEIPT" : title.toUpperCase();
+  const heading = single ? "PICK RECEIPT" : title.toUpperCase();
   const slideLabel =
     slides.length > 1 ? `  ·  ${page + 1}/${slides.length}` : "";
   const hero = size(185, 245, 338);

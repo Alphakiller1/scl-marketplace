@@ -1,4 +1,4 @@
-# Sharing bet receipts
+# Sharing pick receipts
 
 Open Share receipt on a logged single or parlay in New Pick, Recent Plays or My Picks. Each successfully logged single in a batch has its own button. The preview is private to the owner. The image includes the selections, so check the audience before sharing a pending play.
 
