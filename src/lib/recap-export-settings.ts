@@ -3,6 +3,7 @@ import {
   defaultRecapOptions,
   recapRange,
   RECAP_PERIODS,
+  RECAP_CALENDAR_SPANS,
   RECAP_PICK_LIMIT,
   RECAP_PICK_MINIMUM,
   type RecapOptions,
@@ -25,6 +26,11 @@ const recapSettingsSchema = z.object({
     .min(RECAP_PICK_MINIMUM)
     .max(Math.max(...Object.values(RECAP_PICK_LIMIT)))
     .default(6),
+  // Also defaulted: a calendar saved before spans existed covered a month,
+  // and must still restore as one rather than silently become a 30-day grid.
+  calendarSpan: z
+    .enum(RECAP_CALENDAR_SPANS.map(([key]) => key))
+    .default("month"),
   // No `date`: the owners made the period and as-of date compulsory, so the
   // toggle is gone. Zod strips the key, which lets a setting saved before
   // that change restore instead of being thrown away.
@@ -47,9 +53,12 @@ export function readRecapSettings(
     const options = parsed.data;
     recapRange(options, today);
     const defaults = defaultRecapOptions(today);
-    // A pick log carries a period too, custom dates included; only the
-    // month calendar has no period of its own.
-    const custom = options.kind !== "calendar" && options.period === "custom";
+    // Both a pick log and a calendar can carry custom dates; they just ask
+    // for them through different fields.
+    const custom =
+      options.kind === "calendar"
+        ? options.calendarSpan === "custom"
+        : options.period === "custom";
     return {
       ...options,
       month: options.kind === "calendar" ? options.month : defaults.month,
@@ -73,9 +82,12 @@ export function recapExportName(
       .replace(/^-+|-+$/g, "")
       .slice(0, 80);
   const period =
-    options.kind === "calendar"
+    // A calendar names its month only while it draws one. A span's `month`
+    // is whatever the picker was last left on, which has nothing to do
+    // with the days the card covers.
+    options.kind === "calendar" && options.calendarSpan === "month"
       ? options.month
-      : options.period === "all"
+      : options.kind !== "calendar" && options.period === "all"
         ? `career-through-${summary.end}`
         : summary.start === summary.end
           ? summary.start

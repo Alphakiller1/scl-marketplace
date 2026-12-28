@@ -23,6 +23,8 @@ import {
 import { SPORTS } from "@/lib/constants";
 import { sportLabel } from "@/lib/legacy-sport-records";
 import {
+  RECAP_CALENDAR_DAY_LIMIT,
+  RECAP_CALENDAR_SPANS,
   RECAP_PERIODS,
   RECAP_PICK_LIMIT,
   RECAP_PICK_MINIMUM,
@@ -107,6 +109,19 @@ export function RecapStudio({ data }: { data: RecapData }) {
         : pickShown < pickAsk
           ? `This timeframe has ${pickShown === 1 ? "1 settled pick" : `${pickShown} settled picks`} for ${label}, so the card shows ${pickShown === 1 ? "that one" : `all ${pickShown}`}.`
           : `Newest first, ${pickAsk} of ${pickCeiling} this size can hold.`;
+  /*
+   * What the calendar grid will actually cover. A span longer than the cap
+   * keeps its most recent days rather than drawing cells too small to hold
+   * a date above its units, and the capper is told before they export.
+   */
+  const spanDays =
+    summary && options.kind === "calendar" ? summary.days.length : 0;
+  const spanNote =
+    options.calendarSpan === "month"
+      ? "One cell per day of the chosen month."
+      : spanDays === RECAP_CALENDAR_DAY_LIMIT
+        ? `The grid covers ${RECAP_CALENDAR_DAY_LIMIT} days — the most it can hold and stay readable — ending ${summary?.end ?? "yesterday"}.`
+        : `The grid covers ${spanDays} ${spanDays === 1 ? "day" : "days"}, up to ${RECAP_CALENDAR_DAY_LIMIT}.`;
   const generatedCaption = summary
       ? recapCaption(data, options, summary, label)
       : "",
@@ -371,23 +386,86 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <label
-                    htmlFor="recap-month"
-                    className="text-sm font-semibold"
-                  >
-                    Calendar month
+                  <label htmlFor="recap-span" className="text-sm font-semibold">
+                    Days covered
                   </label>
-                  <input
-                    id="recap-month"
-                    type="month"
+                  <select
+                    id="recap-span"
                     className={field}
-                    max={data.today.slice(0, 7)}
-                    value={options.month}
-                    onInput={(e) => update({ month: e.currentTarget.value })}
-                    onChange={(e) => update({ month: e.target.value })}
-                  />
+                    value={options.calendarSpan}
+                    aria-describedby="recap-span-note"
+                    onChange={(e) =>
+                      update({
+                        calendarSpan: e.target
+                          .value as RecapOptions["calendarSpan"],
+                      })
+                    }
+                  >
+                    {RECAP_CALENDAR_SPANS.map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  {options.calendarSpan === "month" ? (
+                    <>
+                      <label htmlFor="recap-month" className="text-sm">
+                        Month
+                      </label>
+                      <input
+                        id="recap-month"
+                        type="month"
+                        className={field}
+                        max={data.today.slice(0, 7)}
+                        value={options.month}
+                        onInput={(e) =>
+                          update({ month: e.currentTarget.value })
+                        }
+                        onChange={(e) => update({ month: e.target.value })}
+                      />
+                    </>
+                  ) : null}
+                  <p
+                    id="recap-span-note"
+                    className="text-muted-foreground text-sm"
+                  >
+                    {spanNote}
+                  </p>
                 </div>
               )}
+              {options.kind === "calendar" &&
+              options.calendarSpan === "custom" ? (
+                <div className="grid gap-3 sm:grid-cols-2 @min-[60rem]/main:grid-cols-1">
+                  <div>
+                    <label htmlFor="recap-span-from" className="text-sm">
+                      Start date
+                    </label>
+                    <input
+                      id="recap-span-from"
+                      type="date"
+                      className={field}
+                      value={options.from}
+                      max={data.today}
+                      onInput={(e) => update({ from: e.currentTarget.value })}
+                      onChange={(e) => update({ from: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="recap-span-to" className="text-sm">
+                      End date
+                    </label>
+                    <input
+                      id="recap-span-to"
+                      type="date"
+                      className={field}
+                      value={options.to}
+                      max={data.today}
+                      onInput={(e) => update({ to: e.currentTarget.value })}
+                      onChange={(e) => update({ to: e.target.value })}
+                    />
+                  </div>
+                </div>
+              ) : null}
               {options.kind !== "calendar" && options.period === "custom" ? (
                 <div className="grid gap-3 sm:grid-cols-2 @min-[60rem]/main:grid-cols-1">
                   <div>
