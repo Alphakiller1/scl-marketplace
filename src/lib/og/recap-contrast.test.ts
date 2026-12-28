@@ -73,6 +73,14 @@ const PAIRS: [string, string, string, number][] = [
   ["calendar win units", OG.win, RECAP_CALENDAR.winCell, 4.5],
   ["calendar loss units", OG.lossOnTint, RECAP_CALENDAR.lossCell, 4.5],
   ["calendar push units", OG.text, RECAP_CALENDAR.pushCell, 4.5],
+  // The pick log draws its rows straight on the panel backdrop rather than
+  // in tinted cells, and marks a push with grey rather than the calendar's
+  // white, so these four pairs are the log's own.
+  ["pick log date", OG.mutedData, RECAP_CALENDAR.backdrop, 4.5],
+  ["pick log selection", OG.text, RECAP_CALENDAR.backdrop, 4.5],
+  ["pick log units won", OG.win, RECAP_CALENDAR.backdrop, 4.5],
+  ["pick log units lost", OG.lossOnTint, RECAP_CALENDAR.backdrop, 4.5],
+  ["pick log push mark", OG.push, RECAP_CALENDAR.pushCell, 4.5],
   ["calendar summary label", OG.pinkText, RECAP_CALENDAR.backdrop, 4.5],
   ["calendar month heading", OG.text, RECAP_CALENDAR.backdrop, 3],
   ["calendar handle", OG.text, RECAP_CALENDAR.backdrop, 4.5],

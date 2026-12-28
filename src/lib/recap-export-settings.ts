@@ -3,18 +3,28 @@ import {
   defaultRecapOptions,
   recapRange,
   RECAP_PERIODS,
+  RECAP_PICK_LIMIT,
+  RECAP_PICK_MINIMUM,
   type RecapOptions,
   type RecapSummary,
 } from "@/lib/recaps";
 
 const recapSettingsSchema = z.object({
-  kind: z.enum(["performance", "calendar"]),
+  kind: z.enum(["performance", "calendar", "picks"]),
   period: z.enum(RECAP_PERIODS.map(([key]) => key)),
   sport: z.string().min(1).max(80),
   month: z.string(),
   from: z.string(),
   to: z.string(),
   format: z.enum(["portrait", "square", "story"]),
+  // Defaulted, not required: a setting saved before the pick log existed
+  // carries no count, and should restore rather than be thrown away.
+  picks: z
+    .number()
+    .int()
+    .min(RECAP_PICK_MINIMUM)
+    .max(Math.max(...Object.values(RECAP_PICK_LIMIT)))
+    .default(6),
   // No `date`: the owners made the period and as-of date compulsory, so the
   // toggle is gone. Zod strips the key, which lets a setting saved before
   // that change restore instead of being thrown away.
@@ -37,8 +47,9 @@ export function readRecapSettings(
     const options = parsed.data;
     recapRange(options, today);
     const defaults = defaultRecapOptions(today);
-    const custom =
-      options.kind === "performance" && options.period === "custom";
+    // A pick log carries a period too, custom dates included; only the
+    // month calendar has no period of its own.
+    const custom = options.kind !== "calendar" && options.period === "custom";
     return {
       ...options,
       month: options.kind === "calendar" ? options.month : defaults.month,

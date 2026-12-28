@@ -11,8 +11,10 @@ import {
 import { recapIdentity } from "@/lib/recap-design";
 import {
   defaultRecapOptions,
+  RECAP_PICK_LIMIT,
   summarizeRecap,
   type RecapData,
+  type RecapOptions,
   type RecapPosition,
 } from "@/lib/recaps";
 import { computeCapperStats } from "@/lib/stats";
@@ -81,6 +83,7 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           verified: true,
           units: 1,
           profitUnits: 0.91,
+          selection: "Boston Celtics -3.5",
         },
       ],
       career: computeCapperStats([]),
@@ -509,6 +512,7 @@ test("an oversized panel value shrinks to fit instead of being condensed", async
         verified: true,
         units: 1,
         profitUnits: outcome === "WIN" ? 0.91 : outcome === "LOSS" ? -1 : 0,
+        selection: "Boston Celtics -3.5",
         key: i,
       }));
       const data = sampleData(positions);
@@ -554,6 +558,7 @@ test("the sport never takes a panel, because the headline already carries it", a
         verified: true,
         units: 1,
         profitUnits: outcome === "WIN" ? 0.91 : -1,
+        selection: "Boston Celtics -3.5",
       })),
     );
     const base = defaultRecapOptions(data.today);
@@ -607,6 +612,7 @@ test("every calendar month length clears the footer and fills its canvas", async
             verified: true,
             units: 1,
             profitUnits: 0.91,
+            selection: "Boston Celtics -3.5",
           },
         ]);
         const { canvas, texts } = probe();
@@ -660,6 +666,7 @@ test("the identity plate takes the logo's shape instead of letterboxing it", asy
       verified: true,
       units: 1,
       profitUnits: 0.91,
+      selection: "Boston Celtics -3.5",
     },
   ]);
   const options = defaultRecapOptions(data.today);
@@ -818,6 +825,7 @@ test("the initials tile is the same colour the site's avatar would paint", async
           verified: true,
           units: 1,
           profitUnits: 0.91,
+          selection: "Boston Celtics -3.5",
         },
       ]),
       name,
@@ -909,12 +917,14 @@ test("the calendar key names a break-even day only when the month has one", asyn
     verified: true,
     units: 1,
     profitUnits: 0,
+    selection: "Boston Celtics -3.5",
   };
   const win: RecapPosition = {
     ...push,
     date: "2026-08-01",
     outcome: "WIN",
     profitUnits: 0.91,
+    selection: "Boston Celtics -3.5",
   };
   async function key(positions: RecapPosition[]) {
     const texts: string[] = [];
@@ -1037,5 +1047,197 @@ test("the card names a capper once, and keeps a real name over the handle", () =
   assert.deepEqual(recapIdentity({ name: "  ", handle: "chaseanalytics" }), {
     name: "@chaseanalytics",
     handle: "",
+  });
+});
+
+/** A clipped row keeps its opening, so rows are matched on that. */
+const stem = (value: string) => value.slice(0, 11);
+const LOG_PICKS = [
+  "Boston Celtics -3.5",
+  "Jayson Tatum Over 27.5 Points",
+  "3-leg parlay",
+  "Shai Gilgeous-Alexander Over 32.5 Points + Rebounds + Assists",
+  "Under 221.5",
+  "Minnesota Timberwolves ML",
+];
+function logData() {
+  return sampleData(
+    LOG_PICKS.map((selection, i) => {
+      const outcome = (i % 3 === 1 ? "LOSS" : i % 3 === 2 ? "PUSH" : "WIN") as
+        | "WIN"
+        | "LOSS"
+        | "PUSH";
+      return {
+        // Newest last in the fixture, so a card that fails to sort shows it.
+        date: `2026-12-0${i + 1}`,
+        sport: "NBA",
+        outcome,
+        verified: true,
+        units: 1,
+        profitUnits: outcome === "WIN" ? 0.91 : outcome === "LOSS" ? -1 : 0,
+        selection,
+      };
+    }),
+  );
+}
+async function drawLog(
+  format: "square" | "portrait" | "story",
+  patch: Partial<RecapOptions> = {},
+  data = logData(),
+) {
+  const { canvas, texts } = probe();
+  const options = {
+    ...defaultRecapOptions(data.today),
+    kind: "picks" as const,
+    period: "all" as const,
+    sport: "NBA",
+    format,
+    picks: 6,
+    ...patch,
+  };
+  await renderRecap(
+    canvas,
+    data,
+    options,
+    summarizeRecap(data, options),
+    "NBA",
+  );
+  return { texts, canvas, options };
+}
+
+test("the pick log lists each pick once, newest first, at one type size", async () => {
+  await withStubbedImage(async () => {
+    for (const format of ["square", "portrait", "story"] as const) {
+      const { texts } = await drawLog(format);
+      const stems = LOG_PICKS.map(stem);
+      const rows = texts.filter((t) => stems.includes(stem(t.value)));
+      assert.equal(rows.length, 6, `${format}: every pick should draw once`);
+      // Newest first: the fixture's last entry is its most recent date.
+      assert.deepEqual(
+        rows.map((r) => stem(r.value)),
+        [...stems].reverse(),
+        format + ": picks must read newest first",
+      );
+      assert.deepEqual(
+        [...rows].sort((a, b) => a.y - b.y).map((r) => r.value),
+        rows.map((r) => r.value),
+        format + ": row order must match the drawing order",
+      );
+      // One size for the whole table. Fitting each row to its own column
+      // width would make a long pick smaller than the one above it.
+      assert.equal(
+        new Set(rows.map((r) => r.size)).size,
+        1,
+        format + ": rows must share one type size",
+      );
+      const marks = texts.flatMap((t, at) =>
+        ["W", "L", "P"].includes(t.value) ? [at] : [],
+      );
+      assert.deepEqual(
+        marks.map((at) => texts[at]!.value),
+        ["P", "L", "W", "P", "L", "W"],
+        format + ": each row carries its own result mark",
+      );
+      // The units are drawn straight after the mark, so a row cannot show
+      // one pick's result beside another pick's return.
+      assert.deepEqual(
+        marks.map((at) => texts[at + 1]!.value),
+        ["0U", "-1U", "+0.91U", "0U", "-1U", "+0.91U"],
+        format + ": each row carries its own net units",
+      );
+      for (const head of ["DATE", "PICK", "RESULT", "UNITS"])
+        assert(
+          texts.some((t) => t.value === head),
+          format + ": missing " + head,
+        );
+      assert(
+        texts.some((t) => t.value === "LAST 6 SETTLED PICKS"),
+        format + ": the card must say how many picks it lists",
+      );
+    }
+  });
+});
+test("a pick too long for its column is cut, not shrunk", async () => {
+  await withStubbedImage(async () => {
+    const { texts } = await drawLog("square");
+    const long = texts.find((t) => t.value.startsWith("Shai Gilgeous"));
+    assert(long, "the long pick should still draw");
+    assert(
+      long.value.endsWith("\u2026"),
+      "a pick wider than its column is cut with an ellipsis",
+    );
+    // Short picks are never touched, so the cut is the column's doing.
+    assert(texts.some((t) => t.value === "Under 221.5"));
+  });
+});
+test("the pick log fills its frame and clears the footer in every format", async () => {
+  await withStubbedImage(async () => {
+    for (const format of ["square", "portrait", "story"] as const) {
+      const { texts, canvas } = await drawLog(format, {
+        picks: RECAP_PICK_LIMIT[format],
+      });
+      const stems = LOG_PICKS.map(stem);
+      const rows = texts.filter((t) => stems.includes(stem(t.value)));
+      assert.equal(rows.length, 6, format + ": the window holds six picks");
+      const disclaimer = texts.find((t) => t.value.startsWith("Historical"))!;
+      const last = Math.max(...rows.map((r) => r.y));
+      assert(
+        last < disclaimer.y - 40,
+        `${format}: the last row sits ${disclaimer.y - last}px above the disclaimer`,
+      );
+      // A story reserves its bottom ~250px for Instagram's reply bar.
+      if (format === "story")
+        assert(
+          disclaimer.y < canvas.height - 250,
+          `story: the disclaimer must clear the reply bar, at ${canvas.height - disclaimer.y}px`,
+        );
+    }
+  });
+});
+test("a pick log with nothing settled says so instead of drawing an empty table", async () => {
+  await withStubbedImage(async () => {
+    const { texts } = await drawLog("portrait", {}, sampleData([]));
+    assert(texts.some((t) => t.value === "No settled picks in this window"));
+    assert(texts.some((t) => t.value === "DATE"));
+    assert(!texts.some((t) => ["W", "L", "P"].includes(t.value)));
+    // The card still names itself and still carries its footer.
+    assert(texts.some((t) => t.value === "PICK LOG"));
+    assert(texts.some((t) => t.value.startsWith("Historical")));
+  });
+});
+test("only the performance recap sits on artwork", async () => {
+  await withStubbedImage(async () => {
+    const requested: Record<string, string[]> = {};
+    const data = logData();
+    for (const kind of ["performance", "picks", "calendar"] as const) {
+      requested[kind] = [];
+      const { canvas } = probe();
+      const options = {
+        ...defaultRecapOptions(data.today),
+        kind,
+        sport: "NBA",
+        period: "all" as const,
+      };
+      await renderRecap(
+        canvas,
+        data,
+        options,
+        summarizeRecap(data, options),
+        "NBA",
+        undefined,
+        async (source: string) => {
+          requested[kind]!.push(source);
+          throw Error("no artwork in this test");
+        },
+      );
+    }
+    // A dense table of small type over a stadium photograph costs
+    // legibility and buys nothing, so the log draws flat like the calendar.
+    assert(
+      requested.performance!.some((source) => source.includes("basketball")),
+      "the performance recap asks for its sport artwork",
+    );
+    assert.deepEqual(requested.picks, []);
+    assert.deepEqual(requested.calendar, []);
   });
 });
