@@ -126,6 +126,35 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          { key: "Reporting-Endpoints", value: 'scl-policy="/api/csp-report"' },
+          // Start with document boundaries. Script policy needs a separate review
+          // of streaming, inline theme setup, analytics and cached public HTML.
+          {
+            key: "Content-Security-Policy-Report-Only",
+            value: [
+              "base-uri 'self'",
+              "object-src 'none'",
+              "frame-ancestors 'self'",
+              "report-uri /api/csp-report",
+              "report-to scl-policy",
+            ].join("; "),
+          },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       {
