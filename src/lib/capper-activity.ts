@@ -3,6 +3,7 @@
  * Counts positions of record (straight plays + parlays), not parlay legs.
  */
 
+import { etMonthStart } from "@/lib/et-day";
 import { asDate } from "@/lib/format";
 
 export type CapperActivitySummary = {
@@ -49,9 +50,7 @@ export function computeCapperActivity(
 ): CapperActivitySummary {
   const t3 = now.getTime() - 3 * DAY_MS;
   const t14 = now.getTime() - 14 * DAY_MS;
-  const monthStart = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
-  ).getTime();
+  const monthStart = etMonthStart(now).getTime();
 
   let last3Days = 0;
   let last14Days = 0;

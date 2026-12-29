@@ -114,7 +114,7 @@ export function buildProfileChartSeries(
   return Object.fromEntries(
     PROFILE_CHART_WINDOWS.map(({ key }) => {
       const scoped =
-        key === "ytd" && ytdOpening !== 0 && snapshot
+        key === "ytd" && baseline.ytdUnits != null && snapshot
           ? plays.filter(
               (play) => play.createdAt.getTime() > snapshot.getTime(),
             )

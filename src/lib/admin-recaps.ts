@@ -149,15 +149,15 @@ export function adminRecapRangeLabel(
    * And a rolling window closed on `now` minus 24 hours read in UTC, which
    * names today rather than yesterday once the clock is past 7pm ET.
    */
-  // The start instants are not all built on the same clock: `1d` is an ET
-  // midnight, while the rolling and calendar windows are UTC-anchored
-  // upstream in `leaderboardWindowStart`. Naming the start by its UTC day is
-  // what the board has always shown, and this label is not the place to move
-  // anyone's scope — so only the close end changes here.
+  // Calendar boards include today's results from the first instant of the
+  // period. A "through yesterday" label would be backwards on day one.
+  const calendar = window === "month" || window === "year";
   const startYmd = `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, "0")}-${String(start.getUTCDate()).padStart(2, "0")}`;
-  const closeYmd = end
-    ? etYmd(new Date(end.getTime() - 1))
-    : etYmd(etDayBounds(-1, now).start);
+  const closeYmd = calendar
+    ? etYmd(now)
+    : end
+      ? etYmd(new Date(end.getTime() - 1))
+      : etYmd(etDayBounds(-1, now).start);
   const day = (ymd: string) => {
     const [, m, d] = ymd.split("-").map(Number);
     return `${MONTH_ABBR[m - 1]} ${d}`;

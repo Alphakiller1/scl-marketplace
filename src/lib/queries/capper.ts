@@ -3,6 +3,7 @@ import { parlayReportingSport } from "@/lib/parlay-sport";
 
 import { cache } from "react";
 
+import { etYmd } from "@/lib/et-day";
 import { cachedQuery } from "@/lib/cached-query";
 import {
   leaderboardSlateInstant,
@@ -53,6 +54,7 @@ import {
 import {
   getAllTimeLegacyBaseline,
   getYtdLegacyBaseline,
+  ytdSnapshotRows,
   legacySnapshotCapturedAt,
   profileLegacyRecordWhere,
 } from "@/lib/legacy-all-time";
@@ -536,9 +538,12 @@ const loadPublicCapperByHandle = cache(async function loadPublicCapperByHandle(
   const legacyRows =
     legacyResult.status === "fulfilled" ? legacyResult.value : [];
   const allTimeBaseline = getAllTimeLegacyBaseline(legacyRows);
-  const ytdBaseline = getYtdLegacyBaseline(legacyRows);
-  const legacySnapshotAt = legacySnapshotCapturedAt(legacyRows);
   const scopedNow = new Date();
+  const ytdRows = ytdSnapshotRows(legacyRows, scopedNow);
+  const ytdBaseline = getYtdLegacyBaseline(ytdRows, scopedNow);
+  const legacySnapshotAt = ytdBaseline
+    ? legacySnapshotCapturedAt(ytdRows)
+    : null;
 
   let chartRows: ProfilePosition[] = [];
   if (chartResult.status === "fulfilled") {
@@ -579,7 +584,7 @@ const loadPublicCapperByHandle = cache(async function loadPublicCapperByHandle(
     // both are built from these same positions and the same baselines.
     chartSeries = buildProfileChartSeries(chartRows, scopedNow, 120, {
       allUnits: allTimeBaseline?.units ?? capper.legacyBaselineUnits ?? 0,
-      ytdUnits: ytdBaseline?.units ?? 0,
+      ytdUnits: ytdBaseline?.units,
       legacySnapshotAt,
     });
     // Sport-filtered series stay receipt-only — legacy baselines are all-sports.
@@ -691,9 +696,7 @@ const loadPublicCapperByHandle = cache(async function loadPublicCapperByHandle(
 
   // YTD keeps the old site's own by-sport year page beside the receipts logged
   // since the export, matching how its headline figure is built.
-  const ytdAssembled = assembleLegacySportTable(
-    legacyRows.filter((row) => row.scope === "CURRENT_YEAR"),
-  );
+  const ytdAssembled = assembleLegacySportTable(ytdRows);
   const ytdBySport = ytdBaseline
     ? mergeCareerSportRecords({
         legacyBySport: ytdAssembled.bySport,
@@ -748,7 +751,7 @@ const loadPublicCapperByHandle = cache(async function loadPublicCapperByHandle(
  * `createdAt`/`eventStartsAt`) and the JSON cache returns those as strings.
  */
 const getCachedPublicCapperByHandle = cachedQuery(
-  async (handle: string) => loadPublicCapperByHandle(handle),
+  async (handle: string, _etDay: string) => loadPublicCapperByHandle(handle),
   // v2 intentionally abandons partial profile payloads cached before metadata
   // stopped launching a competing full hydration on cold requests.
   ["public-capper-by-handle-v8"],
@@ -761,6 +764,6 @@ export const getPublicCapperByHandle = cache(
   ): Promise<PublicCapper | null> {
     const normalized = resolveLegacyHandleAlias(handle).toLowerCase();
     if (!normalized) return null;
-    return getCachedPublicCapperByHandle(normalized);
+    return getCachedPublicCapperByHandle(normalized, etYmd(new Date()));
   },
 );

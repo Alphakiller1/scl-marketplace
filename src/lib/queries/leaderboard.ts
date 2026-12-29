@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import type { Outcome } from "@prisma/client";
 
+import { etYmd } from "@/lib/et-day";
 import { cachedQuery } from "@/lib/cached-query";
 import { withTransientDatabaseRetry } from "@/lib/database-retry";
 import { prisma } from "@/lib/prisma";
@@ -44,6 +45,9 @@ import {
   allTimeLegacyRecordWhere,
   carriedResultsFromLegacyRows,
   legacySnapshotCapturedAt,
+  profileLegacyRecordWhere,
+  getYtdLegacyBaseline,
+  ytdSnapshotRows,
   lifetimeGradedSample,
   sportTableLegacyRecordWhere,
   statsBaselineFromLegacyRows,
@@ -80,9 +84,10 @@ async function fetchRankableProfiles(
   filters: LeaderboardFilters,
   clvReady: boolean,
   capperIds?: string[],
+  now = new Date(),
 ) {
-  const playWindow = leaderboardPlayDateFilter(filters.window);
-  const parlayWindow = leaderboardParlayDateFilter(filters.window);
+  const playWindow = leaderboardPlayDateFilter(filters.window, now);
+  const parlayWindow = leaderboardParlayDateFilter(filters.window, now);
   const activityCutoff = publicCapperActivityCutoff();
   const excludeTest = await prismaExcludeTestHandlesLive();
 
@@ -160,12 +165,15 @@ async function fetchRankableProfiles(
       legacyRecords: {
         where: {
           ...(filters.sport === "ALL"
-            ? allTimeLegacyRecordWhere
+            ? filters.window === "year"
+              ? profileLegacyRecordWhere
+              : allTimeLegacyRecordWhere
             : sportTableLegacyRecordWhere),
           sport: filters.sport === "ALL" ? "ALL" : filters.sport,
         },
         select: {
           scope: true,
+          sport: true,
           capturedAt: true,
           wins: true,
           losses: true,
@@ -313,6 +321,7 @@ function summarize(
   applyBaseline: boolean,
   lifetimeGradedPositions?: LifetimeGradedByCapper,
   filterSport = "ALL",
+  ytdAt?: Date,
 ): CapperSummary | null {
   const username = p.user.username;
   if (!username) return null;
@@ -356,10 +365,18 @@ function summarize(
       }),
   ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
-  const legacyBaseline = baselineFor(p, applyBaseline);
-  const snapshotAt = applyBaseline
-    ? legacySnapshotCapturedAt(p.legacyRecords)
-    : null;
+  // Use the same export and overlap rule as the profile. The residual and
+  // previous years are retained solely for the lifetime sample on YTD.
+  const snapshotRows = ytdAt
+    ? ytdSnapshotRows(p.legacyRecords, ytdAt)
+    : p.legacyRecords;
+  const legacyBaseline = ytdAt
+    ? getYtdLegacyBaseline(snapshotRows, ytdAt, filterSport)
+    : baselineFor(p, applyBaseline);
+  const snapshotAt =
+    applyBaseline || legacyBaseline
+      ? legacySnapshotCapturedAt(snapshotRows)
+      : null;
   const countedPositions = snapshotAt
     ? positions.filter((row) => row.createdAt.getTime() > snapshotAt.getTime())
     : positions;
@@ -401,8 +418,7 @@ function summarize(
 
   // Carried-over results count toward the track record whatever window is
   // selected — they are a settled history, not something that happened this
-  // week. `legacyBaseline` is window-aware (all-time only), so sum every
-  // all-time year row rather than reading only PRE_IMPORT.
+  // week. Exclude the overlapping YTD snapshot from the lifetime calculation.
   const carriedResults = carriedResultsFromLegacyRows(p.legacyRecords);
   const lifetimeGraded = lifetimeGradedSample({
     windowSettled: stats.settled,
@@ -600,13 +616,14 @@ async function loadLeaderboardResult(filters: LeaderboardFilters): Promise<{
   unranked: CapperSummary[];
   failed: boolean;
 }> {
+  const now = new Date();
   let profiles: ProfileRow[];
   let lifetimeGraded: LifetimeGradedByCapper = new Map();
   try {
     profiles = await withTransientDatabaseRetry(
       async () => {
         const clvReady = await hasClvColumns();
-        return fetchRankableProfiles(filters, clvReady);
+        return fetchRankableProfiles(filters, clvReady, undefined, now);
       },
       { label: "leaderboard read" },
     );
@@ -621,7 +638,13 @@ async function loadLeaderboardResult(filters: LeaderboardFilters): Promise<{
 
   const cappers = profiles
     .map((p) =>
-      summarize(p, filters.window === "all", lifetimeGraded, filters.sport),
+      summarize(
+        p,
+        filters.window === "all",
+        lifetimeGraded,
+        filters.sport,
+        filters.window === "year" ? now : undefined,
+      ),
     )
     .filter((c): c is CapperSummary => c !== null);
 
@@ -646,7 +669,7 @@ const getCachedLeaderboardResult = cachedQuery(
     const filters = JSON.parse(cacheKey) as LeaderboardFilters;
     return loadLeaderboardResult(filters);
   },
-  ["leaderboard-result-v2"],
+  ["leaderboard-result-v3"],
   {
     revalidate: LEADERBOARD_CACHE_SECONDS,
     tags: ["leaderboard"],
@@ -663,6 +686,9 @@ export const getLeaderboardResult = cache(async function getLeaderboardResult(
 }> {
   const filters = { ...DEFAULT_FILTERS, ...options };
   const cacheKey = JSON.stringify({
+    etDay: ["1d", "year", "month"].includes(filters.window)
+      ? etYmd(new Date())
+      : undefined,
     sport: filters.sport,
     window: filters.window,
     sort: filters.sort,

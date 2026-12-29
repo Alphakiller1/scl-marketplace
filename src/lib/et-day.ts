@@ -95,3 +95,7 @@ export function etYearStart(now = new Date()): Date {
   const year = etYmd(now).slice(0, 4);
   return startOfEtYmd(`${year}-01-01`);
 }
+
+export function etMonthStart(now = new Date()): Date {
+  return startOfEtYmd(etYmd(now).slice(0, 7) + "-01");
+}

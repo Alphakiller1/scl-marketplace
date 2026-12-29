@@ -7,6 +7,7 @@ import {
 } from "@/lib/verification";
 import { cache } from "react";
 
+import { etYmd } from "@/lib/et-day";
 import { cachedQuery } from "@/lib/cached-query";
 import { UNIT_MIN } from "@/lib/constants";
 import { withTransientDatabaseRetry } from "@/lib/database-retry";
@@ -37,7 +38,7 @@ const SETTLED = ["WIN", "LOSS", "PUSH"] as const;
  * leaderboard scans in parallel, which exhausted the 5-connection pool and
  * turned award pages into errors.
  */
-async function loadHonors(): Promise<HonorAward[]> {
+async function loadHonors(_etMonth: string): Promise<HonorAward[]> {
   const since = new Date(Date.UTC(HONORS_LEGACY_YEAR + 1, 0, 1) - 86_400_000);
   const excludeTest = await prismaExcludeTestHandlesLive();
   const profiles = await withTransientDatabaseRetry(
@@ -180,7 +181,7 @@ export const getAllHonors = cache(async function getAllHonors(): Promise<
   HonorAward[]
 > {
   try {
-    return await getCachedHonors();
+    return await getCachedHonors(etYmd(new Date()).slice(0, 7));
   } catch (error) {
     console.error("[honors] awards unavailable", error);
     return [];

@@ -1,3 +1,4 @@
+import { etYmd } from "@/lib/et-day";
 import type { LegacyRecordScope } from "@prisma/client";
 
 import { LEGACY_RECORD_ALL_SPORTS } from "@/lib/schemas/legacy-records.schema";
@@ -91,6 +92,7 @@ export function getAllTimeLegacyBaseline(
 export function getYtdLegacyBaseline(
   rows: Array<{
     scope: LegacyRecordScope;
+    capturedAt: Date | null;
     sport?: string;
     wins: number;
     losses: number;
@@ -98,13 +100,27 @@ export function getYtdLegacyBaseline(
     unitsRisked: unknown;
     unitsNet: unknown;
   }>,
+  now: Date,
+  sport = "ALL",
 ): StatsBaseline | null {
   return statsBaselineFromLegacyRows(
-    rows.filter(
-      (row) =>
-        row.scope === "CURRENT_YEAR" &&
-        (row.sport ?? LEGACY_RECORD_ALL_SPORTS) === LEGACY_RECORD_ALL_SPORTS,
+    ytdSnapshotRows(rows, now).filter(
+      (row) => (row.sport ?? LEGACY_RECORD_ALL_SPORTS) === sport,
     ),
+  );
+}
+
+/** CURRENT_YEAR names the year at export. Never carry a missing or stale date. */
+export function ytdSnapshotRows<
+  T extends { scope: LegacyRecordScope; capturedAt: Date | null },
+>(rows: T[], now: Date): T[] {
+  const year = etYmd(now).slice(0, 4);
+  return rows.filter(
+    (row) =>
+      row.scope === "CURRENT_YEAR" &&
+      row.capturedAt &&
+      row.capturedAt <= now &&
+      etYmd(row.capturedAt).slice(0, 4) === year,
   );
 }
 
@@ -204,10 +220,21 @@ export function statsBaselineFromLegacyRows(
 }
 
 export function carriedResultsFromLegacyRows(
-  rows: Array<{ wins: number; losses: number; pushes: number }>,
+  rows: Array<{
+    wins: number;
+    losses: number;
+    pushes: number;
+    scope?: LegacyRecordScope;
+    sport?: string;
+  }>,
 ): number {
+  // All-sports YTD also loads the overlapping export. The lifetime sample
+  // already counts imported receipts and the PRE_IMPORT residual.
   return rows.reduce(
-    (total, row) => total + row.wins + row.losses + row.pushes,
+    (total, row) =>
+      row.scope === "CURRENT_YEAR" && row.sport === LEGACY_RECORD_ALL_SPORTS
+        ? total
+        : total + row.wins + row.losses + row.pushes,
     0,
   );
 }

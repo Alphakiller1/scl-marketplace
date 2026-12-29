@@ -1,12 +1,12 @@
 import type { Outcome } from "@prisma/client";
 
 import { LEADERBOARD_SORTS, SPORT_KEYS } from "@/lib/constants";
-import { etDayBounds } from "@/lib/et-day";
+import { etDayBounds, etMonthStart, etYearStart } from "@/lib/et-day";
 import type { CapperSummary } from "@/lib/mock";
 import { hasSignal } from "@/lib/sample";
 import { CROSS_SPORTS } from "@/lib/parlay-sport";
 
-/** Compact Rank-mode time scopes (year kept for URL back-compat only). */
+/** Compact Rank-mode time scopes (calendar scopes use Eastern time). */
 export const LEADERBOARD_WINDOWS = [
   { key: "1d", label: "1D", longLabel: "Yesterday's Results" },
   { key: "7d", label: "7D", longLabel: "Past 7 Days" },
@@ -133,10 +133,10 @@ export function leaderboardWindowStart(
 ): Date | null {
   if (window === "all") return null;
   if (window === "year") {
-    return new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+    return etYearStart(now);
   }
   if (window === "month") {
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    return etMonthStart(now);
   }
 
   const days = Number(window.replace("d", ""));
