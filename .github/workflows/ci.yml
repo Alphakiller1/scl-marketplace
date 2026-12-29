@@ -45,8 +45,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Grading regression tests
-        run: npx tsx --test src/lib/admin-grading*.test.ts src/lib/grading*.test.ts src/lib/schemas/grading-correction.schema.test.ts src/lib/results/*.test.ts
+      - name: Full application and release regression tests
+        run: npm test
 
       - name: Build
         run: npm run build
