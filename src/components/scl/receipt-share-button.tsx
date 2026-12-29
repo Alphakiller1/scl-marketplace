@@ -34,7 +34,7 @@ export function ReceiptShareButton({ kind, id }: ReceiptRef) {
         <DialogContent className="max-h-[92dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-2xl">
           <div className="pr-7">
             <DialogTitle className="scl-display text-2xl">
-              Share bet receipt
+              Share pick receipt
             </DialogTitle>
             <DialogDescription>
               Preview your PNG and edit the caption. Nothing posts
