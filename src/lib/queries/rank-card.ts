@@ -31,7 +31,7 @@ import {
  * actually played, and a window is skipped when the capper has nothing in it.
  */
 async function loadRankPlacements(
-  userId: string,
+  capperId: string,
   sports: readonly string[],
 ): Promise<RankPlacement[]> {
   const boards: { window: LeaderboardWindow; sport: string }[] = [];
@@ -53,7 +53,7 @@ async function loadRankPlacements(
       const placements: RankPlacement[] = [];
       for (const category of RANK_CARD_CATEGORIES) {
         const ordered = sortLeaderboard(result.cappers, category.key, "desc");
-        const index = ordered.findIndex((c) => c.id === userId);
+        const index = ordered.findIndex((c) => c.id === capperId);
         if (index < 0) continue;
         const me = ordered[index];
         if (!me) continue;
@@ -98,10 +98,10 @@ export type RankPlacements = {
  * cross-sport board.
  */
 export const getRankPlacements = cache(async function getRankPlacements(
-  userId: string,
+  capperId: string,
   sports: readonly string[] = [],
 ): Promise<RankPlacements> {
   const unique = [...new Set(sports.filter(Boolean))].sort();
-  const placements = userId ? await loadRankPlacements(userId, unique) : [];
+  const placements = capperId ? await loadRankPlacements(capperId, unique) : [];
   return { placements, topN: RANK_CARD_TOP_N, minPicks: RANK_CARD_MIN_PICKS };
 });
