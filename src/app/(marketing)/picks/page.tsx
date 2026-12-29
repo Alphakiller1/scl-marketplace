@@ -12,6 +12,7 @@ import { getCachedPublicRecentPickRows } from "@/lib/queries/plays";
 import { joinPlaysToPublicPicks, publicFeedCappers } from "@/lib/public-picks";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/picks" },
   title: { absolute: "Latest picks · SCL" },
   description:
     "A chronological ledger of pick submissions, timestamped bet slips, and graded results.",

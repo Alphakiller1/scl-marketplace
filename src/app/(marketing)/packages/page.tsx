@@ -14,6 +14,7 @@ import {
 } from "@/lib/queries/store";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/packages" },
   title: "Packages",
   description:
     "Inspect public capper records alongside approved offers that open on external storefronts.",

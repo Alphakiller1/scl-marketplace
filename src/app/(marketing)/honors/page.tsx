@@ -13,6 +13,7 @@ import { getAllHonors, getFeaturedHonors } from "@/lib/queries/honors";
 import { getHonorsContent } from "@/lib/queries/honors-content";
 
 export const metadata = {
+  alternates: { canonical: "/honors" },
   title: "SCL Honors",
   description: "SCL award winners, qualification rules, and criteria.",
 };
