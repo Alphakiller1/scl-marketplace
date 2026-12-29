@@ -1,9 +1,12 @@
 /**
  * League identity + logos.
  *
- * Prefer self-hosted PNGs under `public/marks/leagues/` (pulled from ESPN's
- * public league-logo CDN for nominative UI attribution). Fall back to ESPN CDN
- * URLs, then SVG sport-icons / color initials via LeagueMark onError.
+ * A league that has a real logo shows it. Self-hosted PNGs under
+ * `public/marks/leagues/` are the actual league marks, pulled from ESPN's
+ * public CDN by `scripts/sync_league_marks.py` for nominative identification.
+ * Four sports have no single league logo (see LEAGUE_SVG_MARKS) and keep a
+ * drawn sport icon. Remote ESPN URLs, then colour initials, are the
+ * LeagueMark onError fallbacks.
  */
 
 import { SPORTS, type SportKey } from "@/lib/constants";
@@ -28,6 +31,17 @@ const ESPN_LEAGUE_STEM: Partial<Record<string, string>> = {
   NHL: "nhl",
   SOCCER: "mls",
   MMA: "ufc",
+  UFL: "ufl",
+  PGA: "pgatour",
+};
+
+/**
+ * Leagues whose mark ESPN serves from somewhere other than the leagues/500
+ * directory. Both college sports are identified by the NCAA roundel.
+ */
+const ESPN_LEAGUE_URL: Partial<Record<string, string>> = {
+  NCAAF: "https://a.espncdn.com/i/espn/misc_logos/500/ncaa.png",
+  NCAAB: "https://a.espncdn.com/i/espn/misc_logos/500/ncaa.png",
 };
 
 const LEAGUE_COLORS: Partial<Record<string, string>> = {
@@ -43,7 +57,10 @@ const LEAGUE_COLORS: Partial<Record<string, string>> = {
 };
 
 export function espnLeagueLogoUrl(key: string): string | undefined {
-  const stem = ESPN_LEAGUE_STEM[key.toUpperCase()];
+  const upper = key.toUpperCase();
+  const direct = ESPN_LEAGUE_URL[upper];
+  if (direct) return direct;
+  const stem = ESPN_LEAGUE_STEM[upper];
   if (!stem) return undefined;
   return `https://a.espncdn.com/i/teamlogos/leagues/500/${stem}.png`;
 }
