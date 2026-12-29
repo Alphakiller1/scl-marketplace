@@ -2,6 +2,8 @@ import {
   RANK_CARD_ALL_SPORTS,
   RANK_CARD_TOP_N,
   findPlacement,
+  placementFieldArc,
+  placementFieldShare,
   placementId,
   placementRankLabel,
   placementScopeLabel,
@@ -658,6 +660,83 @@ function pickDateLabel(date: string): string {
  * the publishable floor is 10 settled picks, so a win-rate rank can rest on
  * ten results and the reader is entitled to see that.
  */
+/*
+ * The place, drawn as a dial.
+ *
+ * The first cut set the numeral alone in the middle of a field three times
+ * its height and left the rest flat black: the claim was the dullest thing
+ * on a card whose only job is to carry it. The arc is not ornament - it is
+ * the two numbers already printed, rank and pool, drawn to scale, so #1 of
+ * 43 closes the ring and #19 of 24 visibly does not. It fills with the
+ * pink->blue brand ramp, the one gradient the design contract allows.
+ */
+function rankDial(
+  design: RecapDesign,
+  cx: number,
+  cy: number,
+  radius: number,
+  placement: RankPlacement,
+) {
+  const { x, ramp, txt } = design;
+  // Everything inside scales off the radius. Fixed type in a ring that
+  // resizes per format left the numeral swimming in the middle of the
+  // dial on portrait and crowding it on square.
+  const band = Math.round(radius * 0.088);
+  x.save();
+  // Two hairline halos give the dial an edge to sit against; a lone thin
+  // ring reads as a stray stroke on a flat field.
+  for (const [i, tint] of [OG.line, OG.line + "80"].entries()) {
+    x.beginPath();
+    x.arc(cx, cy, radius + band / 2 + radius * 0.07 * (i + 1), 0, Math.PI * 2);
+    x.lineWidth = 1.4;
+    x.strokeStyle = tint;
+    x.stroke();
+  }
+  x.beginPath();
+  x.arc(cx, cy, radius, 0, Math.PI * 2);
+  x.lineWidth = band;
+  x.strokeStyle = OG.line;
+  x.stroke();
+  const arc = placementFieldArc(placement);
+  if (arc > 0) {
+    x.beginPath();
+    // From twelve o'clock, clockwise - the direction a position is read.
+    x.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + arc * Math.PI * 2);
+    x.lineWidth = band;
+    x.lineCap = "round";
+    x.strokeStyle = ramp(cx - radius, cx + radius);
+    x.stroke();
+  }
+  x.restore();
+
+  const inner = radius * 2 - band * 2 - radius * 0.2;
+  txt(
+    "#" + placement.rank,
+    cx,
+    cy - radius * 0.09,
+    radius * 0.82,
+    OG.text,
+    "display",
+    700,
+    "center",
+    inner,
+  );
+  // The pool rides under the number inside the ring, so the whole claim -
+  // place, field, direction - resolves in one fixation instead of three.
+  txt(
+    "OF " + placement.pool + " RANKED",
+    cx,
+    cy + radius * 0.33,
+    Math.min(radius * 0.145, 28),
+    OG.mutedData,
+    "ui",
+    700,
+    "center",
+    inner,
+    2,
+  );
+}
+
 function drawRank(
   design: RecapDesign,
   data: RecapData,
@@ -666,7 +745,7 @@ function drawRank(
   others: RankPlacement[],
   fields: Metric[],
 ) {
-  const { size, txt, begin, foot, identity, metrics, rule, measure } = design;
+  const { size, txt, begin, foot, identity, metrics, rect, ramp } = design;
   const side = size(74, 88, 109);
   const perSport =
     placement.sport !== RANK_CARD_ALL_SPORTS ? placement.sport : "";
@@ -684,7 +763,7 @@ function drawRank(
     3,
   );
   // Identity rides the eyebrow line, which frees the whole middle of the
-  // card for the number. The other cards fill that space with artwork, a
+  // card for the place. The other cards fill that space with artwork, a
   // grid or a table; this one has only the claim, so the claim gets it.
   identity(data, logo, head, side, size(32, 37, 41), size(22, 23, 26), true);
 
@@ -693,82 +772,110 @@ function drawRank(
     summaryY = bottom - summaryH;
   const top = head + side / 2 + size(26, 34, 44);
   const extras = others.slice(0, 3);
-  const rowH = size(34, 40, 46);
-  // The trailing pad is what keeps the last row off the metric strip's
-  // top edge; without it they touch on the square format.
-  const extrasPad = size(22, 26, 30);
+  const rowH = size(46, 50, 56),
+    rowGap = size(8, 9, 10);
   const extrasH = extras.length
-    ? size(34, 40, 46) + extras.length * rowH + extrasPad
+    ? size(30, 34, 38) + extras.length * (rowH + rowGap) + size(16, 18, 22)
     : 0;
-  const field = summaryY - top - extrasH;
-  const mid = top + field / 2;
 
-  // The place, as large as the card can carry it.
-  const hero = size(188, 232, 280);
-  const num = "#" + placement.rank;
-  const numW = measure(num, hero, "display", 700);
-  txt(num, 540, mid + size(6, 8, 10), hero, OG.text, "display", 700, "center");
-  // "of 112" hangs off the number rather than sitting under it, so the field
-  // size is read as part of the claim and never as a separate statistic.
-  txt(
-    "of " + placement.pool,
-    540 + numW / 2 + size(16, 20, 24),
-    mid - size(18, 22, 26),
-    size(32, 38, 44),
-    OG.mutedData,
-    "data",
-    700,
-    "left",
-    size(230, 260, 290),
+  // The place sits on the same panel the metric strip uses - ink, hairline
+  // edge, brand bar across the top - so the card reads as stacked surfaces
+  // rather than one number adrift in black.
+  const plateY = top,
+    plateH = summaryY - top - extrasH - size(12, 16, 20);
+  rect(56, plateY, 968, plateH, OG.ink900 + "fa", 18, OG.line);
+  rect(76, plateY, 928, 4, ramp(76, 1004));
+
+  /*
+   * The block is centred in the plate, not pinned to its edges. Anchoring
+   * the category to the top and the scope to the bottom left a void either
+   * side of the dial on every format, which is the emptiness this card was
+   * redrawn to get rid of.
+   */
+  const share = placementFieldShare(placement);
+  const catH = size(30, 34, 40),
+    shareH = share == null ? 0 : size(22, 24, 27),
+    scopeH = size(21, 23, 26);
+  const gapCat = size(28, 32, 38),
+    gapShare = size(34, 40, 46),
+    gapScope = size(26, 30, 34);
+  const spare =
+    plateH -
+    size(40, 46, 54) * 2 -
+    catH -
+    gapCat -
+    (share == null ? 0 : gapShare + shareH) -
+    gapScope -
+    scopeH;
+  const radius = Math.max(
+    size(94, 104, 116),
+    Math.min(spare / 2, size(168, 188, 212)),
   );
-  txt(
-    "RANKED",
-    540 + numW / 2 + size(16, 20, 24),
-    mid + size(22, 26, 30),
-    size(20, 23, 26),
-    OG.mutedData,
-    "ui",
-    700,
-    "left",
-    size(230, 260, 290),
-    2,
-  );
+  const blockH =
+    catH +
+    gapCat +
+    radius * 2 +
+    (share == null ? 0 : gapShare + shareH) +
+    gapScope +
+    scopeH;
+  let cursor = plateY + (plateH - blockH) / 2;
   txt(
     rankCardCategoryHeadline(placement.category),
     540,
-    mid - hero / 2 - size(26, 32, 38),
-    size(34, 40, 46),
+    cursor + catH / 2,
+    catH,
     OG.text,
     "display",
     700,
     "center",
-    900,
+    880,
   );
+  cursor += catH + gapCat;
+  const cy = cursor + radius;
+  rankDial(design, 540, cy, radius, placement);
+  cursor += radius * 2;
+  if (share != null) {
+    cursor += gapShare;
+    txt(
+      "TOP " + share + "% OF THE FIELD",
+      540,
+      cursor + shareH / 2,
+      shareH,
+      OG.pinkText,
+      "ui",
+      700,
+      "center",
+      880,
+      2,
+    );
+    cursor += shareH;
+  }
+  cursor += gapScope;
   txt(
     [perSport, rankCardWindowLabel(placement.window).toUpperCase()]
       .filter(Boolean)
-      .join(" \u00b7 "),
+      .join(" · "),
     540,
-    mid + hero / 2 + size(28, 34, 40),
-    size(22, 25, 28),
+    cursor + scopeH / 2,
+    scopeH,
     OG.mutedData,
     "ui",
     700,
     "center",
-    900,
+    880,
     2,
   );
 
   // Everywhere else the capper also places. Listing them is honest in both
   // directions: it shows the full set of claims rather than one cherry, and
-  // it makes the chosen card's scope obviously one of several.
+  // it makes the chosen card's scope obviously one of several. Each gets a
+  // cell of its own - as bare rows they read as a log, not as credentials.
   if (extras.length) {
-    const listTop = summaryY - extrasH + size(10, 12, 14);
-    rule(56, listTop - size(16, 20, 24), 1024, listTop - size(16, 20, 24));
+    const listTop = summaryY - extrasH + size(6, 8, 10);
     txt(
       "ALSO TOP " + RANK_CARD_TOP_N,
       56,
-      listTop + size(6, 7, 8),
+      listTop,
       size(18, 20, 22),
       OG.mutedData,
       "ui",
@@ -778,28 +885,30 @@ function drawRank(
       2,
     );
     extras.forEach((extra, i) => {
-      const y = listTop + size(34, 40, 46) + i * rowH;
+      const y = listTop + size(26, 30, 34) + i * (rowH + rowGap);
+      rect(56, y, 968, rowH, OG.ink700, 12);
+      rect(74, y + rowH / 2 - size(11, 12, 13), 4, size(22, 24, 26), OG.pink);
       txt(
         placementRankLabel(extra),
-        56,
-        y,
-        size(22, 25, 28),
+        96,
+        y + rowH / 2,
+        size(23, 25, 28),
         OG.text,
         "data",
         700,
         "left",
-        240,
+        260,
       );
       txt(
         placementScopeLabel(extra),
-        1024,
-        y,
-        size(22, 25, 28),
+        994,
+        y + rowH / 2,
+        size(21, 23, 25),
         OG.mutedData,
         "ui",
         600,
         "right",
-        720,
+        620,
       );
     });
   }

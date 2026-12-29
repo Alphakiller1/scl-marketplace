@@ -153,6 +153,39 @@ export function findPlacement(
   return placements.find((p) => placementId(p) === id);
 }
 
+/**
+ * A field too small for a percentage to mean anything.
+ *
+ * "Top 50%" of a four-capper board is noise dressed as evidence, so below
+ * this the card prints the rank and the pool and says nothing more.
+ */
+export const RANK_CARD_MIN_POOL_FOR_SHARE = 10;
+
+/**
+ * Where this placement sits in its field, as a whole percent.
+ *
+ * Derived from the two numbers already printed on the card - the rank and
+ * the pool - so it adds no claim the board has not already made. Rounded
+ * UP, because rounding a rank down is the direction that flatters: #7 of
+ * 112 is "top 7%", never "top 6%".
+ */
+export function placementFieldShare(placement: RankPlacement): number | null {
+  const { rank, pool } = placement;
+  if (rank < 1 || pool < RANK_CARD_MIN_POOL_FOR_SHARE) return null;
+  return Math.min(100, Math.max(1, Math.ceil((rank / pool) * 100)));
+}
+
+/**
+ * The fraction of the field finishing at or below this placement, 0..1 - what
+ * the rank dial fills. #1 closes the ring; a rank at the foot of its board
+ * barely opens it, which is the point: the arc is the claim drawn to scale.
+ */
+export function placementFieldArc(placement: RankPlacement): number {
+  const { rank, pool } = placement;
+  if (pool < 1 || rank < 1) return 0;
+  return Math.min(1, Math.max(0, (pool - rank + 1) / pool));
+}
+
 /** "#7 of 112" — the pool is what stops a rank reading as bigger than it is. */
 export function placementRankLabel(placement: RankPlacement): string {
   return `#${placement.rank} of ${placement.pool}`;

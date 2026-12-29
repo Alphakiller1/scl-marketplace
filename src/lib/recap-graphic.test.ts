@@ -1357,10 +1357,14 @@ test("a rank card prints the place, the field it came from and the sample", asyn
       assert(values.includes("#7"), format + ": the place");
       // The pool is what stops "#7" reading as #7 of everyone on earth, and
       // the sample is what stops a ten-pick rank passing as a long record.
-      assert(values.includes("of 112"), format + ": the field size");
+      // Both ride inside the dial, under the place itself.
+      assert(values.includes("OF 112 RANKED"), format + ": the field size");
       assert(values.includes("48"), format + ": the settled sample");
       assert(values.includes("ROI"), format + ": the category");
       assert(values.includes("PAST 30 DAYS"), format + ": the window");
+      // The share is the dial drawn in words: 7 of 112 rounded up, so a
+      // reader who only sees the arc and a reader who reads the line agree.
+      assert(values.includes("TOP 7% OF THE FIELD"), format + ": the share");
       const disclaimer = texts.find((t) => t.value.startsWith("Historical"))!;
       assert(disclaimer, format + ": the disclaimer still draws");
       if (format === "story")
@@ -1405,7 +1409,7 @@ test("a rank card falls back to the best standing when the chosen one lapses", a
     });
     const values = texts.map((t) => t.value);
     assert(values.includes("#7"), "falls back to the best standing");
-    assert(values.includes("of 112"));
+    assert(values.includes("OF 112 RANKED"));
   });
 });
 
