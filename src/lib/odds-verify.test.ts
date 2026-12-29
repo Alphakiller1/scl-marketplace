@@ -251,6 +251,8 @@ test("expanded football boards carry props plus an owner-toggled game ladder", (
   assert.deepEqual(expandedBoardMarkets("NCAAB"), [
     "alternate_spreads",
     "alternate_totals",
+    "team_totals",
+    "alternate_team_totals",
     "h2h_h1",
     "spreads_h1",
     "alternate_spreads_h1",
@@ -266,6 +268,7 @@ test("expanded football boards carry props plus an owner-toggled game ladder", (
   assert.deepEqual(defaultExpandedBoardMarkets("NCAAB"), [
     "alternate_spreads",
     "alternate_totals",
+    "team_totals",
     "h2h_h1",
     "spreads_h1",
     "totals_h1",
