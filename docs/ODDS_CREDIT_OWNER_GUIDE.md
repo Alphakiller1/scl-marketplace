@@ -117,9 +117,11 @@ looks a week ahead — Saturday's card is buyable on Thursday, not only Friday
 afternoon.
 
 **NCAAB is enabled by default** for both Standard and Expanded coverage.
-Expanded NCAAB requests only **Alternate spreads** and **Alternate totals**, and
-the 200-event cap covers a full college-basketball slate instead of silently
-stopping after the first twenty games.
+Expanded NCAAB requests **Alternate spreads**, **Alternate totals**, **Team
+totals** and the first-half lines, and the 200-event cap covers a full college-basketball slate instead of silently
+stopping after the first twenty games. **Team totals — alternate** is off by
+default: adding it reserves 1,400 credits a run, so a per-run limit below that
+refuses every NCAAB expanded run. Raise the limit before switching it on.
 
 For **NFL Anytime Touchdown**, enable NFL, enable **Expanded** coverage, open
 **Player props**, and turn on **Anytime Touchdown**. The group-level **select

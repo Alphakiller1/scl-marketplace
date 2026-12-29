@@ -656,3 +656,41 @@ test("an NCAAB board without a first half reports the gap", () => {
   assert.ok(!withHalf.missing.includes(HALVES_GAP));
   assert.equal(withHalf.halves, 1);
 });
+
+test("NCAAB chases a missing team total but not an unrequested ladder", () => {
+  const ncaabEvent: OddsEvent = { ...event, id: "ncaab-tt", sport: "NCAAB" };
+  const wanted = ["team_totals"];
+  const duke: OddsSelection = {
+    ...selection("Team Total"),
+    selection: "Duke Blue Devils Over 78.5",
+    line: 78.5,
+  };
+
+  const without = summarizeEventMarketCoverage(
+    ncaabEvent,
+    [selection("Spread")],
+    "runtime_cache",
+    false,
+    wanted,
+  );
+  assert.deepEqual(without.missing, ["team totals"]);
+
+  const featuredOnly = summarizeEventMarketCoverage(
+    ncaabEvent,
+    [duke],
+    "runtime_cache",
+    false,
+    wanted,
+  );
+  assert.equal(featuredOnly.fullyCovered, true);
+
+  // Turning the ladder on restores the per-club rule.
+  const ladderOn = summarizeEventMarketCoverage(
+    ncaabEvent,
+    [duke],
+    "runtime_cache",
+    false,
+    ["team_totals", "alternate_team_totals"],
+  );
+  assert.deepEqual(ladderOn.missing, ["alternate team totals"]);
+});

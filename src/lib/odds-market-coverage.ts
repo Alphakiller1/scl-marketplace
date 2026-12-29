@@ -276,7 +276,12 @@ export function summarizeEventMarketCoverage(
   if (requestsTeamTotals(wanted)) {
     if (teamTotals === 0) {
       missing.push(TEAM_TOTALS_GAP);
-    } else if (teamTotalLadderClubs < 2) {
+    } else if (
+      // Same rule as the alternate spreads above: a sport that buys only the
+      // featured team total must not be chased for a ladder it never asked for.
+      wanted.includes(ALTERNATE_TEAM_TOTAL_MARKET_KEY) &&
+      teamTotalLadderClubs < 2
+    ) {
       // The ladder is judged PER CLUB. The rule this replaces counted distinct
       // lines across the whole game and called anything above two a ladder,
       // on the theory that the featured market prices one line per club. The
