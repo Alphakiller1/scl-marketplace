@@ -23,6 +23,9 @@ export const STOREFRONT_EMPTY_BODY =
 export const STOREFRONT_PAYMENT_DISCLAIMER =
   "SCL provides record transparency only. Payments and subscriptions are handled by third-party storefronts when a capper chooses to link one.";
 
+export const STOREFRONT_AFFILIATE_DISCLOSURE =
+  "SCL may earn a commission if you subscribe through this link.";
+
 export const STOREFRONT_OUTBOUND_MICROCOPY =
   "You are leaving SCL for a third-party storefront. SCL does not process payments or manage subscriptions.";
 

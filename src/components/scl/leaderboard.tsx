@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, Trophy } from "lucide-react";
+import { ArrowRight, ChevronDown, Trophy } from "lucide-react";
 
 import { CapperAvatar } from "@/components/scl/capper-avatar";
 import { CapperIdentityLabel } from "@/components/scl/capper-identity-label";
@@ -185,9 +185,7 @@ export function Leaderboard({
               >
                 Capper
               </th>
-              {/* No Package column: attribution is off until capper opt-in.
-                  The Buy control below stays — it is a purchase CTA, not a
-                  claim about which offer produced the record. */}
+              {/* Offer links go to the profile. Board results belong to the capper. */}
               <th scope="col" className="px-1.5 py-2 text-left font-semibold">
                 Sports
               </th>
@@ -212,7 +210,7 @@ export function Leaderboard({
                 scope="col"
                 className="w-14 px-1.5 py-2 text-center font-semibold"
               >
-                Buy
+                Offers
               </th>
             </tr>
           </thead>
@@ -475,15 +473,13 @@ function LeaderboardTableRow({
       <td className="px-1.5 py-2 text-center align-middle">
         {capper.publicOffers ? (
           <Link
-            href={capper.publicOffers.purchasePath}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={`/cappers/${capper.handle}#storefront`}
             prefetch={false}
             className="focus-visible:ring-ring hover:bg-surface-3 inline-flex size-11 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
-            aria-label={`Buy ${capper.publicOffers.featuredTitle} from @${capper.handle}`}
-            title={`Open ${capper.publicOffers.featuredTitle}`}
+            aria-label={`View packages from @${capper.handle}`}
+            title={`View packages from @${capper.handle}`}
           >
-            <ArrowUpRight className="size-4" aria-hidden />
+            <ArrowRight className="size-4" aria-hidden />
           </Link>
         ) : (
           <span className="text-muted-foreground">—</span>
@@ -594,16 +590,14 @@ export function LeaderboardMobileCard({
       </div>
       {capper.publicOffers ? (
         <Link
-          href={capper.publicOffers.purchasePath}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={`/cappers/${capper.handle}#storefront`}
           prefetch={false}
           className="scl-link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
         >
           {capper.publicOffers.count > 1
             ? `View ${capper.publicOffers.count} packages`
             : "View package"}
-          <ArrowUpRight className="size-4" aria-hidden />
+          <ArrowRight className="size-4" aria-hidden />
         </Link>
       ) : null}
     </article>
