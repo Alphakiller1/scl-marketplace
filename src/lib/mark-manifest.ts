@@ -1,30 +1,42 @@
 /**
  * Static manifest of self-hosted league/team marks under `public/marks/`.
  *
- * Major leagues: self-hosted PNGs pulled from ESPN public CDN.
- * Remaining sports: SVG sport-icons only when no PNG exists.
+ * A league that has a real logo uses it: the PNGs are the actual league marks,
+ * pulled from ESPN's public CDN by `scripts/sync_league_marks.py` for
+ * nominative identification. The drawn SVG sport icons from
+ * `generate_league_marks.py` are a fallback for the four sports below that
+ * have no single league logo to use.
  */
 
-/** Uppercase keys with a PNG in public/marks/leagues/ */
+/** Uppercase keys with a real league logo PNG in public/marks/leagues/ */
 export const LEAGUE_PNG_MARKS = new Set<string>([
-  "MLB",
+  "NFL",
   "NBA",
+  "MLB",
   "NHL",
   "WNBA",
   "SOCCER",
   "MMA",
-]);
-
-/** SVG marks — used when PNG plates read as white boxes on dark UI, or no PNG exists. */
-export const LEAGUE_SVG_MARKS = new Set<string>([
-  "NFL",
+  "UFL",
+  "PGA",
+  // Both college sports are identified by the NCAA roundel; ESPN publishes no
+  // separate per-division mark.
   "NCAAF",
   "NCAAB",
+]);
+
+/**
+ * Drawn sport icons, for sports with no real league logo to show.
+ *
+ * BOXING and TENNIS are not leagues — WBC/WBA/IBF/WBO and ATP/WTA each have
+ * their own mark and none identifies the sport. CFL and NASCAR do have real
+ * logos, but ESPN's CDN does not carry them; swap these out if a
+ * rights-cleared source is added, keeping the same filenames.
+ */
+export const LEAGUE_SVG_MARKS = new Set<string>([
   "CFL",
-  "UFL",
-  "BOXING",
   "NASCAR",
-  "PGA",
+  "BOXING",
   "TENNIS",
 ]);
 
@@ -114,7 +126,7 @@ export const TEAM_MARKS = new Set<string>([
 ]);
 
 /** Bump when replacing league mark binaries so CDN/browser caches refresh. */
-const LEAGUE_MARK_ASSET_VERSION = "6";
+const LEAGUE_MARK_ASSET_VERSION = "7";
 
 /** Bump when replacing sportsbook logo PNGs (scripts/sync_book_marks.py). */
 export const BOOK_MARK_ASSET_VERSION = "2";
