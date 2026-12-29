@@ -8,6 +8,7 @@
  * however flattering.
  */
 
+import { bareHandle } from "@/lib/identity";
 import type { LeaderboardWindow, LeaderboardSort } from "@/lib/leaderboard";
 import { LEADERBOARD_WINDOWS } from "@/lib/leaderboard";
 
@@ -163,4 +164,23 @@ export function placementScopeLabel(placement: RankPlacement): string {
   if (placement.sport !== RANK_CARD_ALL_SPORTS) parts.push(placement.sport);
   parts.push(rankCardWindowLabel(placement.window));
   return parts.join(" \u00b7 ");
+}
+
+/**
+ * Find a capper's row on a board.
+ *
+ * The join key is the handle, not an id. The leaderboard is built from
+ * `prisma.capperProfile`, so a board row's `id` is the CapperProfile id,
+ * while the recap pipeline works in User ids — comparing the two silently
+ * matched nobody and left the rank card greyed out for every capper. The
+ * handle is the public identity, it is unique, and both sides already have
+ * it, so it is the key that cannot drift.
+ */
+export function matchesHandle(
+  row: { handle?: string | null },
+  handle: string | null | undefined,
+): boolean {
+  const want = bareHandle(handle)?.toLowerCase();
+  const got = bareHandle(row.handle)?.toLowerCase();
+  return !!want && !!got && want === got;
 }

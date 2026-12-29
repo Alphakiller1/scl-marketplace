@@ -14,6 +14,7 @@ import {
   RANK_CARD_MIN_PICKS,
   RANK_CARD_TOP_N,
   isPublishablePlacement,
+  matchesHandle,
   sortPlacements,
   type RankPlacement,
 } from "@/lib/rank-card";
@@ -31,7 +32,7 @@ import {
  * actually played, and a window is skipped when the capper has nothing in it.
  */
 async function loadRankPlacements(
-  userId: string,
+  handle: string,
   sports: readonly string[],
 ): Promise<RankPlacement[]> {
   const boards: { window: LeaderboardWindow; sport: string }[] = [];
@@ -53,7 +54,7 @@ async function loadRankPlacements(
       const placements: RankPlacement[] = [];
       for (const category of RANK_CARD_CATEGORIES) {
         const ordered = sortLeaderboard(result.cappers, category.key, "desc");
-        const index = ordered.findIndex((c) => c.id === userId);
+        const index = ordered.findIndex((c) => matchesHandle(c, handle));
         if (index < 0) continue;
         const me = ordered[index];
         if (!me) continue;
@@ -93,15 +94,18 @@ export type RankPlacements = {
 };
 
 /**
- * Called only behind the capper session gate. `sports` should be the sports
- * this capper has settled picks in; passing none still checks the
- * cross-sport board.
+ * Called only behind the capper session gate.
+ *
+ * Keyed by handle, not user id: the board is built from CapperProfile rows,
+ * so its ids are profile ids and a user id matches none of them. `sports`
+ * should be the sports this capper has settled picks in; passing none still
+ * checks the cross-sport board.
  */
 export const getRankPlacements = cache(async function getRankPlacements(
-  userId: string,
+  handle: string,
   sports: readonly string[] = [],
 ): Promise<RankPlacements> {
   const unique = [...new Set(sports.filter(Boolean))].sort();
-  const placements = userId ? await loadRankPlacements(userId, unique) : [];
+  const placements = handle ? await loadRankPlacements(handle, unique) : [];
   return { placements, topN: RANK_CARD_TOP_N, minPicks: RANK_CARD_MIN_PICKS };
 });
