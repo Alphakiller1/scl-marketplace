@@ -6,6 +6,7 @@ import {
   RANK_CARD_TOP_N,
   findPlacement,
   isPublishablePlacement,
+  matchesHandle,
   placementId,
   placementRankLabel,
   placementScopeLabel,
@@ -91,5 +92,46 @@ test("the labels carry the pool and the scope, so a rank cannot read as bigger t
   assert.equal(
     placementScopeLabel(placement({ window: "30d", sport: "NBA" })),
     "ROI \u00b7 NBA \u00b7 Past 30 Days",
+  );
+});
+
+test("a capper is found on a board row by handle, never by id", () => {
+  // Board rows come from `prisma.capperProfile`, so `id` is the CapperProfile
+  // id while the recap pipeline holds a User id. Matching on ids silently
+  // found nobody and left the rank card greyed out for every capper; this
+  // asserts the join key is the handle, which both sides really share.
+  const row = {
+    id: "capper-profile-cuid",
+    name: "chase-analytics",
+    handle: "chase-analytics",
+  };
+  assert.ok(matchesHandle(row, "chase-analytics"));
+  assert.ok(!matchesHandle(row, "capper-profile-cuid"));
+  assert.ok(!matchesHandle(row, "user-cuid"));
+});
+
+test("handle matching ignores a leading @ and letter case on either side", () => {
+  assert.ok(matchesHandle({ handle: "@Chase-Analytics" }, "chase-analytics"));
+  assert.ok(matchesHandle({ handle: "chase-analytics" }, "@CHASE-ANALYTICS"));
+  // An absent handle on either side is never a match - not a match with "".
+  assert.ok(!matchesHandle({ handle: null }, "chase-analytics"));
+  assert.ok(!matchesHandle({ handle: "" }, ""));
+  assert.ok(!matchesHandle({ handle: "chase-analytics" }, ""));
+  assert.ok(!matchesHandle({ handle: "chase-analytics" }, undefined));
+});
+
+test("a board row only matches its own capper", () => {
+  const board = [
+    { id: "p1", handle: "alpha" },
+    { id: "p2", handle: "chase-analytics" },
+    { id: "p3", handle: "omega" },
+  ];
+  assert.equal(
+    board.findIndex((c) => matchesHandle(c, "@chase-analytics")),
+    1,
+  );
+  assert.equal(
+    board.findIndex((c) => matchesHandle(c, "nobody")),
+    -1,
   );
 });

@@ -59,9 +59,9 @@ export async function getRecapData(userId: string): Promise<RecapData> {
   const rankableSports = careerBySport
     .filter((row) => row.stats.settled >= RANK_CARD_MIN_PICKS)
     .map((row) => row.sport);
-  const { placements } = await getRankPlacements(userId, rankableSports);
   // Match the live profile after a rename, including on exported graphics.
   const handle = bareHandle(profile?.user.username) ?? "";
+  const { placements } = await getRankPlacements(handle, rankableSports);
   return {
     userId,
     name: handle || "SCL capper",
