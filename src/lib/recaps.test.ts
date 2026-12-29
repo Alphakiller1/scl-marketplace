@@ -76,6 +76,7 @@ const data: RecapData = {
     },
   ],
   hasLegacy: true,
+  placements: [],
 };
 test("recap windows use completed ET days across month, year and leap boundaries", () => {
   const o = defaultRecapOptions(data.today);

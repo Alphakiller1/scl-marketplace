@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  RANK_CARD_MIN_PICKS,
+  RANK_CARD_TOP_N,
+  findPlacement,
+  isPublishablePlacement,
+  placementId,
+  placementRankLabel,
+  placementScopeLabel,
+  sortPlacements,
+  type RankPlacement,
+} from "@/lib/rank-card";
+
+function placement(over: Partial<RankPlacement> = {}): RankPlacement {
+  return {
+    category: "roi",
+    window: "all",
+    sport: "ALL",
+    rank: 7,
+    pool: 112,
+    value: 22.4,
+    settled: 48,
+    record: { w: 30, l: 17, p: 1 },
+    units: 18.5,
+    roi: 22.4,
+    winPct: 63.8,
+    ...over,
+  };
+}
+
+test("a placement is publishable only inside the top N and above the floor", () => {
+  assert.ok(isPublishablePlacement(placement()));
+  assert.ok(isPublishablePlacement(placement({ rank: RANK_CARD_TOP_N })));
+  assert.ok(!isPublishablePlacement(placement({ rank: RANK_CARD_TOP_N + 1 })));
+  // rank 0 is the board's "building a record" — never a place.
+  assert.ok(!isPublishablePlacement(placement({ rank: 0 })));
+  assert.ok(
+    isPublishablePlacement(placement({ settled: RANK_CARD_MIN_PICKS })),
+  );
+  assert.ok(
+    !isPublishablePlacement(placement({ settled: RANK_CARD_MIN_PICKS - 1 })),
+  );
+});
+
+test("the sample floor is what stops a two-pick capper publishing #1", () => {
+  // The public board defaults to minPicks 0, so this case is reachable.
+  assert.ok(!isPublishablePlacement({ rank: 1, settled: 2 }));
+});
+
+test("the best standing sorts first", () => {
+  const sorted = sortPlacements([
+    placement({ rank: 12, category: "units" }),
+    placement({ rank: 3, category: "roi" }),
+    placement({ rank: 8, category: "winPct" }),
+  ]);
+  assert.deepEqual(
+    sorted.map((p) => p.rank),
+    [3, 8, 12],
+  );
+});
+
+test("at equal rank the cross-sport board beats one sport, then the longer window", () => {
+  const sorted = sortPlacements([
+    placement({ rank: 5, sport: "NBA", window: "all" }),
+    placement({ rank: 5, sport: "ALL", window: "7d" }),
+    placement({ rank: 5, sport: "ALL", window: "all" }),
+  ]);
+  assert.deepEqual(
+    sorted.map((p) => `${p.sport}/${p.window}`),
+    ["ALL/all", "ALL/7d", "NBA/all"],
+  );
+});
+
+test("placement ids round-trip and a stale id resolves to nothing", () => {
+  const p = placement({ category: "units", window: "30d", sport: "NBA" });
+  assert.equal(placementId(p), "units:30d:NBA");
+  assert.equal(findPlacement([p], "units:30d:NBA"), p);
+  assert.equal(findPlacement([p], "roi:30d:NBA"), undefined);
+  assert.equal(findPlacement([p], undefined), undefined);
+});
+
+test("the labels carry the pool and the scope, so a rank cannot read as bigger than it is", () => {
+  assert.equal(placementRankLabel(placement()), "#7 of 112");
+  assert.equal(
+    placementScopeLabel(placement({ window: "30d" })),
+    "ROI \u00b7 Past 30 Days",
+  );
+  // A per-sport standing names the sport; the cross-sport one does not.
+  assert.equal(
+    placementScopeLabel(placement({ window: "30d", sport: "NBA" })),
+    "ROI \u00b7 NBA \u00b7 Past 30 Days",
+  );
+});

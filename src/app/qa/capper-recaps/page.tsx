@@ -60,6 +60,7 @@ export default async function RecapsQaPage({
       stats: computeCapperStats(positions.filter((p) => p.sport === sport)),
     })),
     hasLegacy: false,
+    placements: [],
   };
   return (
     <>
