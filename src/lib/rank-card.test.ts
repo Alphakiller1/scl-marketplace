@@ -7,6 +7,8 @@ import {
   findPlacement,
   isPublishablePlacement,
   matchesHandle,
+  placementFieldArc,
+  placementFieldShare,
   placementId,
   placementRankLabel,
   placementScopeLabel,
@@ -134,4 +136,34 @@ test("a board row only matches its own capper", () => {
     board.findIndex((c) => matchesHandle(c, "nobody")),
     -1,
   );
+});
+
+test("the field share rounds against the capper and hides a field too small to describe", () => {
+  // Rounded UP: #7 of 112 is 6.25%, and the card says 7%, never 6%.
+  assert.equal(placementFieldShare(placement({ rank: 7, pool: 112 })), 7);
+  assert.equal(placementFieldShare(placement({ rank: 1, pool: 43 })), 3);
+  assert.equal(placementFieldShare(placement({ rank: 20, pool: 240 })), 9);
+  // Never "top 0%" - the leader of any field is still one of its members.
+  assert.equal(placementFieldShare(placement({ rank: 1, pool: 1000 })), 1);
+  // "Top 50% of six" is noise dressed as evidence, so nothing is printed.
+  assert.equal(placementFieldShare(placement({ rank: 3, pool: 6 })), null);
+  assert.equal(placementFieldShare(placement({ rank: 2, pool: 11 })), 19);
+});
+
+test("the dial arc closes only for a leader and never overflows", () => {
+  // #1 beats the whole field, so the ring closes.
+  assert.equal(placementFieldArc(placement({ rank: 1, pool: 43 })), 1);
+  // A rank deep in a big field must visibly NOT close it.
+  assert.ok(placementFieldArc(placement({ rank: 20, pool: 240 })) < 1);
+  assert.equal(placementFieldArc(placement({ rank: 3, pool: 6 })), 4 / 6);
+  // Last place still shows a sliver, and nothing ever leaves 0..1.
+  assert.equal(placementFieldArc(placement({ rank: 6, pool: 6 })), 1 / 6);
+  for (const p of [
+    placement({ rank: 0, pool: 0 }),
+    placement({ rank: 0, pool: 50 }),
+    placement({ rank: 80, pool: 50 }),
+  ]) {
+    const arc = placementFieldArc(p);
+    assert.ok(arc >= 0 && arc <= 1, String(arc));
+  }
 });
