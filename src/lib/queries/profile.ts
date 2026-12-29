@@ -8,6 +8,7 @@ export async function getCapperProfileByUserId(userId: string) {
   return prisma.capperProfile.findUnique({
     where: { userId },
     select: {
+      id: true,
       headline: true,
       bio: true,
       avatarUrl: true,

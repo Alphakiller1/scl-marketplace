@@ -59,7 +59,10 @@ export async function getRecapData(userId: string): Promise<RecapData> {
   const rankableSports = careerBySport
     .filter((row) => row.stats.settled >= RANK_CARD_MIN_PICKS)
     .map((row) => row.sport);
-  const { placements } = await getRankPlacements(userId, rankableSports);
+  // Leaderboard rows use CapperProfile.id. The account id only scopes the private reads.
+  const placements = profile
+    ? (await getRankPlacements(profile.id, rankableSports)).placements
+    : [];
   // Match the live profile after a rename, including on exported graphics.
   const handle = bareHandle(profile?.user.username) ?? "";
   return {
