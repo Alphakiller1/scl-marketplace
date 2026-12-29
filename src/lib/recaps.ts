@@ -1,4 +1,5 @@
 import { computeCapperStats, type CapperStats } from "@/lib/stats";
+import type { RankPlacement } from "@/lib/rank-card";
 
 export const RECAP_PERIODS = [
   ["yesterday", "Yesterday"],
@@ -97,9 +98,15 @@ export type RecapData = {
   career: CapperStats;
   careerBySport: { sport: string; stats: CapperStats }[];
   hasLegacy: boolean;
+  /**
+   * Leaderboard standings this capper may publish. Empty for everyone who
+   * is not top 20 somewhere, which is most cappers: the rank card is gated,
+   * not a default.
+   */
+  placements: RankPlacement[];
 };
 export type RecapOptions = {
-  kind: "performance" | "calendar" | "picks";
+  kind: "performance" | "calendar" | "picks" | "rank";
   period: RecapPeriod;
   sport: string;
   month: string;
@@ -110,6 +117,11 @@ export type RecapOptions = {
   picks: number;
   /** What a calendar card covers: a month, a rolling span, or set dates. */
   calendarSpan: RecapCalendarSpan;
+  /**
+   * Which standing a rank card publishes, as `placementId`. Empty means
+   * "the best one available", which is what the studio opens on.
+   */
+  placement: string;
   visible: {
     sport: boolean;
     units: boolean;
@@ -337,6 +349,7 @@ export function defaultRecapOptions(today: string): RecapOptions {
     format: "portrait",
     picks: 6,
     calendarSpan: "month",
+    placement: "",
     visible: { sport: true, units: true, record: true, roi: true },
   };
 }

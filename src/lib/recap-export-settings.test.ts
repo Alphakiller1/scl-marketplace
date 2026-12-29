@@ -186,3 +186,48 @@ test("a calendar restores its span, and an older one still restores as a month",
     null,
   );
 });
+
+test("a rank card restores, and a setting saved before rank cards existed still loads", () => {
+  const today = "2026-12-29";
+  const saved = JSON.stringify({
+    ...defaultRecapOptions(today),
+    kind: "rank",
+    placement: "roi:30d:ALL",
+  });
+  const restored = readRecapSettings(saved, today);
+  assert.equal(restored?.kind, "rank");
+  assert.equal(restored?.placement, "roi:30d:ALL");
+
+  // No `placement` key at all: the schema defaults it to "", which the card
+  // reads as "use my best current standing" rather than failing to restore.
+  const legacy = JSON.parse(saved) as Record<string, unknown>;
+  delete legacy.placement;
+  const older = readRecapSettings(JSON.stringify(legacy), today);
+  assert.equal(older?.kind, "rank");
+  assert.equal(older?.placement, "");
+});
+
+test("a rank export is named for its standing, not the timeframe picker", () => {
+  const today = "2026-12-29";
+  const summary = { start: "2026-01-01", end: today };
+  // The period here is deliberately wrong for the card: a rank card has no
+  // period of its own, so the name must ignore it.
+  const name = recapExportName(
+    "@northlinelab",
+    {
+      ...defaultRecapOptions(today),
+      kind: "rank",
+      period: "all",
+      placement: "roi:30d:ALL",
+      format: "portrait",
+    },
+    summary,
+  );
+  assert.equal(name, "scl-northlinelab-rank-roi-30d-all-portrait.png");
+  const best = recapExportName(
+    "",
+    { ...defaultRecapOptions(today), kind: "rank", format: "square" },
+    summary,
+  );
+  assert.equal(best, "scl-capper-rank-best-square.png");
+});

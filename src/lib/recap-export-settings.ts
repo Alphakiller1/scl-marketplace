@@ -11,7 +11,7 @@ import {
 } from "@/lib/recaps";
 
 const recapSettingsSchema = z.object({
-  kind: z.enum(["performance", "calendar", "picks"]),
+  kind: z.enum(["performance", "calendar", "picks", "rank"]),
   period: z.enum(RECAP_PERIODS.map(([key]) => key)),
   sport: z.string().min(1).max(80),
   month: z.string(),
@@ -31,6 +31,11 @@ const recapSettingsSchema = z.object({
   calendarSpan: z
     .enum(RECAP_CALENDAR_SPANS.map(([key]) => key))
     .default("month"),
+  // Which standing a rank card publishes. Defaulted to "", meaning "the best
+  // one available" - a saved placement can lapse when the board moves, and
+  // falling back to the capper's best current standing beats restoring a
+  // claim that is no longer true.
+  placement: z.string().max(60).default(""),
   // No `date`: the owners made the period and as-of date compulsory, so the
   // toggle is gone. Zod strips the key, which lets a setting saved before
   // that change restore instead of being thrown away.
@@ -81,6 +86,13 @@ export function recapExportName(
       .replace(/[^a-z0-9_-]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 80);
+  // A rank card has no period of its own - its scope is the standing's
+  // board window, which lives in `placement` - so it is named for that
+  // rather than for whatever the timeframe picker was last left on.
+  if (options.kind === "rank") {
+    const scope = options.placement ? slug(options.placement) : "best";
+    return `scl-${slug(handle) || "capper"}-rank-${scope}-${options.format}.png`;
+  }
   const period =
     // A calendar names its month only while it draws one. A span's `month`
     // is whatever the picker was last left on, which has nothing to do

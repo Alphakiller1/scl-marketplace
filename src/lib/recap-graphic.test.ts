@@ -6,6 +6,7 @@ import { Path2D as NativePath } from "@napi-rs/canvas";
 import { SCL_LOGO_PATHS } from "@/lib/scl-logo-paths";
 import {
   renderRecap as renderWithPath,
+  recapCaption,
   RECAP_DIMENSIONS,
 } from "@/lib/recap-graphic";
 import { recapIdentity } from "@/lib/recap-design";
@@ -18,6 +19,7 @@ import {
   type RecapPosition,
 } from "@/lib/recaps";
 import { computeCapperStats } from "@/lib/stats";
+import type { RankPlacement } from "@/lib/rank-card";
 import { RECAP_CALENDAR } from "@/lib/og/tokens";
 
 function renderRecap(
@@ -89,6 +91,7 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
       career: computeCapperStats([]),
       careerBySport: [],
       hasLegacy: false,
+      placements: [],
     };
     for (const kind of ["performance", "calendar"] as const)
       for (const format of ["square", "portrait", "story"] as const) {
@@ -490,6 +493,7 @@ const sampleData = (positions: RecapData["positions"]): RecapData => ({
   career: computeCapperStats([]),
   careerBySport: [],
   hasLegacy: false,
+  placements: [],
 });
 
 test("an oversized panel value shrinks to fit instead of being condensed", async () => {
@@ -967,6 +971,7 @@ test("the calendar key names a break-even day only when the month has one", asyn
       career: computeCapperStats([]),
       careerBySport: [],
       hasLegacy: false,
+      placements: [],
     };
     const options = {
       ...defaultRecapOptions(data.today),
@@ -1292,4 +1297,157 @@ test("a calendar span draws every day once, even across a month boundary", async
       assert(texts.some((t) => t.value === "NBA / CALENDAR RECAP"));
     }
   });
+});
+
+const RANK_BEST: RankPlacement = {
+  category: "roi",
+  window: "30d",
+  sport: "ALL",
+  rank: 7,
+  pool: 112,
+  value: 22.4,
+  settled: 48,
+  record: { w: 30, l: 17, p: 1 },
+  units: 18.52,
+  roi: 22.4,
+  winPct: 63.8,
+};
+const RANK_SECOND: RankPlacement = {
+  category: "winPct",
+  window: "all",
+  sport: "NBA",
+  rank: 14,
+  pool: 86,
+  value: 58.1,
+  settled: 212,
+  record: { w: 119, l: 86, p: 7 },
+  units: 24.1,
+  roi: 11.2,
+  winPct: 58.1,
+};
+
+async function drawRankCard(
+  format: "square" | "portrait" | "story",
+  placements: RankPlacement[] = [RANK_BEST, RANK_SECOND],
+  patch: Partial<RecapOptions> = {},
+) {
+  const { canvas, texts } = probe();
+  const data = { ...logData(), placements };
+  const options = {
+    ...defaultRecapOptions(data.today),
+    kind: "rank" as const,
+    format,
+    ...patch,
+  };
+  await renderRecap(
+    canvas,
+    data,
+    options,
+    summarizeRecap(data, options),
+    "NBA",
+  );
+  return { texts, options, data };
+}
+
+test("a rank card prints the place, the field it came from and the sample", async () => {
+  await withStubbedImage(async () => {
+    for (const format of ["square", "portrait", "story"] as const) {
+      const { texts } = await drawRankCard(format);
+      const values = texts.map((t) => t.value);
+      assert(values.includes("#7"), format + ": the place");
+      // The pool is what stops "#7" reading as #7 of everyone on earth, and
+      // the sample is what stops a ten-pick rank passing as a long record.
+      assert(values.includes("of 112"), format + ": the field size");
+      assert(values.includes("48"), format + ": the settled sample");
+      assert(values.includes("ROI"), format + ": the category");
+      assert(values.includes("PAST 30 DAYS"), format + ": the window");
+      const disclaimer = texts.find((t) => t.value.startsWith("Historical"))!;
+      assert(disclaimer, format + ": the disclaimer still draws");
+      if (format === "story")
+        assert(disclaimer.y < 1920 - 250, "story reply-bar reserve");
+    }
+  });
+});
+
+test("every figure on a rank card comes from the placement's own board row", async () => {
+  await withStubbedImage(async () => {
+    // The fixture's own career record differs from the placement's, so a
+    // card that read the recap period instead of the board would show it.
+    const { texts, data } = await drawRankCard("portrait");
+    const values = texts.map((t) => t.value);
+    assert(values.includes("30–17–1"), "the board row's record");
+    assert(values.includes("+18.52U"), "the board row's units");
+    assert(values.includes("+22.4%"), "the board row's ROI");
+    const career = data.career;
+    assert.notEqual(career.wins, RANK_BEST.record.w);
+  });
+});
+
+test("a rank card lists the capper's other standings rather than one cherry", async () => {
+  await withStubbedImage(async () => {
+    const { texts } = await drawRankCard("portrait");
+    const values = texts.map((t) => t.value);
+    assert(values.includes("ALSO TOP 20"));
+    assert(values.includes("#14 of 86"));
+    assert(values.includes("Win rate · NBA · All Time"));
+    // With only one standing there is nothing to also-list.
+    const solo = await drawRankCard("portrait", [RANK_BEST]);
+    assert(!solo.texts.map((t) => t.value).includes("ALSO TOP 20"));
+  });
+});
+
+test("a rank card falls back to the best standing when the chosen one lapses", async () => {
+  await withStubbedImage(async () => {
+    // The board moves under an open studio: a saved placement can vanish
+    // between choosing it and exporting, and the card must not draw blank.
+    const { texts } = await drawRankCard("portrait", [RANK_BEST, RANK_SECOND], {
+      placement: "roi:7d:NHL",
+    });
+    const values = texts.map((t) => t.value);
+    assert(values.includes("#7"), "falls back to the best standing");
+    assert(values.includes("of 112"));
+  });
+});
+
+test("a rank card draws flat, with no artwork request", async () => {
+  await withStubbedImage(async () => {
+    const requested: string[] = [];
+    const { canvas } = probe();
+    const data = { ...logData(), placements: [RANK_BEST] };
+    const options = {
+      ...defaultRecapOptions(data.today),
+      kind: "rank" as const,
+      sport: "NBA",
+    };
+    await renderRecap(
+      canvas,
+      data,
+      options,
+      summarizeRecap(data, options),
+      "NBA",
+      undefined,
+      async (source: string) => {
+        requested.push(source);
+        throw Error("no artwork in this test");
+      },
+    );
+    assert.deepEqual(requested, []);
+  });
+});
+
+test("the caption states the standing, not the recap's own period", async () => {
+  const data = { ...logData(), placements: [RANK_BEST, RANK_SECOND] };
+  const options = {
+    ...defaultRecapOptions(data.today),
+    kind: "rank" as const,
+  };
+  const caption = recapCaption(
+    data,
+    options,
+    summarizeRecap(data, options),
+    "NBA",
+  );
+  assert.match(caption, /#7 of 112 on the SCL leaderboard/);
+  assert.match(caption, /ROI · Past 30 Days/);
+  assert.match(caption, /From 48 settled picks/);
 });

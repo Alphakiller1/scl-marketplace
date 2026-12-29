@@ -73,6 +73,18 @@ const PAIRS: [string, string, string, number][] = [
   ["calendar win units", OG.win, RECAP_CALENDAR.winCell, 4.5],
   ["calendar loss units", OG.lossOnTint, RECAP_CALENDAR.lossCell, 4.5],
   ["calendar push units", OG.text, RECAP_CALENDAR.pushCell, 4.5],
+  // The rank card draws flat on the card itself: a very large place, the
+  // field size beside it, the category and window around it, and the "also
+  // top 20" list. Every one of those is plain text on CARD, so the pairs are
+  // asserted here rather than inherited from a tinted surface.
+  ["rank eyebrow", OG.pinkText, CARD, 4.5],
+  ["rank place", OG.text, CARD, 4.5],
+  ["rank field size", OG.mutedData, CARD, 4.5],
+  ["rank category", OG.text, CARD, 4.5],
+  ["rank window", OG.mutedData, CARD, 4.5],
+  ["rank also-top heading", OG.mutedData, CARD, 4.5],
+  ["rank also-top place", OG.text, CARD, 4.5],
+  ["rank also-top scope", OG.mutedData, CARD, 4.5],
   // The pick log draws its rows straight on the panel backdrop rather than
   // in tinted cells, and marks a push with grey rather than the calendar's
   // white, so these four pairs are the log's own.

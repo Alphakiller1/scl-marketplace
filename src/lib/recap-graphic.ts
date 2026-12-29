@@ -1,3 +1,15 @@
+import {
+  RANK_CARD_ALL_SPORTS,
+  RANK_CARD_TOP_N,
+  findPlacement,
+  placementId,
+  placementRankLabel,
+  placementScopeLabel,
+  rankCardCategoryHeadline,
+  rankCardWindowLabel,
+  sortPlacements,
+  type RankPlacement,
+} from "@/lib/rank-card";
 import { SCL_PUBLIC_DOMAIN, SCL_RECAP_PITCH } from "@/lib/brand";
 import { formatPct, formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import { recapPhotoUrl } from "@/lib/recap-artwork";
@@ -64,6 +76,27 @@ export function recapCaption(
   s: RecapSummary,
   sportLabel: string,
 ) {
+  // A rank card's caption is the standing, not the period: the figures on it
+  // come from the board, so repeating the recap's own window would describe
+  // a different scope from the graphic.
+  if (o.kind === "rank") {
+    const placement =
+      findPlacement(data.placements, o.placement) ??
+      sortPlacements(data.placements)[0];
+    if (placement) {
+      const facts = [
+        `${placementRankLabel(placement)} on the SCL leaderboard — ${data.name}`,
+        placementScopeLabel(placement),
+        `${formatRecord(placement.record.w, placement.record.l, placement.record.p)} W–L${placement.record.p ? "–P" : ""}`,
+        `${formatUnits(displayValue(placement.units, 2))} net, ${formatRoi(displayValue(placement.roi, 1))} ROI`,
+        `From ${placement.settled} settled ${placement.settled === 1 ? "pick" : "picks"}`,
+        s.coverage,
+      ].filter(Boolean);
+      return [facts.join("\n"), RECAP_PITCH, recapProfileUrl(data, o)].join(
+        "\n\n",
+      );
+    }
+  }
   const facts = [
     (o.kind === "picks" ? s.title + " pick log — " : s.title + " recap — ") +
       data.name,
@@ -96,6 +129,15 @@ export async function renderRecap(
 ) {
   const calendar = o.kind === "calendar";
   const picks = o.kind === "picks";
+  // A rank card falls back to the best standing the capper has when the
+  // chosen one is gone - a placement can lapse between opening the studio
+  // and exporting, because the board moves under it.
+  const placement =
+    o.kind === "rank"
+      ? (findPlacement(data.placements, o.placement) ??
+        sortPlacements(data.placements)[0])
+      : undefined;
+  const rank = o.kind === "rank" && placement !== undefined;
   const photoUrl = recapPhotoUrl(o.sport, o.visible.sport),
     neutral = recapPhotoUrl("", false);
   let artworkFallback = false;
@@ -106,7 +148,7 @@ export async function renderRecap(
    * way the month calendar does.
    */
   const artwork =
-    calendar || picks
+    calendar || picks || rank
       ? undefined
       : load(photoUrl).catch(() => {
           artworkFallback = true;
@@ -143,7 +185,18 @@ export async function renderRecap(
     });
   if (o.visible.roi)
     fields.push({ label: "ROI", value: formatRoi(roi), numeric: roi });
-  if (picks) drawPicks(design, data, logo, s, sport, fields, o);
+  if (rank && placement)
+    drawRank(
+      design,
+      data,
+      logo,
+      placement,
+      sortPlacements(data.placements).filter(
+        (p) => placementId(p) !== placementId(placement),
+      ),
+      rankFields(placement),
+    );
+  else if (picks) drawPicks(design, data, logo, s, sport, fields, o);
   else if (calendar) drawCalendar(design, data, logo, s, sport, fields, o);
   else {
     const start = size(424, 527, 800),
@@ -595,6 +648,198 @@ function pickDateLabel(date: string): string {
     .format(new Date(date + "T12:00:00Z"))
     .toUpperCase();
 }
+/*
+ * The rank card. Flat like the calendar and the pick log: the claim is one
+ * big number, and photography behind it buys nothing.
+ *
+ * Three things always appear together, because a rank without them is a
+ * boast rather than a fact: the place, the size of the field it was taken
+ * from ("of 112"), and the sample behind it. The sample matters most here -
+ * the publishable floor is 10 settled picks, so a win-rate rank can rest on
+ * ten results and the reader is entitled to see that.
+ */
+function drawRank(
+  design: RecapDesign,
+  data: RecapData,
+  logo: RecapImage | null,
+  placement: RankPlacement,
+  others: RankPlacement[],
+  fields: Metric[],
+) {
+  const { size, txt, begin, foot, identity, metrics, rule, measure } = design;
+  const side = size(74, 88, 109);
+  const perSport =
+    placement.sport !== RANK_CARD_ALL_SPORTS ? placement.sport : "";
+  const head = begin + size(30, 38, 48);
+  txt(
+    [perSport, "SCL LEADERBOARD"].filter(Boolean).join(" / "),
+    57,
+    head,
+    size(22, 24, 28),
+    OG.pinkText,
+    "ui",
+    700,
+    "left",
+    520,
+    3,
+  );
+  // Identity rides the eyebrow line, which frees the whole middle of the
+  // card for the number. The other cards fill that space with artwork, a
+  // grid or a table; this one has only the claim, so the claim gets it.
+  identity(data, logo, head, side, size(32, 37, 41), size(22, 23, 26), true);
+
+  const summaryH = fields.length ? size(101, 138, 195) : 0,
+    bottom = foot - size(15, 30, 60),
+    summaryY = bottom - summaryH;
+  const top = head + side / 2 + size(26, 34, 44);
+  const extras = others.slice(0, 3);
+  const rowH = size(34, 40, 46);
+  // The trailing pad is what keeps the last row off the metric strip's
+  // top edge; without it they touch on the square format.
+  const extrasPad = size(22, 26, 30);
+  const extrasH = extras.length
+    ? size(34, 40, 46) + extras.length * rowH + extrasPad
+    : 0;
+  const field = summaryY - top - extrasH;
+  const mid = top + field / 2;
+
+  // The place, as large as the card can carry it.
+  const hero = size(188, 232, 280);
+  const num = "#" + placement.rank;
+  const numW = measure(num, hero, "display", 700);
+  txt(num, 540, mid + size(6, 8, 10), hero, OG.text, "display", 700, "center");
+  // "of 112" hangs off the number rather than sitting under it, so the field
+  // size is read as part of the claim and never as a separate statistic.
+  txt(
+    "of " + placement.pool,
+    540 + numW / 2 + size(16, 20, 24),
+    mid - size(18, 22, 26),
+    size(32, 38, 44),
+    OG.mutedData,
+    "data",
+    700,
+    "left",
+    size(230, 260, 290),
+  );
+  txt(
+    "RANKED",
+    540 + numW / 2 + size(16, 20, 24),
+    mid + size(22, 26, 30),
+    size(20, 23, 26),
+    OG.mutedData,
+    "ui",
+    700,
+    "left",
+    size(230, 260, 290),
+    2,
+  );
+  txt(
+    rankCardCategoryHeadline(placement.category),
+    540,
+    mid - hero / 2 - size(26, 32, 38),
+    size(34, 40, 46),
+    OG.text,
+    "display",
+    700,
+    "center",
+    900,
+  );
+  txt(
+    [perSport, rankCardWindowLabel(placement.window).toUpperCase()]
+      .filter(Boolean)
+      .join(" \u00b7 "),
+    540,
+    mid + hero / 2 + size(28, 34, 40),
+    size(22, 25, 28),
+    OG.mutedData,
+    "ui",
+    700,
+    "center",
+    900,
+    2,
+  );
+
+  // Everywhere else the capper also places. Listing them is honest in both
+  // directions: it shows the full set of claims rather than one cherry, and
+  // it makes the chosen card's scope obviously one of several.
+  if (extras.length) {
+    const listTop = summaryY - extrasH + size(10, 12, 14);
+    rule(56, listTop - size(16, 20, 24), 1024, listTop - size(16, 20, 24));
+    txt(
+      "ALSO TOP " + RANK_CARD_TOP_N,
+      56,
+      listTop + size(6, 7, 8),
+      size(18, 20, 22),
+      OG.mutedData,
+      "ui",
+      700,
+      "left",
+      400,
+      2,
+    );
+    extras.forEach((extra, i) => {
+      const y = listTop + size(34, 40, 46) + i * rowH;
+      txt(
+        placementRankLabel(extra),
+        56,
+        y,
+        size(22, 25, 28),
+        OG.text,
+        "data",
+        700,
+        "left",
+        240,
+      );
+      txt(
+        placementScopeLabel(extra),
+        1024,
+        y,
+        size(22, 25, 28),
+        OG.mutedData,
+        "ui",
+        600,
+        "right",
+        720,
+      );
+    });
+  }
+  metrics(fields, summaryY, summaryH, 4, size(38, 46, 50));
+}
+
+/*
+ * The four figures under a rank, all from the same board row.
+ *
+ * None of these come from the recap's own period. A placement is a line on
+ * one board - "ROI, NBA, past 30 days" - and mixing in a career record would
+ * make the card claim a career rank by juxtaposition. The ranked value leads,
+ * then the sample: the publishable floor is 10 settled picks, so "#3 in win
+ * rate" can stand on ten results, and a card that hid that would claim more
+ * than the board does.
+ */
+function rankFields(placement: RankPlacement): Metric[] {
+  const { w, l, p } = placement.record;
+  const units = displayValue(placement.units, 2);
+  const value =
+    placement.category === "units"
+      ? formatUnits(units)
+      : placement.category === "roi"
+        ? formatRoi(displayValue(placement.roi, 1))
+        : formatPct(placement.winPct);
+  return [
+    {
+      label: rankCardCategoryHeadline(placement.category),
+      value,
+      numeric: placement.category === "winPct" ? undefined : placement.value,
+    },
+    { label: "SETTLED PICKS", value: String(placement.settled) },
+    {
+      label: p ? "RECORD \u00b7 W\u2013L\u2013P" : "RECORD \u00b7 W\u2013L",
+      value: formatRecord(w, l, p),
+    },
+    { label: "NET UNITS", value: formatUnits(units), numeric: units },
+  ];
+}
+
 export function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(
