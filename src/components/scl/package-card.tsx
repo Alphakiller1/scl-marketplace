@@ -3,7 +3,10 @@ import type { StoreProvider } from "@prisma/client";
 
 import { PackageCheckoutLink } from "@/components/scl/package-checkout-link";
 import { ProviderBadge } from "@/components/scl/provider-badge";
-import { STOREFRONT_OUTBOUND_MICROCOPY } from "@/lib/cold-start-copy";
+import {
+  STOREFRONT_AFFILIATE_DISCLOSURE,
+  STOREFRONT_OUTBOUND_MICROCOPY,
+} from "@/lib/cold-start-copy";
 import { packageCtaLabel } from "@/lib/store-connection";
 import { cn } from "@/lib/utils";
 
@@ -78,8 +81,8 @@ export function PackageCard({
           label={cta}
         />
       </div>
-      <p className="text-muted-foreground text-[0.65rem] leading-relaxed">
-        {STOREFRONT_OUTBOUND_MICROCOPY}
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {STOREFRONT_AFFILIATE_DISCLOSURE} {STOREFRONT_OUTBOUND_MICROCOPY}
       </p>
     </article>
   );

@@ -11,6 +11,7 @@ import { PackageCheckoutLink } from "@/components/scl/package-checkout-link";
 import { ProviderBadge } from "@/components/scl/provider-badge";
 import { SampleMaturityMeter } from "@/components/scl/sample-maturity-meter";
 import { Button } from "@/components/ui/button";
+import { STOREFRONT_AFFILIATE_DISCLOSURE } from "@/lib/cold-start-copy";
 import { formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import type { CapperSummary } from "@/lib/mock";
 import type { PackageEvidence } from "@/lib/package-register";
@@ -202,6 +203,9 @@ function ExternalStorefront({ pkg }: { pkg: PublicMarketplacePackage }) {
         label={packageCtaLabel(pkg.provider)}
         variant="outline"
       />
+      <p className="text-muted-foreground max-w-56 text-xs leading-relaxed lg:text-right">
+        {STOREFRONT_AFFILIATE_DISCLOSURE}
+      </p>
     </div>
   );
 }
