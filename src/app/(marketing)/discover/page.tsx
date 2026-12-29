@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { getDiscoverLanes } from "@/lib/queries/discover";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/discover" },
   title: "Discover",
   description:
     "Explore cappers through evidence-based views of record, verification, specialization, and pricing.",

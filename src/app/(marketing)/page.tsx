@@ -63,7 +63,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const ogImage = `${base}/assets/scl/share-card.png`;
 
   return {
-    title: HOME_TITLE,
+    title: { absolute: HOME_TITLE },
     description: HOME_DESCRIPTION,
     alternates: { canonical: base },
     openGraph: {

@@ -14,6 +14,7 @@ import { getFeaturedHonors } from "@/lib/queries/honors";
 import { awardsForCapper } from "@/lib/honors";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/leaderboard" },
   title: "Leaderboard",
   description:
     "Sports capper leaderboard records ranked by units, ROI, and win rate after sample thresholds. Inspect building records while the founding roster forms.",
