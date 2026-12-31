@@ -48,8 +48,12 @@ The status band at the top carries provider remaining, when the balance was last
 observed, how many leagues are enabled, and the projected 30-day total.
 
 Opening **Admin → API Credits** now checks every configured Odds API key against
-the provider's free sports endpoint. This refresh uses **zero credits**, so a
-renewal or top-up should appear on the next page load. The timestamp says
+the provider's free sports endpoint. This refresh uses **zero credits**.
+
+**Monthly credits refill on the 1st, not on the day you pay.** The Odds API bills
+on the subscription's own date, but refills at about midnight UTC on the 1st
+(the evening before in Eastern time). A renewal payment does not change the
+balance until then; an upgrade does so immediately. The timestamp says
 **live, free quota check** when all keys answered. If any key cannot be checked,
 the dashboard keeps the last stored provider balance rather than showing an
 incomplete account total.
