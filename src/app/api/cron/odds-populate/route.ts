@@ -157,6 +157,10 @@ type ExpandedRow = {
   toppedUp: number;
   /** Team-total top-ups asked for (a credit or two each). */
   topUpAttempts: number;
+  /** Saved boards an owner's run refreshed with the provider's current prices. */
+  refreshed: number;
+  /** Book prices that changed across those boards. */
+  pricesChanged: number;
   /** Boards missing a ladder but inside their retry spacing, or out of tries. */
   ladderWaiting: number;
   /** Slate fixtures ahead of their buy window, eligible for one early buy. */
@@ -322,8 +326,8 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
   const teamTotalTopUpOnly =
     req.nextUrl.searchParams.get("topUp") === "teamTotals";
   const topUpForce = req.nextUrl.searchParams.get("topUpForce") === "1";
-  // The owner's "run now" on expanded markets: ask today's boards for late
-  // props immediately instead of waiting for the last-call window.
+  // The owner's "run now" on expanded markets: re-ask every saved board on the
+  // slate and take the prices that come back, whatever its age or coverage.
   const propForce = req.nextUrl.searchParams.get("propForce") === "1";
 
   const expandedMaxAgeMinutes = parseExpandedMaxAgeMinutes(
@@ -402,6 +406,8 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
       let capped = 0;
       let toppedUp = 0;
       let topUpAttempts = 0;
+      let refreshed = 0;
+      let pricesChanged = 0;
       let ladderWaiting = 0;
       let early = 0;
       // What this run may ask for: the owner's selection on a managed run, the
@@ -438,6 +444,48 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
           cached.stale,
           sportMarkets,
         );
+        // An owner pressing "run now" wants current prices. Every rule below
+        // exists to stop the SCHEDULE rebuying a board, and together they let a
+        // manual run spend 297 credits on fifteen NFL games on 2027-01-01,
+        // add a few missing rungs, and leave every price from December 30.
+        if (
+          propForce &&
+          !teamTotalTopUpOnly &&
+          cached.savedAt != null &&
+          sportMarkets.length > 0 &&
+          manualPropAskDue(
+            cached.propTopUps,
+            Date.now(),
+            event.commenceTime,
+            earlyExpandedBuyHours(sport) != null,
+          )
+        ) {
+          if (isEarlyExpandedEvent(event.commenceTime, sport)) early += 1;
+          if (
+            shouldHoldCreditsForLater(
+              getLastOddsApiRemaining(),
+              nextCost,
+              laterCredits,
+              MIN_CIRCUIT_BREAK_RESERVE,
+            )
+          ) {
+            held += 1;
+            continue;
+          }
+          const ask = await topUpEventBoard(sport, event.id, {
+            league: event.league,
+            markets: sportMarkets,
+            log: { ladder: false, props: true },
+            reprice: "board",
+          });
+          topUpAttempts += 1;
+          if (ask.added > 0) toppedUp += 1;
+          if (ask.answered) refreshed += 1;
+          pricesChanged += ask.repriced;
+          populated += 1;
+          selections += ask.selections;
+          continue;
+        }
         // An early fixture is bought once when its card is actually complete.
         // Skipping any saved snapshot froze Saturday night NCAAF games that
         // were bought Thursday with only the featured line — Purdue vs UCLA
@@ -446,20 +494,8 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         if (isEarly) early += 1;
         const earlyComplete =
           isEarly && cached.savedAt != null && coverage.fullyCovered;
-        // An owner's manual run re-asks these boards for late players and prop
-        // families further down; a scheduled pass only chases missing kickers.
-        const manualEarlyAsk =
-          earlyComplete &&
-          propForce &&
-          !teamTotalTopUpOnly &&
-          LATE_PROP_TOP_UP_SPORTS.has(sport) &&
-          manualPropAskDue(
-            cached.propTopUps,
-            Date.now(),
-            event.commenceTime,
-            true,
-          );
-        if (earlyComplete && !manualEarlyAsk) {
+        // A scheduled pass only chases missing kickers on these.
+        if (earlyComplete) {
           const kicking = teamTotalTopUpOnly
             ? null
             : kickingGapMarkets(coverage, sportMarkets);
@@ -543,8 +579,9 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         // late line for a player on a market the board already carries is
         // invisible to it — Ekeler's receptions on the 2026-10-19 MNF board.
         // A board that will not be rebought this pass gets the prop keys asked
-        // once more in the last-call window; anything new is added, nothing on
-        // the board is repriced. A ladder ask that is also due rides along.
+        // once more in the last-call window. The answer covers whole prop
+        // markets, so it reprices them as well as adding what is new. A ladder
+        // ask that is also due rides along.
         const latePropMarkets =
           !teamTotalTopUpOnly &&
           cached.savedAt != null &&
@@ -561,7 +598,6 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
             )
           : null;
         const wontRebuy =
-          manualEarlyAsk ||
           boardCapped ||
           (skipPopulated &&
             canSkipExpandedEvent(
@@ -569,16 +605,7 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
               cached.savedAt,
               expandedMaxAgeMinutes,
             ));
-        const propAskDue =
-          (propDueAt != null && propDueAt <= Date.now()) ||
-          (propForce &&
-            latePropMarkets.length > 0 &&
-            manualPropAskDue(
-              cached.propTopUps,
-              Date.now(),
-              event.commenceTime,
-              earlyExpandedBuyHours(sport) != null,
-            ));
+        const propAskDue = propDueAt != null && propDueAt <= Date.now();
         if (propAskDue && wontRebuy) {
           const ladderDueAt = topUpMarkets?.length
             ? nextTopUpAt(cached.topUps, Date.now(), event.commenceTime)
@@ -603,6 +630,7 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
             league: event.league,
             markets,
             log: { ladder: ladderDue, props: true },
+            reprice: "asked",
           });
           topUpAttempts += 1;
           if (topUp.added > 0) toppedUp += 1;
@@ -729,6 +757,8 @@ async function runPopulate(req: NextRequest, managedScheduling: boolean) {
         capped,
         toppedUp,
         topUpAttempts,
+        refreshed,
+        pricesChanged,
         ladderWaiting,
         early,
         firstKickoff: events[0]?.commenceTime ?? null,

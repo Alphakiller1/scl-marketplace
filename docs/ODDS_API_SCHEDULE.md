@@ -203,15 +203,18 @@ posted later that day.
   2026-12-22 and 12-23 the 07:40 ET pass came up empty and the props stayed off
   the board until an owner ran them by hand.
 - `LATE_PROP_TOP_UP_SPORTS` now includes NBA and WNBA. Inside the 3-hour last
-  call, each board's prop keys are asked once more. New players and books are
-  added, existing lines are not repriced, and the buy allowance is untouched.
+  call, each board's prop keys are asked once more. The answer
+  replaces each returned player's prices, new players are added, and the buy
+  allowance is untouched.
   The ask costs at most 22 credits a game (the eleven-key card plus
   alternates), and trimming NBA prop keys in the dashboard trims it too.
 
-- An owner's manual expanded run (`propForce=1`) asks today's boards for late
-  props straight away instead of waiting for that window, at most once every 15
-  minutes a game, for every sport in `LATE_PROP_TOP_UP_SPORTS`. It costs the same
-  per game and does not use up the automatic ask.
+- An owner's manual expanded run (`propForce=1`) re-asks every saved board on the
+  slate for all of the sport's enabled expanded markets and takes the prices that
+  come back, in every sport, at most once every 15 minutes a game. It ignores board
+  age, coverage and the daily buy cap, but not the credit limits or reserve. Until
+  2027-01-01 it only added missing rungs, so an owner's NFL refresh left every price
+  from December 30 in place. The result message counts games and prices changed.
 
 Net: ~53 credits a game (one buy plus one late ask) instead of ~62 for two
 buys, and the card includes role players whose lines follow the injury report.

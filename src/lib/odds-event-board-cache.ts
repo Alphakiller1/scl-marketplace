@@ -25,7 +25,8 @@ import {
 import { freshestSnapshot } from "@/lib/odds-snapshot-freshness";
 import {
   addMissingEventBoardSelections,
-  mergeEventBoardSelections,
+  countPriceChanges,
+  repriceEventBoardSelections,
   parseEventBoardSnapshot,
   type EventBoardSnapshot,
 } from "@/lib/odds-event-board-contract";
@@ -249,7 +250,7 @@ async function refreshEventBoard(
     });
   }
   if (selections.length > 0) {
-    const merged = mergeEventBoardSelections(
+    const merged = repriceEventBoardSelections(
       cached?.selections ?? [],
       selections,
       sport,
@@ -403,6 +404,10 @@ export type EventBoardTopUp = {
   added: number;
   /** Rows on the board after the top-up. */
   selections: number;
+  /** Book prices that moved, appeared or went away. Zero on an add-only ask. */
+  repriced: number;
+  /** Whether the provider returned any prices at all. */
+  answered: boolean;
   outcome: "added" | "nothing_new" | "no_board" | "credit_reserve";
 };
 
@@ -414,7 +419,8 @@ export type EventBoardTopUp = {
  * three ways that make it cheap to repeat:
  *
  * - it requests only `markets` — one or two keys, a credit or two a game;
- * - it adds rungs and never replaces a row the board already carries;
+ * - it adds rungs and never replaces a row the board already carries, unless
+ *   the caller passes `reprice`;
  * - it logs a top-up, not a buy, so the day's buy allowance is untouched.
  *
  * `savedAt` moves by one millisecond, not to now. The prices already on the
@@ -436,15 +442,34 @@ export async function topUpEventBoard(
      * combined ask logs both.
      */
     log?: { ladder?: boolean; props?: boolean };
+    /**
+     * Let the fresh prices replace the board's. Set whenever whole prop markets
+     * are asked for: that response is paid for either way, and adding only its
+     * new rungs left days-old prices beside current ones.
+     *
+     * `"board"` also stamps the board as captured now. Use it only when every
+     * market the board carries was asked for.
+     */
+    reprice?: "asked" | "board";
   },
 ): Promise<EventBoardTopUp> {
   const normalizedSport = sport.toUpperCase();
   const cached = await readSnapshot(normalizedSport, eventId);
-  if (!cached) return { added: 0, selections: 0, outcome: "no_board" };
+  if (!cached) {
+    return {
+      added: 0,
+      selections: 0,
+      repriced: 0,
+      answered: false,
+      outcome: "no_board",
+    };
+  }
   if (shouldCircuitBreak(getLastOddsApiRemaining(), getLastOddsApiCapacity())) {
     return {
       added: 0,
       selections: cached.selections.length,
+      repriced: 0,
+      answered: false,
       outcome: "credit_reserve",
     };
   }
@@ -463,7 +488,14 @@ export async function topUpEventBoard(
       reason: error instanceof Error ? error.message : String(error),
     });
   }
-  const selections = addMissingEventBoardSelections(cached.selections, fresh);
+  const answered = fresh.length > 0;
+  const selections =
+    options.reprice && answered
+      ? repriceEventBoardSelections(cached.selections, fresh, normalizedSport)
+      : addMissingEventBoardSelections(cached.selections, fresh);
+  const repriced = options.reprice
+    ? countPriceChanges(cached.selections, selections)
+    : 0;
   // Rungs added plus book prices added to rungs already on the board.
   const bookSlots = (rows: readonly OddsSelection[]) =>
     rows.reduce((n, row) => n + Object.keys(row.bookPrices ?? {}).length, 0);
@@ -476,7 +508,10 @@ export async function topUpEventBoard(
   const logLadder = options.log?.ladder ?? true;
   const logProps = options.log?.props ?? false;
   await writeSnapshot(normalizedSport, eventId, selections, cached.buys ?? [], {
-    savedAt: cached.savedAt + 1,
+    savedAt:
+      options.reprice === "board" && answered
+        ? attemptedAt
+        : cached.savedAt + 1,
     topUps: logLadder
       ? recordTopUp(cached.topUps, attemptedAt)
       : (cached.topUps ?? []),
@@ -487,6 +522,8 @@ export async function topUpEventBoard(
   return {
     added,
     selections: selections.length,
+    repriced,
+    answered,
     outcome: added > 0 ? "added" : "nothing_new",
   };
 }
