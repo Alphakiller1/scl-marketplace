@@ -95,3 +95,37 @@ export function etYearStart(now = new Date()): Date {
   const year = etYmd(now).slice(0, 4);
   return startOfEtYmd(`${year}-01-01`);
 }
+
+const ET_WALL_CLOCK = new Intl.DateTimeFormat("en-CA", {
+  timeZone: ET,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** An instant as a `datetime-local` value on the Eastern clock. */
+export function toEtInput(date: Date): string {
+  const parts = ET_WALL_CLOCK.formatToParts(date);
+  const read = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${read("year")}-${read("month")}-${read("day")}T${read("hour")}:${read("minute")}`;
+}
+
+/**
+ * The instant a `datetime-local` value names when it is read as Eastern time.
+ *
+ * Null when the value is malformed, or names a time that does not exist (the
+ * hour skipped each March). In the repeated hour each November the first
+ * occurrence wins.
+ */
+export function fromEtInput(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  for (const offset of ["-04:00", "-05:00"]) {
+    const candidate = new Date(`${value}:00${offset}`);
+    if (Number.isNaN(candidate.getTime())) return null;
+    if (toEtInput(candidate) === value) return candidate;
+  }
+  return null;
+}

@@ -12,6 +12,7 @@ import {
   etMinuteOfDay,
   minuteOfDayLabel,
   parseMinuteOfDay,
+  scheduleCaptionX,
   scheduleIsDue,
   scheduleRows,
   X_CAPTION_LIMIT,
@@ -155,6 +156,47 @@ test("an honors caption ranks by the chosen column", () => {
   assert.ok(units.instagram.includes("126.45U"));
 });
 
+test("captions: the link toggle removes the URL and nothing else", () => {
+  const options = {
+    ...defaultAdminRecapOptions(),
+    kind: "leaderboard" as const,
+  };
+  const withLink = adminRecapCaptions(DATA, options, "All sports", NOW, true);
+  const without = adminRecapCaptions(DATA, options, "All sports", NOW, false);
+
+  // The URL is what the $0.20 rate is charged for, so its absence is the
+  // whole point; everything above it must survive.
+  assert.ok(withLink.x.includes("https://"));
+  assert.ok(!without.x.includes("https://"));
+  assert.ok(!without.instagram.includes("https://"));
+  assert.ok(without.x.length > 0);
+  assert.ok(withLink.x.startsWith(without.x));
+});
+
+test("captions: dropping the link leaves no trailing blank lines", () => {
+  // The URL is joined with "\n\n", so a naive removal would leave the caption
+  // ending in whitespace that X posts verbatim.
+  const without = adminRecapCaptions(
+    DATA,
+    { ...defaultAdminRecapOptions(), kind: "leaderboard" as const },
+    "All sports",
+    NOW,
+    false,
+  );
+  assert.equal(without.x, without.x.trimEnd());
+  assert.equal(without.instagram, without.instagram.trimEnd());
+});
+
+test("captions: honors keep the link by default", () => {
+  const honors = adminRecapCaptions(
+    DATA,
+    { ...defaultAdminRecapOptions(), kind: "honors" as const },
+    "All sports",
+    NOW,
+  );
+  assert.ok(honors.x.includes("https://"));
+});
+
 // ---------------------------------------------------------------------------
 // Scheduling
 // ---------------------------------------------------------------------------
@@ -173,6 +215,7 @@ function schedule(over: Partial<AdminRecapSchedule> = {}): AdminRecapSchedule {
     captionInstagram: "",
     captionX: "",
     positiveOnly: true,
+    includeLink: true,
     lastPostedAt: null,
     ...over,
   };
@@ -278,5 +321,24 @@ test("a missed slot still posts later the same day, but only once", () => {
   assert.equal(
     scheduleIsDue(daily, "2026-12-07", 11 * 60, "2026-12-07"),
     false,
+  );
+});
+
+test("a schedule's X text: blank is generated, and the link follows the toggle", () => {
+  const url = "https://sportscappersleaderboard.com/leaderboard?window=30d";
+  assert.equal(scheduleCaptionX(schedule(), "generated"), "generated");
+  const custom = schedule({ captionX: "Our top cappers" });
+  assert.equal(
+    scheduleCaptionX(custom, "generated"),
+    `Our top cappers\n\n${url}`,
+  );
+  assert.equal(
+    scheduleCaptionX({ ...custom, includeLink: false }, "generated"),
+    "Our top cappers",
+  );
+  const linked = schedule({ captionX: "Join https://example.com" });
+  assert.equal(
+    scheduleCaptionX(linked, "generated"),
+    "Join https://example.com",
   );
 });

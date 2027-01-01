@@ -70,6 +70,17 @@ export function supabaseEmailMediaBucket(): string {
   return trimmed(process.env.SUPABASE_EMAIL_MEDIA_BUCKET) ?? "scl-email-media";
 }
 
+/**
+ * Photos the owners attach to an ad-hoc social post. A separate bucket again,
+ * and for the same reason: a post already on X keeps pointing at its image,
+ * so these must outlive anything a capper or an admin may clear out.
+ */
+export function supabaseSocialMediaBucket(): string {
+  return (
+    trimmed(process.env.SUPABASE_SOCIAL_MEDIA_BUCKET) ?? "scl-social-media"
+  );
+}
+
 /** New Supabase platform secret keys must not be sent as Bearer JWTs. */
 export function usesSupabasePlatformSecretKey(key: string): boolean {
   return key.startsWith("sb_secret_");

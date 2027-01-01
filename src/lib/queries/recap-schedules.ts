@@ -21,6 +21,7 @@ type StoredSchedule = {
   captionInstagram: string;
   captionX: string;
   positiveOnly: boolean;
+  includeLink: boolean;
   lastPostedDay: string | null;
   lastPostedAt: Date | null;
   lastError: string | null;
@@ -55,6 +56,7 @@ export function toAdminRecapSchedule(row: StoredSchedule): AdminRecapSchedule {
     captionInstagram: row.captionInstagram,
     captionX: row.captionX,
     positiveOnly: row.positiveOnly,
+    includeLink: row.includeLink,
     lastPostedAt: row.lastPostedAt ? row.lastPostedAt.toISOString() : null,
   };
 }

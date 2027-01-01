@@ -1,7 +1,9 @@
 import "server-only";
 
 import {
+  adminRecapCaptions,
   etMinuteOfDay,
+  scheduleCaptionX,
   scheduleIsDue,
   scheduleRows,
   type AdminRecapSchedule,
@@ -122,25 +124,35 @@ async function runOne(
     const count =
       schedule.options.kind === "honors" ? honors.length : rows.length;
 
+    const label =
+      schedule.options.sport === "ALL"
+        ? "All sports"
+        : sportLabel(schedule.options.sport);
+    const data = {
+      today: payload.today,
+      rows,
+      honors,
+      honorsPeriodLabel: payload.honorsPeriodLabel,
+    };
+    const generated = adminRecapCaptions(
+      data,
+      schedule.options,
+      label,
+      now,
+      schedule.includeLink,
+    );
+
     const plan = {
       scheduleId: schedule.id,
       name: schedule.name,
       studioPath: recapStudioPath(schedule),
-      captionInstagram: schedule.captionInstagram,
-      captionX: schedule.captionX,
+      captionInstagram: schedule.captionInstagram.trim() || generated.instagram,
+      captionX: scheduleCaptionX(schedule, generated.x),
       rowCount: count,
       render: {
-        data: {
-          today: payload.today,
-          rows,
-          honors,
-          honorsPeriodLabel: payload.honorsPeriodLabel,
-        },
+        data,
         options: schedule.options,
-        sportLabel:
-          schedule.options.sport === "ALL"
-            ? "All sports"
-            : sportLabel(schedule.options.sport),
+        sportLabel: label,
       },
     };
 
