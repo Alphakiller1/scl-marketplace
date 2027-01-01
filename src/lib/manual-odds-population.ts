@@ -1,4 +1,5 @@
 import {
+  dropUnconfirmedMatchups,
   isSupersededByFresh,
   SURFACE_BOARD_EVENT_LIMIT,
   type OddsEvent,
@@ -435,8 +436,8 @@ export function mergeLastGoodBoardEvents(
   prior: readonly OddsEvent[],
   now = new Date(),
 ): OddsEvent[] {
-  const superseded = isSupersededByFresh(fresh);
-  return [
+  const superseded = isSupersededByFresh(fresh, now);
+  return dropUnconfirmedMatchups([
     ...fresh,
     ...prior.filter(
       (event) =>
@@ -444,7 +445,7 @@ export function mergeLastGoodBoardEvents(
         Date.parse(event.commenceTime) > now.getTime() &&
         event.selections.length > 0,
     ),
-  ].sort((a, b) => Date.parse(a.commenceTime) - Date.parse(b.commenceTime));
+  ]).sort((a, b) => Date.parse(a.commenceTime) - Date.parse(b.commenceTime));
 }
 
 /** Markets × one region — the billed cost of one expanded event board. */
