@@ -4,7 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
-import { inlineNavClass, navIsCompact } from "@/lib/app-nav-breakpoint";
+import {
+  inlineNavClass,
+  navIsCompact,
+  navIsCrowded,
+} from "@/lib/app-nav-breakpoint";
 
 /**
  * App-workspace primary nav (Capper / Admin) with an active-page indicator so a
@@ -13,12 +17,13 @@ import { inlineNavClass, navIsCompact } from "@/lib/app-nav-breakpoint";
  * so /dashboard/picks/new lights the New Pick CTA — not My Picks — and
  * /dashboard stays active only on the dashboard itself.
  *
- * A six-label nav holds the sheet until `lg` and spends less on padding below
- * `xl`; see `app-nav-breakpoint.ts` for the measurements.
+ * A six-label nav holds the sheet longer and spends less on padding until
+ * the header is wide; see `app-nav-breakpoint.ts` for the measurements.
  */
 export function AppNav({ nav }: { nav: { href: string; label: string }[] }) {
   const pathname = usePathname();
   const compact = navIsCompact(nav);
+  const crowded = navIsCrowded(nav);
 
   const activeHref = nav.reduce<string | null>((best, n) => {
     const match = pathname === n.href || pathname.startsWith(`${n.href}/`);
@@ -30,7 +35,7 @@ export function AppNav({ nav }: { nav: { href: string; label: string }[] }) {
     <nav
       className={cn(
         "hidden items-center text-sm",
-        compact ? "gap-0.5 xl:gap-1" : "gap-1",
+        compact ? "gap-0.5 @min-[78rem]/header:gap-1" : "gap-1",
         inlineNavClass(nav),
       )}
       aria-label="Primary"
@@ -51,8 +56,8 @@ export function AppNav({ nav }: { nav: { href: string; label: string }[] }) {
                 window.location.assign(n.href);
               }}
               className={cn(
-                "scl-cta-brand inline-flex h-9 items-center whitespace-nowrap",
-                compact ? "px-3 xl:px-3.5" : "px-3.5",
+                "scl-cta-brand inline-flex h-11 items-center whitespace-nowrap",
+                compact ? "px-3 @min-[78rem]/header:px-3.5" : "px-3.5",
               )}
             >
               {n.label}
@@ -66,8 +71,12 @@ export function AppNav({ nav }: { nav: { href: string; label: string }[] }) {
             href={n.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-10 items-center border-b-2 whitespace-nowrap transition-colors",
-              compact ? "px-2.5 xl:px-3" : "px-3",
+              "inline-flex min-h-11 items-center border-b-2 whitespace-nowrap transition-colors",
+              crowded
+                ? "px-2.5"
+                : compact
+                  ? "px-2.5 @min-[78rem]/header:px-3"
+                  : "px-3",
               active
                 ? "border-[color:var(--scl-blue)] font-semibold text-[color:var(--scl-text)]"
                 : "border-transparent text-[color:var(--scl-muted-data)] hover:text-[color:var(--scl-text)]",

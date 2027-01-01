@@ -25,7 +25,7 @@ const OUTCOME_LABEL: Record<Gradeable, string> = {
 };
 
 const SELECT_CLASS =
-  "border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-24 shrink-0 rounded-lg border bg-transparent px-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:outline-none";
+  "border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-11 w-24 shrink-0 rounded-lg border bg-transparent px-2 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:outline-none";
 
 /** Grade a parlay by assigning each leg an outcome; the parlay settles from the legs. */
 export function ParlayGradeControl({ parlay }: { parlay: ParlayQueueItem }) {
@@ -122,7 +122,7 @@ export function ParlayGradeControl({ parlay }: { parlay: ParlayQueueItem }) {
           onChange={(e) => setReason(e.target.value)}
           placeholder="Reason (required)"
           disabled={pending}
-          className="h-10 sm:max-w-72"
+          className="h-11 sm:max-w-72"
         />
         <Button
           type="button"

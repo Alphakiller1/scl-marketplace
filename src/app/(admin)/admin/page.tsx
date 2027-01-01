@@ -101,7 +101,7 @@ const CAPABILITY_STATUS = {
   limited: {
     label: "Limited",
     icon: AlertTriangle,
-    className: "text-amber-500",
+    className: "text-amber-700 dark:text-amber-300",
   },
   planned: {
     label: "Planned",

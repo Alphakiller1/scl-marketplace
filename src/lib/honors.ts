@@ -23,9 +23,9 @@ export const AWARD_PERIODS: readonly {
   key: AwardPeriod;
   label: string;
 }[] = [
-  { key: "annual", label: "Annual Awards" },
-  { key: "season", label: "Season Awards" },
-  { key: "monthly", label: "Monthly Awards" },
+  { key: "annual", label: "Annual awards" },
+  { key: "season", label: "Season awards" },
+  { key: "monthly", label: "Monthly awards" },
 ];
 
 /** All-sports awards (the annual pair) use this sentinel sport key. */
@@ -34,6 +34,7 @@ export const ALL_SPORTS = "ALL";
 export const SUPERMAX = "SUPERMAX";
 
 export type HonorWinner = {
+  resultsVerified?: boolean;
   id: string;
   name: string;
   handle: string;
@@ -51,7 +52,7 @@ export type HonorAward = {
   name: string;
   /** Award title without the period: `NFL Season Champion`. */
   title: string;
-  /** Board chip, per the program: `2025 COTY`, `NFL25 ($)`, `AUG26 (%)`. */
+  /** Board chip, per the program: `2025 COTY`, `NFL25 (U)`, `AUG26 (%)`. */
   abbreviation: string;
   period: AwardPeriod;
   /** e.g. `2025`, `2026-27`, `2026-08`. Sorts chronologically as a string. */
@@ -86,7 +87,7 @@ export type HonorSport = {
   key: string;
   /** Name used in award titles: `UFC`, `Soccer`. */
   label: string;
-  /** Season chip prefix: `SOC` → `SOC26 ($)`. */
+  /** Season chip prefix: `SOC` → `SOC26 (U)`. */
   abbr: string;
   seasonMinimum: number;
   monthlyMinimum: number;
@@ -243,7 +244,7 @@ function monthAbbrev(year: number, month: number): string {
 }
 
 function metricMark(metric: AwardMetric): string {
-  return metric === "units" ? "($)" : "(%)";
+  return metric === "units" ? "(U)" : "(%)";
 }
 
 function metricTitle(metric: AwardMetric): string {
@@ -286,6 +287,7 @@ export type HonorCapper = {
 
 /** One position of record (straight pick or whole parlay). */
 export type HonorPosition = {
+  verified?: boolean;
   capperId: string;
   /** Reporting sport: the play's sport, or the parlay's reporting sport. */
   sport: string;
@@ -372,6 +374,10 @@ function rankWinner(
     }
     const candidate: HonorWinner = {
       ...capper,
+      resultsVerified:
+        !carried &&
+        plays.length > 0 &&
+        plays.every((play) => play.verified === true),
       record: { w: stats.wins, l: stats.losses, p: stats.pushes },
       settled: stats.settled,
       units: Math.round(stats.units * 100) / 100,
@@ -751,7 +757,7 @@ export function honorsCriteria(): HonorCriteriaRow[] {
 export function honorsRules(): { heading: string; lines: string[] }[] {
   return [
     {
-      heading: "Annual Awards",
+      heading: "Annual awards",
       lines: [
         "Capper of the Year: highest net units across all sports in the calendar year.",
         "Annual Performance Award: highest ROI across all sports in the calendar year.",
@@ -760,7 +766,7 @@ export function honorsRules(): { heading: string; lines: string[] }[] {
       ],
     },
     {
-      heading: "Season Awards",
+      heading: "Season awards",
       lines: [
         "Season Champion (Units) and Season Champion (ROI%) are awarded per sport for that sport's season, with the minimums in the table below. UFC, Soccer, Tennis, and PGA seasons are the calendar year.",
         "Season awards are featured for one month after the season ends, and again for the whole of the sport's next season.",
@@ -768,7 +774,7 @@ export function honorsRules(): { heading: string; lines: string[] }[] {
       ],
     },
     {
-      heading: "Monthly Awards",
+      heading: "Monthly awards",
       lines: [
         "Monthly Winner (Units) and Monthly Winner (ROI%) are awarded per sport for each calendar month, with the minimums in the table below. Monthly awards are featured for the entire following month.",
         `Monthly Supermax All-Star goes to the most net units from Supermax plays in the month (minimum ${SUPERMAX_MONTHLY_MINIMUM} settled Supermax plays).`,

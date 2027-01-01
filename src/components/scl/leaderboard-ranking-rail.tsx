@@ -75,12 +75,12 @@ function HonorsLegend({ className }: { className?: string }) {
     },
     {
       glyph: LEGEND_SAMPLE.season,
-      chip: "AUG26 ($/%)",
+      chip: "AUG26 (U/%)",
       meaning: "Monthly Winner (Units or ROI)",
     },
     {
       glyph: LEGEND_SAMPLE.season,
-      chip: "NFL26 ($/%)",
+      chip: "NFL26 (U/%)",
       meaning: "Season Champion (Units or ROI)",
     },
     {
@@ -109,7 +109,7 @@ function HonorsLegend({ className }: { className?: string }) {
           <li key={row.chip} className="flex items-start gap-1.5">
             <HonorGlyph award={row.glyph} className="mt-px text-sm" />
             <span>
-              <span className="block font-bold text-[color:var(--scl-pink-text)]">
+              <span className="text-foreground scl-data block font-bold">
                 {row.chip}
               </span>
               <span className="text-muted-foreground block">{row.meaning}</span>
@@ -120,7 +120,10 @@ function HonorsLegend({ className }: { className?: string }) {
       <p className="text-muted-foreground text-xs leading-snug">
         The award mark shows the sport: a helmet is NCAAF, a hoop is NCAAB.
       </p>
-      <Link href="/honors" className="scl-link text-xs font-semibold">
+      <Link
+        href="/honors"
+        className="scl-link inline-flex min-h-11 items-center text-xs font-semibold"
+      >
         Rules & all honors
       </Link>
     </aside>

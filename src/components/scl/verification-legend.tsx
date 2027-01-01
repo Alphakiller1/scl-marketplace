@@ -20,7 +20,7 @@ export function VerificationLegend({ className }: { className?: string }) {
           aria-hidden
         />
         <span>
-          <span className="text-foreground font-medium">Odds Verification</span>
+          <span className="text-foreground font-medium">Odds verification</span>
           {" — "}SCL captures sportsbook odds and uses that market data as a
           consistent reference when evaluating submitted picks.
         </span>
@@ -32,7 +32,7 @@ export function VerificationLegend({ className }: { className?: string }) {
         />
         <span>
           <span className="text-foreground font-medium">
-            Record Verification
+            Record verification
           </span>
           {" — "}Pick results are automatically graded by Sports Cappers
           Leaderboard, independently of the capper.
@@ -45,7 +45,7 @@ export function VerificationLegend({ className }: { className?: string }) {
         />
         <span>
           <span className="text-foreground font-medium">
-            Consistent Standards
+            Consistent standards
           </span>
           {" — "}The same underlying odds data and grading methodology are
           applied across cappers, giving bettors a consistent way to compare

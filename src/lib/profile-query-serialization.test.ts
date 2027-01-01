@@ -18,7 +18,9 @@ test("public capper hydration does not fan out against one pooled connection", (
 });
 
 test("profile packages load before optional accolades", () => {
-  const pageSource = source("src/app/(marketing)/cappers/[handle]/page.tsx");
+  const pageSource = source(
+    "src/app/(marketing)/cappers/[handle]/profile-view.tsx",
+  );
 
   assert.doesNotMatch(pageSource, /Promise\.all\s*\(/);
   assert.ok(

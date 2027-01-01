@@ -1,3 +1,4 @@
+import { SclLogo } from "@/components/scl-logo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, PackageOpen, ShieldCheck } from "lucide-react";
@@ -6,7 +7,7 @@ import { PackagesRegister } from "@/components/scl/packages-register";
 import { Button } from "@/components/ui/button";
 import { STOREFRONT_PAYMENT_DISCLAIMER } from "@/lib/cold-start-copy";
 import { getPublicCapperEvidenceByIds } from "@/lib/queries/leaderboard";
-import { getPackagePerformanceEvidence } from "@/lib/queries/package-performance";
+import { getPackageRecordEvidence } from "@/lib/queries/package-performance";
 import {
   listActiveMarketplacePackagesResult,
   listPublicMarketplaceCappersResult,
@@ -65,7 +66,7 @@ function MarketplaceEmpty({ failed = false }: { failed?: boolean }) {
               render={<Link href="/discover" />}
               nativeButton={false}
               variant="nav"
-              className="min-h-10 gap-2"
+              className="min-h-11 gap-2"
             >
               Inspect public records
               <ArrowRight className="size-4" aria-hidden />
@@ -74,7 +75,7 @@ function MarketplaceEmpty({ failed = false }: { failed?: boolean }) {
               render={<Link href="/leaderboard" />}
               nativeButton={false}
               variant="outline"
-              className="min-h-10"
+              className="min-h-11"
             >
               View leaderboard
             </Button>
@@ -91,11 +92,8 @@ export default async function PackagesPage() {
   let evidence = { cappers: [], failed: false } as Awaited<
     ReturnType<typeof getPublicCapperEvidenceByIds>
   >;
-  let packagePerformance = {
-    evidence: {},
-    profiles: {},
-    failed: false,
-  } as Awaited<ReturnType<typeof getPackagePerformanceEvidence>>;
+  let packagePerformance: Awaited<ReturnType<typeof getPackageRecordEvidence>> =
+    { evidence: {}, failed: false };
 
   if (!marketplace.failed && marketplace.packages.length > 0) {
     // Keep the heavier catalog reads sequential inside this request. Fluid
@@ -104,7 +102,7 @@ export default async function PackagesPage() {
     evidence = await getPublicCapperEvidenceByIds(
       marketplace.packages.map((pkg) => pkg.capperId),
     );
-    packagePerformance = await getPackagePerformanceEvidence(
+    packagePerformance = await getPackageRecordEvidence(
       marketplace.packages.map((pkg) => pkg.id),
     );
   }
@@ -116,15 +114,16 @@ export default async function PackagesPage() {
     packagePerformance.failed;
 
   return (
-    <main
+    <div
       className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
       data-scl-verification="packages"
       data-data-status={pageFailed ? "degraded" : "ok"}
       data-package-count={marketplace.packages.length}
     >
       <header className="border-border border-b pb-6">
-        <div className="scl-section-mark">
+        <div className="scl-masthead">
           <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
+            <SclLogo className="mr-1 inline-block size-7 align-middle" />
             SCL public offer register
           </p>
           <div className="mt-2 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -138,7 +137,7 @@ export default async function PackagesPage() {
             </div>
             <Link
               href="#how-packages-work"
-              className="focus-visible:ring-ring inline-flex min-h-10 items-center text-sm font-semibold underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+              className="focus-visible:ring-ring inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
             >
               How packages work
             </Link>
@@ -210,7 +209,7 @@ export default async function PackagesPage() {
                   : ""
               }`}
             >
-              <p className="scl-data text-xs font-semibold text-[color:var(--scl-pink-text)] tabular-nums">
+              <p className="scl-data text-muted-foreground text-xs font-semibold tabular-nums">
                 {step.number}
               </p>
               <h3 className="text-foreground mt-2 font-semibold">
@@ -223,6 +222,6 @@ export default async function PackagesPage() {
           ))}
         </ol>
       </section>
-    </main>
+    </div>
   );
 }

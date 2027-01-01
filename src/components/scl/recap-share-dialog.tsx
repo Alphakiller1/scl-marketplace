@@ -128,13 +128,13 @@ export function RecapShareDialog({
           }}
         />
         <div className="flex flex-wrap gap-2">
-          <Button className="min-h-10" onClick={download}>
+          <Button className="min-h-11" onClick={download}>
             {saved ? "Download again" : "Download PNG"}
           </Button>
-          <Button variant="outline" className="min-h-10" onClick={copy}>
+          <Button variant="outline" className="min-h-11" onClick={copy}>
             Copy caption
           </Button>
-          <Button variant="outline" className="min-h-10" onClick={handoff}>
+          <Button variant="outline" className="min-h-11" onClick={handoff}>
             {share.target === "twitter"
               ? "Save PNG and open X"
               : "Open sharing"}

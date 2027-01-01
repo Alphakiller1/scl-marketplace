@@ -32,13 +32,13 @@ function kindMeta(kind: LiveTickerItem["kind"]): {
       };
     case "clv":
       return {
-        label: "Beat Close",
+        label: "Beat close",
         Icon: TrendingUp,
         tone: "text-pos",
       };
     case "posted":
       return {
-        label: "New Pick",
+        label: "New pick",
         Icon: Sparkles,
         tone: "text-foreground",
       };
@@ -118,7 +118,7 @@ function TickerChip({
       <Link
         href={`/picks?receipt=${encodeURIComponent(item.receiptId)}`}
         className={cn(
-          "inline-flex items-center gap-1 text-xs font-semibold tracking-wide uppercase underline decoration-[color:var(--scl-blue)]/50 underline-offset-2 hover:decoration-[color:var(--scl-blue)]",
+          "relative inline-flex items-center gap-1 text-xs font-semibold tracking-wide uppercase underline decoration-[color:var(--scl-blue)]/50 underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3.5 hover:decoration-[color:var(--scl-blue)]",
           meta.tone,
         )}
         aria-label={`Open receipt for @${item.handle}'s ${meta.label.toLowerCase()} wager`}

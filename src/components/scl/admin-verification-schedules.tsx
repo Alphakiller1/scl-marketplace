@@ -200,7 +200,7 @@ export function AdminVerificationSchedules({
           <Label htmlFor="verification-schedule-sport">Sport</Label>
           <select
             id="verification-schedule-sport"
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+            className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm"
             value={draft.sport}
             onChange={(event) => {
               const nextSport = event.target.value as OddsControlSport;
@@ -230,7 +230,7 @@ export function AdminVerificationSchedules({
             <Label htmlFor="verification-schedule-scope">Which events</Label>
             <select
               id="verification-schedule-scope"
-              className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+              className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm"
               value={draft.scope}
               onChange={(event) =>
                 setDraft({
@@ -256,7 +256,7 @@ export function AdminVerificationSchedules({
         ) : (
           <div className="space-y-1.5">
             <span className="text-sm font-medium">Which events</span>
-            <p className="border-border bg-surface-2 flex h-10 items-center rounded-md border px-3 text-sm">
+            <p className="border-border bg-surface-2 flex h-11 items-center rounded-md border px-3 text-sm">
               Every {draft.sport} event
             </p>
             <p className="text-muted-foreground text-xs">
@@ -273,7 +273,7 @@ export function AdminVerificationSchedules({
             {draft.sport === "SOCCER" ? (
               <select
                 id="verification-schedule-league"
-                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm"
                 value={draft.league}
                 onChange={(event) =>
                   setDraft({ ...draft, league: event.target.value })
@@ -316,7 +316,7 @@ export function AdminVerificationSchedules({
           </Label>
           <select
             id="verification-schedule-coverage"
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+            className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm"
             value={draft.coverage}
             onChange={(event) =>
               setDraft({
@@ -346,7 +346,7 @@ export function AdminVerificationSchedules({
           </Label>
           <select
             id="verification-schedule-event-mode"
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+            className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm"
             value={draft.maxEvents >= ALL_SLATE_EVENTS ? "ALL" : "LIMIT"}
             onChange={(event) =>
               setDraft({
@@ -394,7 +394,7 @@ export function AdminVerificationSchedules({
           <Label htmlFor="verification-schedule-recurrence">When it runs</Label>
           <select
             id="verification-schedule-recurrence"
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+            className="border-input bg-background h-11 w-full rounded-md border px-3 text-sm"
             value={draft.recurrence}
             onChange={(event) =>
               setDraft({
@@ -454,7 +454,7 @@ export function AdminVerificationSchedules({
                   type="button"
                   aria-pressed={selected}
                   className={cn(
-                    "min-h-10 rounded-lg border px-3 text-sm",
+                    "min-h-11 rounded-lg border px-3 text-sm",
                     selected ? "border-primary bg-primary/10" : "border-border",
                   )}
                   onClick={() =>

@@ -85,3 +85,20 @@ export function allGameLineLabels(): string[] {
     ...allMmaRoundMarketLabels(),
   ];
 }
+
+/** Display grouping only. Team totals still use the existing game-line pricing and grading path. */
+export const MARKET_MODES = {
+  game: "Game Lines",
+  team: "Team Props",
+  props: "Player Props",
+} as const;
+export type MarketMode = keyof typeof MARKET_MODES;
+
+export function marketModeFor(selection: {
+  market: string;
+  player?: string | null;
+}): MarketMode | null {
+  if (isTeamTotalMarket(selection.market)) return "team";
+  if (isGameLineMarket(selection.market)) return "game";
+  return selection.player?.trim() ? "props" : null;
+}

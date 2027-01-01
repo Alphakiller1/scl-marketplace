@@ -241,7 +241,7 @@ export function StorefrontConversationPanel({
           <Button
             type="button"
             size="sm"
-            className="min-h-10"
+            className="min-h-11"
             disabled={pending || body.trim().length < 1}
             onClick={send}
           >

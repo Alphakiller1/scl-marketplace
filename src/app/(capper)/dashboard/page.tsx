@@ -1,4 +1,6 @@
-import { ClipboardList, MailWarning } from "lucide-react";
+import { SclLogo } from "@/components/scl-logo";
+import Link from "next/link";
+import { ClipboardList, MailWarning, Images, ArrowUpRight } from "lucide-react";
 
 import { gradeRequestPickKey } from "@/lib/grade-requests";
 import { getCurrentAccount } from "@/lib/session";
@@ -101,15 +103,38 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-7 sm:space-y-8">
-      <div>
-        <h1 className="scl-display text-2xl font-bold tracking-[0.04em] uppercase">
-          Welcome{user?.name ? `, ${user.name}` : ""}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-          Your public record updates as board-checked plays grade. Pending
-          Tickets are not wins.
-        </p>
-      </div>
+      <header className="scl-masthead">
+        <div className="scl-eyebrow">
+          <SclLogo className="mr-1 inline-block size-7 align-middle" />
+          Capper dashboard
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="scl-page-title">
+              Welcome{user?.name ? `, ${user.name}` : ""}
+            </h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Your record updates as picks are graded. Pending picks are
+              excluded.
+            </p>
+          </div>
+          <nav
+            aria-label="Dashboard shortcuts"
+            className="flex max-w-full flex-wrap gap-2"
+          >
+            <Link className="scl-shortcut inline-flex" href="/dashboard/picks">
+              <ClipboardList aria-hidden className="size-4" />
+              My picks
+            </Link>
+            <Link className="scl-shortcut inline-flex" href="/dashboard/recaps">
+              <Images aria-hidden className="size-4" />
+              Recaps
+              <ArrowUpRight aria-hidden className="size-3.5" />
+            </Link>
+            <NewPickButton className="min-h-11 min-[20rem]:max-sm:hidden min-[62rem]:hidden" />
+          </nav>
+        </div>
+      </header>
 
       {!verified ? (
         <Card className="flex items-start gap-3 border-[color:var(--scl-line)] bg-[color:var(--scl-ink-800)] p-4">
@@ -159,7 +184,7 @@ export default async function DashboardPage() {
         <SectionHeader
           icon={ClipboardList}
           title="Recent Plays"
-          href={plays.length ? "/dashboard/picks" : undefined}
+          href={positions.length ? "/dashboard/picks" : undefined}
         />
         {recent.length ? (
           <div className="space-y-2">

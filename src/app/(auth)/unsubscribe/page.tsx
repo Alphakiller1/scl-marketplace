@@ -53,14 +53,14 @@ export default async function UnsubscribePage({
         />
         <form action={confirmUnsubscribeAction} className="mt-5 space-y-3">
           <input type="hidden" name="token" value={token ?? ""} />
-          <Button type="submit" className="min-h-10 w-full">
+          <Button type="submit" className="min-h-11 w-full">
             Unsubscribe
           </Button>
           <Button
             render={<Link href="/" />}
             nativeButton={false}
             variant="outline"
-            className="min-h-10 w-full"
+            className="min-h-11 w-full"
           >
             Keep receiving announcements
           </Button>
@@ -75,7 +75,7 @@ export default async function UnsubscribePage({
       <AuthHeader
         icon={done ? CheckCircle2 : XCircle}
         eyebrow="Email preferences"
-        title={done ? "Unsubscribed" : "Link not recognised"}
+        title={done ? "Unsubscribed" : "Link not recognized"}
         description={
           done
             ? "You will not receive SCL announcements again."
@@ -95,7 +95,7 @@ export default async function UnsubscribePage({
         render={<Link href="/" />}
         nativeButton={false}
         variant="outline"
-        className="mt-5 min-h-10 w-full"
+        className="mt-5 min-h-11 w-full"
       >
         Back to SCL
       </Button>

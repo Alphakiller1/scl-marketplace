@@ -190,10 +190,10 @@ export function missingCloseOrClvTooltip(
   if (eventStartsAt != null) {
     const start = new Date(eventStartsAt);
     if (!Number.isNaN(start.getTime()) && start.getTime() > now.getTime()) {
-      return "Not Captured Yet";
+      return "Not captured yet";
     }
   }
-  return "Not Available";
+  return "Not available";
 }
 
 /** Short Evidence ID for the face; full id in title/aria. */

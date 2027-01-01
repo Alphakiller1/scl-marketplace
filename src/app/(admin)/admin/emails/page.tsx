@@ -71,7 +71,7 @@ export default async function AdminEmailsPage({
           </p>
         </div>
         <Button
-          className="min-h-10 shrink-0"
+          className="min-h-11 shrink-0"
           render={<Link href="/admin/messages" />}
           nativeButton={false}
         >
@@ -82,7 +82,7 @@ export default async function AdminEmailsPage({
 
       <section className="space-y-3" aria-labelledby="email-automation-title">
         <div className="flex items-start gap-3">
-          <span className="bg-primary/10 text-primary rounded-lg p-2">
+          <span className="bg-primary/10 rounded-lg p-2 text-[color:var(--scl-pink-text)]">
             <Workflow className="size-5" aria-hidden />
           </span>
           <div>
@@ -263,7 +263,7 @@ export default async function AdminEmailsPage({
 
       <section className="space-y-3" aria-labelledby="recent-email-title">
         <div className="flex items-start gap-3">
-          <span className="bg-primary/10 text-primary rounded-lg p-2">
+          <span className="bg-primary/10 rounded-lg p-2 text-[color:var(--scl-pink-text)]">
             <ListChecks className="size-5" aria-hidden />
           </span>
           <div>
@@ -288,7 +288,7 @@ export default async function AdminEmailsPage({
             </p>
           </div>
           <p
-            className="text-primary text-3xl font-semibold tabular-nums"
+            className="text-3xl font-semibold text-[color:var(--scl-pink-text)] tabular-nums"
             aria-label={
               emailActivity.storageReady
                 ? `${automatedEmailsSent} automated emails sent in the last 14 days`

@@ -1,3 +1,4 @@
+import { AdminRecapPublishing } from "@/components/scl/admin-recap-publishing";
 import { AdminRecapSchedules } from "@/components/scl/admin-recap-schedules";
 import { AdminSocialPosts } from "@/components/scl/admin-social-posts";
 import { AdminRecapStudio } from "@/components/scl/admin-recap-studio";
@@ -11,8 +12,10 @@ import {
 import { SPORT_KEYS } from "@/lib/constants";
 import { LEADERBOARD_WINDOWS, type LeaderboardWindow } from "@/lib/leaderboard";
 import { getAdminRecapPayload } from "@/lib/queries/admin-recaps";
+import { getRecapPublishingStatus } from "@/lib/queries/recap-publishing";
 import { getRecapSchedules } from "@/lib/queries/recap-schedules";
 import { getSocialPosts } from "@/lib/queries/social-posts";
+import { recapCallbackNotice } from "@/lib/recap-publishing-notices";
 
 export const metadata = { title: "Recaps" };
 
@@ -59,7 +62,7 @@ export default async function AdminRecapsPage({
   const params = await searchParams;
   const { options, positiveOnly } = optionsFromParams(params);
 
-  const [payload, scheduleList, postList] = await Promise.all([
+  const [payload, scheduleList, publishing, postList] = await Promise.all([
     getAdminRecapPayload({
       window: options.window,
       sport: options.sport,
@@ -67,8 +70,12 @@ export default async function AdminRecapsPage({
       honorsPeriodKey: options.honorsPeriodKey,
     }),
     getRecapSchedules(),
+    getRecapPublishingStatus(),
     getSocialPosts(),
   ]);
+
+  const read = (key: string) =>
+    typeof params[key] === "string" ? params[key] : undefined;
 
   return (
     <div className="space-y-6">
@@ -89,9 +96,15 @@ export default async function AdminRecapsPage({
         initialPositiveOnly={positiveOnly}
       />
 
+      <AdminRecapPublishing
+        status={publishing}
+        notice={recapCallbackNotice(read("x"), read("handle"), read("reason"))}
+      />
+
       <AdminRecapSchedules
         schedules={scheduleList.schedules}
         storageReady={!scheduleList.failed}
+        publishingReady={publishing.ready}
       />
 
       <AdminSocialPosts

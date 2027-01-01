@@ -37,12 +37,12 @@ export function ProfileTopPackages({
             id="top-purchase-packages"
             className="scl-display text-foreground mt-1 text-xl font-semibold"
           >
-            Top Purchase Packages
+            Top purchase packages
           </h2>
         </div>
         <Link
           href="#storefront"
-          className="scl-link inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold"
+          className="scl-link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
         >
           {totalCount > packages.length
             ? "Browse other packages"

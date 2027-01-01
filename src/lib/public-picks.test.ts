@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { CapperSummary } from "@/lib/mock";
+import { selectionWithMarket } from "@/lib/pick-identity";
 import {
   joinPlaysToPublicPicks,
   publicFeedCappers,
@@ -147,6 +148,7 @@ test("joinPlaysToPublicPicks scrubs a pending selection before its release", () 
         id: "sealed",
         capperId: "u1",
         selection: "Yankees -1.5",
+        market: "Passing Yds",
         side: "Yankees",
         oddsAmerican: -110,
         book: "draftkings",
@@ -160,6 +162,10 @@ test("joinPlaysToPublicPicks scrubs a pending selection before its release", () 
 
   assert.equal(pick.isEmbargoed, true);
   assert.equal(pick.selection, "Pick hidden");
+  // Prop labels are appended to the selection at render time, so the market is
+  // sealed too: it must reach neither the title nor the client payload.
+  assert.equal(selectionWithMarket(pick), "Pick hidden");
+  assert.equal(JSON.stringify(pick).includes("Passing"), false);
   assert.equal(pick.oddsAmerican, 0);
   assert.equal(pick.side, null);
   assert.equal(pick.book, null);

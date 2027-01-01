@@ -140,7 +140,7 @@ export function AdminPolicyEditor({
           nativeButton={false}
           type="button"
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
         >
           Preview public page
         </Button>

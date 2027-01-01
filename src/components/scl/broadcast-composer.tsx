@@ -308,7 +308,7 @@ export function BroadcastComposer({
                 type="button"
                 onClick={() => chooseAudience(item.value)}
                 aria-pressed={audience === item.value}
-                className={`focus-visible:ring-ring min-h-10 rounded-xl border px-3 text-sm transition-colors outline-none focus-visible:ring-2 ${
+                className={`focus-visible:ring-ring min-h-11 rounded-xl border px-3 text-sm transition-colors outline-none focus-visible:ring-2 ${
                   audience === item.value
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-surface-2 text-muted-foreground"

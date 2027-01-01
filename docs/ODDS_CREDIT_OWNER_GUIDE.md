@@ -48,8 +48,12 @@ The status band at the top carries provider remaining, when the balance was last
 observed, how many leagues are enabled, and the projected 30-day total.
 
 Opening **Admin → API Credits** now checks every configured Odds API key against
-the provider's free sports endpoint. This refresh uses **zero credits**, so a
-renewal or top-up should appear on the next page load. The timestamp says
+the provider's free sports endpoint. This refresh uses **zero credits**.
+
+**Monthly credits refill on the 1st, not on the day you pay.** The Odds API bills
+on the subscription's own date, but refills at about midnight UTC on the 1st
+(the evening before in Eastern time). A renewal payment does not change the
+balance until then; an upgrade does so immediately. The timestamp says
 **live, free quota check** when all keys answered. If any key cannot be checked,
 the dashboard keeps the last stored provider balance rather than showing an
 incomplete account total.
@@ -117,9 +121,11 @@ looks a week ahead — Saturday's card is buyable on Thursday, not only Friday
 afternoon.
 
 **NCAAB is enabled by default** for both Standard and Expanded coverage.
-Expanded NCAAB requests only **Alternate spreads** and **Alternate totals**, and
-the 200-event cap covers a full college-basketball slate instead of silently
-stopping after the first twenty games.
+Expanded NCAAB requests **Alternate spreads**, **Alternate totals**, **Team
+totals** and the first-half lines, and the 200-event cap covers a full college-basketball slate instead of silently
+stopping after the first twenty games. **Team totals — alternate** is off by
+default: adding it reserves 1,400 credits a run, so a per-run limit below that
+refuses every NCAAB expanded run. Raise the limit before switching it on.
 
 For **NFL Anytime Touchdown**, enable NFL, enable **Expanded** coverage, open
 **Player props**, and turn on **Anytime Touchdown**. The group-level **select

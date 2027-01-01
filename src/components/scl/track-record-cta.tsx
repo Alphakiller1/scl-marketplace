@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { TRACK_YOUR_RECORD_CTA } from "@/lib/cold-start-copy";
 import { useSessionUser } from "@/lib/use-session-user";
 
-const BUTTON_CLASS = "min-h-10 w-full shrink-0 gap-2 sm:w-auto";
+const BUTTON_CLASS =
+  "scl-public-action h-auto min-h-11 max-w-full w-full shrink-0 gap-2 sm:w-auto";
 
 /**
  * Signed-out fallback, rendered while the session resolves.
@@ -53,7 +54,7 @@ export function TrackRecordCta() {
       size="lg"
       className={BUTTON_CLASS}
     >
-      Log A Pick <ArrowRight className="size-4" aria-hidden />
+      Log a pick <ArrowRight className="size-4" aria-hidden />
     </Button>
   );
 }

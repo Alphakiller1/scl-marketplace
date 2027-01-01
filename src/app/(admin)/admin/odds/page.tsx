@@ -26,6 +26,7 @@ import { Card } from "@/components/ui/card";
 import { creditLimitState } from "@/lib/odds-control";
 import { activeConfiguration } from "@/lib/odds-control-configuration";
 import { formatEasternDateTime } from "@/lib/odds-control-reporting";
+import { nextOddsCreditResetAt } from "@/lib/odds-provider-balance";
 import {
   getLeaguePickDemand,
   getOddsCreditDashboard,
@@ -119,9 +120,10 @@ function RunStatus({ status }: { status: string }) {
     <Badge
       variant="outline"
       className={cn(
-        successful && "border-live/30 bg-live/10 text-live",
+        successful && "border-live/30 bg-live/10 text-foreground",
         failed && "border-neg/30 bg-neg/10 text-neg",
-        blocked && "border-primary/30 bg-primary/10 text-primary",
+        blocked &&
+          "border-primary/30 bg-primary/10 text-[color:var(--scl-pink-text)]",
       )}
     >
       {marketLabel(status)}
@@ -350,7 +352,7 @@ export default async function AdminOddsPage() {
           <a
             key={href}
             href={href}
-            className="hover:bg-surface-2 focus-visible:ring-ring inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
+            className="hover:bg-surface-2 focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none"
           >
             {label}
           </a>
@@ -380,8 +382,9 @@ export default async function AdminOddsPage() {
                 <span
                   className={cn(
                     "grid size-10 shrink-0 place-items-center rounded-full",
-                    controlState === "active" && "bg-live/10 text-live",
-                    controlState === "paused" && "bg-primary/10 text-primary",
+                    controlState === "active" && "bg-live/10 text-foreground",
+                    controlState === "paused" &&
+                      "bg-primary/10 text-[color:var(--scl-pink-text)]",
                     controlState === "inactive" &&
                       "bg-surface-2 text-muted-foreground",
                   )}
@@ -423,7 +426,7 @@ export default async function AdminOddsPage() {
                     data.summary.provider.capacity != null
                       ? ` · ${credits(data.summary.provider.capacity)} observed capacity`
                       : ""
-                  }`,
+                  } · Refills ${formatEasternDateTime(nextOddsCreditResetAt())}, not on the payment date`,
                 },
                 {
                   label: "Provider checked",
@@ -475,7 +478,7 @@ export default async function AdminOddsPage() {
         >
           <div className="flex gap-3">
             <AlertTriangle
-              className="text-primary mt-0.5 size-5 shrink-0"
+              className="mt-0.5 size-5 shrink-0 text-[color:var(--scl-pink-text)]"
               aria-hidden
             />
             <div>

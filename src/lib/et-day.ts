@@ -4,8 +4,22 @@
 
 const ET = "America/New_York";
 
+/**
+ * Shared on purpose. Building a formatter costs far more than using one, and
+ * `startOfEtYmd` tries dozens of candidates per call: with a new formatter each
+ * time, one /packages rebuild held the CPU for seconds and froze every other
+ * request on the same function instance.
+ */
+const ET_YMD = new Intl.DateTimeFormat("en-CA", { timeZone: ET });
+const ET_HOUR = new Intl.DateTimeFormat("en-US", {
+  timeZone: ET,
+  hour: "numeric",
+  hour12: false,
+  hourCycle: "h23",
+});
+
 export function etYmd(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: ET }).format(date);
+  return ET_YMD.format(date);
 }
 
 const ET_INSTANT = new Intl.DateTimeFormat("en-US", {
@@ -42,14 +56,7 @@ export function startOfEtYmd(ymd: string): Date {
   for (let offsetH = -30; offsetH <= 30; offsetH++) {
     const candidate = new Date(base + offsetH * 3_600_000);
     if (etYmd(candidate) === ymd) {
-      const hour = Number(
-        new Intl.DateTimeFormat("en-US", {
-          timeZone: ET,
-          hour: "numeric",
-          hour12: false,
-          hourCycle: "h23",
-        }).format(candidate),
-      );
+      const hour = Number(ET_HOUR.format(candidate));
       // Some ICU builds emit "24" for midnight even with hour12: false.
       if (hour === 0 || hour === 24) return candidate;
     }
@@ -87,4 +94,38 @@ export function etDayBounds(
 export function etYearStart(now = new Date()): Date {
   const year = etYmd(now).slice(0, 4);
   return startOfEtYmd(`${year}-01-01`);
+}
+
+const ET_WALL_CLOCK = new Intl.DateTimeFormat("en-CA", {
+  timeZone: ET,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** An instant as a `datetime-local` value on the Eastern clock. */
+export function toEtInput(date: Date): string {
+  const parts = ET_WALL_CLOCK.formatToParts(date);
+  const read = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${read("year")}-${read("month")}-${read("day")}T${read("hour")}:${read("minute")}`;
+}
+
+/**
+ * The instant a `datetime-local` value names when it is read as Eastern time.
+ *
+ * Null when the value is malformed, or names a time that does not exist (the
+ * hour skipped each March). In the repeated hour each November the first
+ * occurrence wins.
+ */
+export function fromEtInput(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  for (const offset of ["-04:00", "-05:00"]) {
+    const candidate = new Date(`${value}:00${offset}`);
+    if (Number.isNaN(candidate.getTime())) return null;
+    if (toEtInput(candidate) === value) return candidate;
+  }
+  return null;
 }

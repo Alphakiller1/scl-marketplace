@@ -43,13 +43,58 @@ const over = (fg: string, base: string) => {
 const CARD = OG.card;
 const INK = OG.bg;
 // 4.5:1 for body text, 3:1 for the oversized display values (WCAG 1.4.3).
+const captionSurface = over(OG.bg + "f5", "#ffffff");
+const photoSurface = over(
+  OG.text + "0e",
+  over(OG.bg + "77", over(OG.bg + "55", "#ffffff")),
+);
+const panelSurface = over(OG.ink900 + "fa", "#ffffff");
 const PAIRS: [string, string, string, number][] = [
+  ["photo headline and identity", OG.text, photoSurface, 4.5],
+  ["photo period", OG.pinkInk, photoSurface, 4.5],
+  ["photographic footer disclaimer", OG.mutedData, captionSurface, 4.5],
+  ["photographic footer check", OG.win, captionSurface, 4.5],
+  ["masthead", OG.text, captionSurface, 4.5],
+  ["metric label", OG.mutedData, panelSurface, 4.5],
+  ["metric value", OG.text, panelSurface, 4.5],
+  ["metric positive", OG.win, panelSurface, 4.5],
+  ["metric negative", OG.lossOnTint, panelSurface, 4.5],
+  ["calendar day on a win", OG.text, RECAP_CALENDAR.winCell, 4.5],
+  ["calendar day on a loss", OG.text, RECAP_CALENDAR.lossCell, 4.5],
+  ["calendar empty date", OG.mutedData, RECAP_CALENDAR.emptyCell, 4.5],
+  ["table heading", OG.mutedData, OG.ink700, 4.5],
+  ["table record and weekday", OG.text, OG.ink700, 4.5],
+  ["first rank", OG.pinkText, OG.ink700, 4.5],
+  ["ranked result, positive", OG.win, OG.ink700, 4.5],
+  ["ranked result, negative", OG.lossOnTint, OG.ink700, 4.5],
   ["calendar weekday", OG.mutedData, RECAP_CALENDAR.backdrop, 4.5],
   ["calendar day number on a win", OG.mutedData, RECAP_CALENDAR.winCell, 4.5],
   ["calendar day number on a loss", OG.mutedData, RECAP_CALENDAR.lossCell, 4.5],
   ["calendar win units", OG.win, RECAP_CALENDAR.winCell, 4.5],
   ["calendar loss units", OG.lossOnTint, RECAP_CALENDAR.lossCell, 4.5],
   ["calendar push units", OG.text, RECAP_CALENDAR.pushCell, 4.5],
+  // The rank card's eyebrow and list heading sit on the body; everything
+  // else moved onto surfaces when the place became a dial - the claim on
+  // the same ink panel the metric strip uses, and each "also top 20" row
+  // in its own ink700 cell. The share line is the one new colour pairing:
+  // brand pink on that panel, which is the card's loudest text.
+  ["rank eyebrow", OG.pinkText, CARD, 4.5],
+  ["rank also-top heading", OG.mutedData, CARD, 4.5],
+  ["rank category", OG.text, panelSurface, 4.5],
+  ["rank place", OG.text, panelSurface, 4.5],
+  ["rank field size", OG.mutedData, panelSurface, 4.5],
+  ["rank field share", OG.pinkText, panelSurface, 4.5],
+  ["rank window", OG.mutedData, panelSurface, 4.5],
+  ["rank also-top place", OG.text, OG.ink700, 4.5],
+  ["rank also-top scope", OG.mutedData, OG.ink700, 4.5],
+  // The pick log draws its rows straight on the panel backdrop rather than
+  // in tinted cells, and marks a push with grey rather than the calendar's
+  // white, so these four pairs are the log's own.
+  ["pick log date", OG.mutedData, RECAP_CALENDAR.backdrop, 4.5],
+  ["pick log selection", OG.text, RECAP_CALENDAR.backdrop, 4.5],
+  ["pick log units won", OG.win, RECAP_CALENDAR.backdrop, 4.5],
+  ["pick log units lost", OG.lossOnTint, RECAP_CALENDAR.backdrop, 4.5],
+  ["pick log push mark", OG.push, RECAP_CALENDAR.pushCell, 4.5],
   ["calendar summary label", OG.pinkText, RECAP_CALENDAR.backdrop, 4.5],
   ["calendar month heading", OG.text, RECAP_CALENDAR.backdrop, 3],
   ["calendar handle", OG.text, RECAP_CALENDAR.backdrop, 4.5],

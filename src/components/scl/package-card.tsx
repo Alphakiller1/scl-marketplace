@@ -47,7 +47,7 @@ export function PackageCard({
         ) : null}
       </div>
       <div className="min-w-0">
-        <h3 className="scl-display text-base font-semibold tracking-[0.02em] normal-case">
+        <h3 className="scl-display text-base font-semibold tracking-[0.02em] [overflow-wrap:anywhere] normal-case">
           {pkg.title}
         </h3>
         {pkg.description ? (
@@ -62,7 +62,7 @@ export function PackageCard({
         ) : null}
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
-        <div>
+        <div className="min-w-0">
           <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
             Price and duration
           </p>
@@ -76,7 +76,6 @@ export function PackageCard({
           provider={pkg.provider}
           trackingPath={pkg.trackingPath}
           label={cta}
-          className="min-h-10 gap-1.5"
         />
       </div>
       <p className="text-muted-foreground text-[0.65rem] leading-relaxed">

@@ -98,7 +98,11 @@ export function SupportForm() {
         </p>
       ) : null}
 
-      <Button type="submit" disabled={pending} className="min-h-11 gap-2">
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-auto min-h-11 max-w-full gap-2 whitespace-normal"
+      >
         <Send className="size-4" aria-hidden />
         {pending ? "Sending…" : "Send request"}
       </Button>
@@ -116,7 +120,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block space-y-2 text-sm font-medium">
+    <label className="block min-w-0 space-y-2 text-sm font-medium">
       <span>{label}</span>
       {children}
       {error ? (

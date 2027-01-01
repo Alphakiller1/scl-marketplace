@@ -82,8 +82,8 @@ function AutomationRule({
         </div>
         <label
           className={cn(
-            "border-border bg-background flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-medium",
-            enabled && "border-primary/40 text-primary",
+            "border-border bg-background flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-medium",
+            enabled && "border-primary/40 text-[color:var(--scl-pink-text)]",
           )}
         >
           <input

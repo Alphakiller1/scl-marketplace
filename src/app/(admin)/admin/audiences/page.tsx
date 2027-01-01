@@ -83,7 +83,7 @@ export default async function AdminAudiencesPage({
             <Button
               render={<Link href={audienceMessagesHref(filters)} />}
               nativeButton={false}
-              className="min-h-10"
+              className="min-h-11"
             >
               <Send className="size-4" aria-hidden /> Email these {emailable}
             </Button>
@@ -135,7 +135,7 @@ export default async function AdminAudiencesPage({
                       {member.username ? (
                         <Link
                           href={`/admin/cappers?search=${encodeURIComponent(member.username)}`}
-                          className="font-medium hover:underline"
+                          className="inline-flex min-h-11 items-center font-medium hover:underline"
                         >
                           @{member.username}
                         </Link>

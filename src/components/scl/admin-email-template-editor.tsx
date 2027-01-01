@@ -94,7 +94,7 @@ export function AdminEmailTemplateEditor({
             key={template.slug}
             type="button"
             variant={template.slug === slug ? "default" : "outline"}
-            className="min-h-10"
+            className="min-h-11"
             render={<Link href={`/admin/emails?template=${template.slug}`} />}
             nativeButton={false}
           >
@@ -219,7 +219,7 @@ export function AdminEmailTemplateEditor({
           <Button
             type="button"
             variant="outline"
-            className="min-h-10"
+            className="min-h-11"
             onClick={sendPreview}
             disabled={pending || missingButton}
           >

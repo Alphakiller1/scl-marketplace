@@ -36,7 +36,12 @@ import {
 import { prisma } from "@/lib/prisma";
 import { hasQaNoteMarker, isValidPublicStake } from "@/lib/public-eligibility";
 import { prismaExcludeTestHandlesLive } from "@/lib/public-eligibility-prisma";
-import { publicPickEmbargoState } from "@/lib/public-pick-embargo";
+import {
+  HIDDEN_PICK_LABEL,
+  maskPublicPick,
+  parlayEmbargoStart,
+  publicPickEmbargoState,
+} from "@/lib/public-pick-embargo";
 import { getPublicCapperEvidenceByIds } from "@/lib/queries/leaderboard";
 import { parlayToRecordView } from "@/lib/parlay-record";
 import type { PlayView } from "@/lib/queries/plays";
@@ -259,8 +264,7 @@ export async function getPublicProfileHistoryPage(
           id: row.id,
           sport: row.sport,
           league: row.league,
-          market: row.market,
-          selection: embargo.isEmbargoed ? "Pick hidden" : row.selection,
+          ...maskPublicPick(row, embargo.isEmbargoed),
           oddsAmerican: embargo.isEmbargoed ? 0 : row.oddsAmerican,
           units: Number(row.units),
           outcome: row.outcome,
@@ -301,10 +305,13 @@ export async function getPublicProfileHistoryPage(
       .filter((row) => !row.legs.some((leg) => hasQaNoteMarker(leg.notes)))
       .map((row) => {
         const view = parlayToRecordView(row);
-        const embargo = publicPickEmbargoState(view);
+        const embargo = publicPickEmbargoState({
+          outcome: row.outcome,
+          eventStartsAt: parlayEmbargoStart(row.legs),
+        });
         return {
           ...view,
-          selection: embargo.isEmbargoed ? "Pick hidden" : view.selection,
+          selection: embargo.isEmbargoed ? HIDDEN_PICK_LABEL : view.selection,
           oddsAmerican: embargo.isEmbargoed ? 0 : view.oddsAmerican,
           parlayLegs: embargo.isEmbargoed ? [] : view.parlayLegs,
           ...embargo,

@@ -69,8 +69,8 @@ export default async function AdminGradeRequestsPage({
             aria-current={filter === entry.key ? "page" : undefined}
             className={
               filter === entry.key
-                ? "bg-primary text-primary-foreground inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold"
-                : "border-border bg-card text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold"
+                ? "bg-primary text-primary-foreground inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold"
+                : "border-border bg-card text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold"
             }
           >
             {entry.label}

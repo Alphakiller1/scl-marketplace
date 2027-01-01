@@ -13,3 +13,6 @@ export const SCL_TITLE = `SCL — ${SCL_BRAND_NAME}`;
  */
 export const SCL_RECAP_PITCH =
   "Track your picks, build your record, get discovered, and find cappers with verified results - all with Sports Cappers Leaderboard.";
+
+export const RECAP_DISCLAIMER =
+  "Historical SCL-tracked results. Past performance does not guarantee future results.";

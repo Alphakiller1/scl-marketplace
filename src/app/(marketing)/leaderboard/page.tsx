@@ -48,10 +48,10 @@ export default async function LeaderboardPage({
     >
       <LeaderboardOverview />
       <div className="mb-3 flex flex-wrap gap-3 text-sm font-semibold">
-        <Link className="scl-link min-h-10 py-2" href="/leaderboard/supermax">
+        <Link className="scl-link min-h-11 py-2" href="/leaderboard/supermax">
           Supermax leaderboard
         </Link>
-        <Link className="scl-link min-h-10 py-2" href="/honors">
+        <Link className="scl-link min-h-11 py-2" href="/honors">
           SCL Honors
         </Link>
       </div>

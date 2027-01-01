@@ -29,7 +29,7 @@ export function HonorsShowcase({ awards }: { awards: HonorAward[] }) {
           </h2>
         </div>
         <Link
-          className="scl-link min-h-10 py-2 text-sm font-semibold"
+          className="scl-link inline-flex min-h-11 items-center text-sm font-semibold"
           href="/honors"
         >
           Rules & all honors

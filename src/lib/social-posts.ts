@@ -72,14 +72,23 @@ export function effectiveIncludesLink(
   return includeLink || captionHasLink(caption);
 }
 
-/** Images X accepts for a post, and the ceiling it enforces. */
+/**
+ * Image types a post can carry.
+ *
+ * No GIF: X takes it only through its chunked upload, which this client does
+ * not implement, so accepting one here would fail later at post time.
+ */
 export const SOCIAL_IMAGE_TYPES = [
   "image/png",
   "image/jpeg",
   "image/webp",
-  "image/gif",
 ] as const;
-export const SOCIAL_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+/**
+ * X allows 5 MB, but Vercel refuses any request body over 4.5 MB before the
+ * upload route runs. Staying at 4 MB leaves room for the multipart wrapper.
+ * The composer shrinks anything larger, so an owner never meets this limit.
+ */
+export const SOCIAL_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
 
 export type SocialImageCheck = { ok: true } | { ok: false; error: string };
 
@@ -88,7 +97,7 @@ export type SocialImageCheck = { ok: true } | { ok: false; error: string };
  *
  * A camera-roll photo is the expected input, and two of its habits break a
  * post: iPhones hand over HEIC, which X does not accept, and a modern phone
- * photo routinely exceeds 5 MB. Both produce an opaque provider error if they
+ * photo routinely exceeds the limit. Both produce an opaque provider error if they
  * are allowed through, long after the owner has left the page.
  */
 export function checkSocialImage(input: {
@@ -99,11 +108,11 @@ export function checkSocialImage(input: {
   if (!(SOCIAL_IMAGE_TYPES as readonly string[]).includes(type)) {
     const friendly =
       type === "image/heic" || type === "image/heif"
-        ? "iPhone HEIC photos are not accepted by X. In Settings → Camera → Formats choose “Most Compatible”, or share the photo once to convert it to JPEG."
+        ? "That iPhone HEIC photo could not be converted. In Settings → Camera → Formats choose “Most Compatible”, or share the photo once to convert it to JPEG."
         : `${type || "That file"} is not an image X accepts.`;
     return {
       ok: false,
-      error: `${friendly} Use PNG, JPEG, WebP or GIF.`,
+      error: `${friendly} Use PNG, JPEG or WebP.`,
     };
   }
   if (input.bytes <= 0) {
@@ -113,7 +122,7 @@ export function checkSocialImage(input: {
     const mb = (input.bytes / (1024 * 1024)).toFixed(1);
     return {
       ok: false,
-      error: `That image is ${mb} MB. X accepts up to 5 MB — scale it down and try again.`,
+      error: `That image is ${mb} MB. The limit is 4 MB — scale it down and try again.`,
     };
   }
   return { ok: true };

@@ -1,4 +1,5 @@
 import { computeCapperStats, type CapperStats } from "@/lib/stats";
+import type { RankPlacement } from "@/lib/rank-card";
 
 export const RECAP_PERIODS = [
   ["yesterday", "Yesterday"],
@@ -12,6 +13,29 @@ export const RECAP_PERIODS = [
   ["custom", "Custom dates"],
 ] as const;
 export type RecapPeriod = (typeof RECAP_PERIODS)[number][0];
+/**
+ * What a calendar card can cover.
+ *
+ * A month is the default and was once the only option. The rest are week
+ * counts rather than day counts because that is the grid's own unit: a
+ * reader counts rows, not days. Anything longer than the cap below turns
+ * the cells into squares too small to carry a date and its units.
+ */
+export const RECAP_CALENDAR_SPANS = [
+  ["month", "Calendar month"],
+  ["14", "Last 14 days"],
+  ["28", "Last 4 weeks"],
+  ["42", "Last 6 weeks"],
+  ["56", "Last 8 weeks"],
+  ["custom", "Custom dates"],
+] as const;
+export type RecapCalendarSpan = (typeof RECAP_CALENDAR_SPANS)[number][0];
+/**
+ * The longest span a calendar will draw, in days. 56 days can start on any
+ * weekday, so the grid is at most nine rows - the point past which a cell
+ * can no longer hold a date above its net units on the square format.
+ */
+export const RECAP_CALENDAR_DAY_LIMIT = 56;
 /**
  * The profile scope that matches each recap period, so the link under a
  * recap opens the same numbers the graphic shows. A custom range and a
@@ -34,7 +58,36 @@ export type RecapPosition = {
   verified: boolean;
   units: number;
   profitUnits: number;
+  /**
+   * The pick as a reader needs to see it, for the pick log card: a play's
+   * selection with its prop stat spelled out, or "3-leg parlay". Only the
+   * log draws it; the performance and calendar cards read the aggregates.
+   */
+  selection: string;
 };
+/**
+ * How many picks a pick log can hold per format, before rows stop being
+ * legible at 1080px wide. Story is the tallest canvas and square the
+ * shortest, so each carries its own ceiling rather than one shared floor.
+ */
+export const RECAP_PICK_LIMIT: Record<RecapOptions["format"], number> = {
+  square: 8,
+  portrait: 12,
+  // A story is the tallest canvas but not the roomiest: Instagram's reply
+  // bar reserves its bottom ~250px, so it holds only two rows more than
+  // portrait before the type stops carrying.
+  story: 14,
+};
+export const RECAP_PICK_MINIMUM = 3;
+/** The count a pick log will actually draw: the ask, clamped to the format. */
+export function recapPickCount(options: RecapOptions): number {
+  const limit = RECAP_PICK_LIMIT[options.format];
+  if (!Number.isFinite(options.picks)) return Math.min(6, limit);
+  return Math.min(
+    limit,
+    Math.max(RECAP_PICK_MINIMUM, Math.floor(options.picks)),
+  );
+}
 export type RecapData = {
   userId: string;
   name: string;
@@ -45,15 +98,30 @@ export type RecapData = {
   career: CapperStats;
   careerBySport: { sport: string; stats: CapperStats }[];
   hasLegacy: boolean;
+  /**
+   * Leaderboard standings this capper may publish. Empty for everyone who
+   * is not top 20 somewhere, which is most cappers: the rank card is gated,
+   * not a default.
+   */
+  placements: RankPlacement[];
 };
 export type RecapOptions = {
-  kind: "performance" | "calendar";
+  kind: "performance" | "calendar" | "picks" | "rank";
   period: RecapPeriod;
   sport: string;
   month: string;
   from: string;
   to: string;
   format: "portrait" | "square" | "story";
+  /** How many of the capper's most recent picks the pick log lists. */
+  picks: number;
+  /** What a calendar card covers: a month, a rolling span, or set dates. */
+  calendarSpan: RecapCalendarSpan;
+  /**
+   * Which standing a rank card publishes, as `placementId`. Empty means
+   * "the best one available", which is what the studio opens on.
+   */
+  placement: string;
   visible: {
     sport: boolean;
     units: boolean;
@@ -64,6 +132,8 @@ export type RecapOptions = {
 export type RecapSummary = {
   stats: CapperStats;
   rows: RecapPosition[];
+  /** The rows a pick log lists: the newest first, clamped to the format. */
+  picks: RecapPosition[];
   title: string;
   start: string;
   end: string;
@@ -92,11 +162,24 @@ function addDays(value: string, days: number) {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
+function customRange(
+  options: Pick<RecapOptions, "from" | "to">,
+  today: string,
+): [string, string] {
+  if (
+    !isRecapDate(options.from) ||
+    !isRecapDate(options.to) ||
+    options.from > options.to
+  )
+    throw Error("Choose a valid start and end date, in order.");
+  if (options.to > today) throw Error("The end date cannot be in the future.");
+  return [options.from, options.to];
+}
 export function recapRange(
   options: RecapOptions,
   today: string,
 ): [string, string] {
-  if (options.kind === "calendar") {
+  if (options.kind === "calendar" && options.calendarSpan === "month") {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(options.month))
       throw Error("Choose a valid calendar month.");
     if (options.month > today.slice(0, 7))
@@ -105,22 +188,55 @@ export function recapRange(
     const nextMonth = addDays(start, 32).slice(0, 7) + "-01";
     return [start, addDays(nextMonth, -1)];
   }
-  if (options.period === "custom") {
-    if (
-      !isRecapDate(options.from) ||
-      !isRecapDate(options.to) ||
-      options.from > options.to
-    )
-      throw Error("Choose a valid start and end date, in order.");
-    if (options.to > today)
-      throw Error("The end date cannot be in the future.");
-    return [options.from, options.to];
+  if (options.kind === "calendar") {
+    const [start, end] =
+      options.calendarSpan === "custom"
+        ? customRange(options, today)
+        : [
+            // Same rule as every other rolling window: N completed slate
+            // days ending yesterday.
+            addDays(today, -Number(options.calendarSpan)),
+            addDays(today, -1),
+          ];
+    // A grid deeper than the cap cannot hold a date above its units, so a
+    // span that long keeps its most recent days rather than drawing cells
+    // too small to read. The studio says so before the card is exported.
+    return [
+      start < addDays(end, 1 - RECAP_CALENDAR_DAY_LIMIT)
+        ? addDays(end, 1 - RECAP_CALENDAR_DAY_LIMIT)
+        : start,
+      end,
+    ];
   }
+  if (options.period === "custom") return customRange(options, today);
   const end = addDays(today, -1);
   if (options.period === "all") return ["1900-01-01", today];
   if (options.period === "ytd") return [`${today.slice(0, 4)}-01-01`, today];
   if (options.period === "yesterday") return [end, end];
   return [addDays(today, -Number(options.period)), end];
+}
+const monthTitle = (date: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(date + "T12:00:00Z"));
+/**
+ * "1 - 28 DEC 2026", or "30 NOV - 27 DEC 2026" across a boundary. A span
+ * is headline text on the calendar card, where the month name alone would
+ * be a lie once the grid stops being one month.
+ */
+function spanTitle(start: string, end: string): string {
+  const part = (date: string, month: boolean) =>
+    new Intl.DateTimeFormat("en-US", {
+      day: "numeric",
+      ...(month ? { month: "short" as const } : {}),
+      timeZone: "UTC",
+    }).format(new Date(date + "T12:00:00Z"));
+  // The month leads, and repeats only when the span crosses one: "Dec 1 -
+  // 28 2026", but "Oct 27 - Dec 21 2026".
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  return `${part(start, true)} – ${part(end, !sameMonth)} ${end.slice(0, 4)}`;
 }
 export function summarizeRecap(
   data: RecapData,
@@ -143,26 +259,34 @@ export function summarizeRecap(
     : computeCapperStats(rows);
   const title =
     options.kind === "calendar"
-      ? new Intl.DateTimeFormat("en-US", {
-          month: "long",
-          year: "numeric",
-          timeZone: "UTC",
-        }).format(new Date(start + "T12:00:00Z"))
+      ? options.calendarSpan === "month"
+        ? monthTitle(start)
+        : spanTitle(start, end)
       : RECAP_PERIODS.find((p) => p[0] === options.period)![1];
   const days: RecapSummary["days"] = [];
   if (options.kind === "calendar") {
-    const count = Number(end.slice(8));
-    for (let day = 1; day <= count; day++) {
-      const date = `${options.month}-${String(day).padStart(2, "0")}`;
+    // Walk the range itself rather than a month's day count, so a span
+    // that crosses a month boundary keeps numbering from the new month.
+    for (let date = start; date <= end; date = addDays(date, 1))
       days.push({
         date,
-        day,
+        day: Number(date.slice(8)),
         stats: computeCapperStats(rows.filter((p) => p.date === date)),
       });
-    }
   }
   return {
     rows,
+    /*
+     * Newest first, then clamped. `rows` arrives in the order the query
+     * built it - newest slate first - and sorting by date is stable, so
+     * two picks on one slate keep the order they were logged in.
+     */
+    picks:
+      options.kind === "picks"
+        ? [...rows]
+            .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+            .slice(0, recapPickCount(options))
+        : [],
     stats,
     title,
     start,
@@ -223,6 +347,9 @@ export function defaultRecapOptions(today: string): RecapOptions {
     from: addDays(today, -30),
     to: addDays(today, -1),
     format: "portrait",
+    picks: 6,
+    calendarSpan: "month",
+    placement: "",
     visible: { sport: true, units: true, record: true, roi: true },
   };
 }

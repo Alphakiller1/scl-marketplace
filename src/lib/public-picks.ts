@@ -3,7 +3,10 @@ import type { CapperSummary, TodayPick } from "@/lib/mock";
 import { matchupLabel, pickContextLabel } from "@/lib/pick-identity";
 import { isValidPublicStake } from "@/lib/public-eligibility";
 import { stakeFromStored } from "@/lib/extreme-stake";
-import { publicPickEmbargoState } from "@/lib/public-pick-embargo";
+import {
+  maskPublicPick,
+  publicPickEmbargoState,
+} from "@/lib/public-pick-embargo";
 import type { VerificationTier } from "@/lib/verification";
 
 /** Ranked + building-a-record cappers for public recent-feed identity joins. */
@@ -57,6 +60,7 @@ export function joinPlaysToPublicPicks(
     const stake = stakeFromStored(play.units, play.profitUnits);
     if (!isValidPublicStake(stake.units)) return [];
     const embargo = publicPickEmbargoState(play, now);
+    const visible = maskPublicPick(play, embargo.isEmbargoed);
     return [
       {
         id: play.id,
@@ -77,9 +81,9 @@ export function joinPlaysToPublicPicks(
           pickContextLabel({
             sport: play.sport,
             league: play.league,
-            market: play.market,
+            market: visible.market,
           }),
-        selection: embargo.isEmbargoed ? "Pick hidden" : play.selection,
+        selection: visible.selection,
         oddsAmerican: embargo.isEmbargoed ? 0 : play.oddsAmerican,
         units: stake.units,
         status: deriveLifecycle({
@@ -90,7 +94,7 @@ export function joinPlaysToPublicPicks(
         gameTime: play.outcome === "PENDING" ? "Pending" : "Graded",
         verificationTier: play.verificationTier,
         side: embargo.isEmbargoed ? null : play.side,
-        market: play.market,
+        market: visible.market,
         profitUnits: stake.profitUnits,
         book: embargo.isEmbargoed ? null : (play.book ?? null),
         eventStartsAt: play.eventStartsAt,

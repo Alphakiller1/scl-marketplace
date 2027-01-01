@@ -23,7 +23,7 @@ test("owner-approved verification explanation is shared across public surfaces",
       /SCL captures sportsbook odds and uses that market data/,
     );
     assert.match(source, /independently of the capper/);
-    assert.match(source, /Consistent Standards/);
+    assert.match(source, /Consistent standards/);
     assert.match(source, /consistent way to compare/);
   }
 });

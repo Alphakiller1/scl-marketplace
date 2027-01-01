@@ -127,7 +127,7 @@ for (const theme of ["dark", "light"]) {
       document.documentElement.classList.contains("dark"),
     );
     if ((theme === "light" && isDark) || (theme === "dark" && !isDark)) {
-      await page.getByRole("button", { name: "Toggle Theme" }).click();
+      await page.getByRole("button", { name: "Toggle theme" }).click();
       await page.waitForFunction(
         (expected) =>
           document.documentElement.classList.contains("dark") === expected,

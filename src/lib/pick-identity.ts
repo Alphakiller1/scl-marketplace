@@ -83,7 +83,8 @@ export function pickContextLabel(opts: {
   const marketIsLeague =
     Boolean(league) && normalizeLabel(market) === normalizeLabel(league ?? "");
 
-  if (marketIsSport || (marketIsLeague && !marketIsRealType)) return "";
+  if (!market || marketIsSport || (marketIsLeague && !marketIsRealType))
+    return "";
 
   if (
     league &&

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 
 import { parseMinuteOfDay } from "@/lib/admin-recaps";
 import { prisma } from "@/lib/prisma";
+import { runRecapScheduleNow } from "@/lib/recap-schedule-runner";
 import {
   recapScheduleInputSchema,
   type RecapScheduleInput,
@@ -89,5 +90,55 @@ export async function deleteRecapScheduleAction(id: string): Promise<Result> {
   } catch (error) {
     console.error("[recap-schedules] delete failed", error);
     return { ok: false, error: STORAGE_ERROR };
+  }
+}
+
+export type RunNowResult =
+  | { ok: true; status: "posted"; detail: string; url?: string }
+  | { ok: false; status: "no_rows" | "not_configured"; detail: string }
+  | { ok: false; status: "error"; detail: string };
+
+/**
+ * Post a schedule now rather than waiting for its slot.
+ *
+ * Owners wire a provider and then want to know, in one click, whether a real
+ * post comes out the other end. The alternative this replaces was backdating a
+ * posting time and waiting up to fifteen minutes for the cron — which also
+ * burned the schedule's one post for the ET day on a test.
+ *
+ * The outcome is reported exactly as the cron would record it, including the
+ * reasons that are not failures: an empty board posts nothing on purpose.
+ */
+export async function runRecapScheduleNowAction(
+  id: string,
+): Promise<RunNowResult> {
+  await requireAdmin();
+  if (!id) return { ok: false, status: "error", detail: "Unknown schedule." };
+
+  try {
+    const outcome = await runRecapScheduleNow(id);
+    if (!outcome) {
+      return {
+        ok: false,
+        status: "error",
+        detail: "That schedule no longer exists. Reload the page.",
+      };
+    }
+    revalidatePath("/admin/recaps");
+    return outcome.status === "posted"
+      ? {
+          ok: true,
+          status: "posted",
+          detail: outcome.detail,
+          ...(outcome.url ? { url: outcome.url } : {}),
+        }
+      : { ok: false, status: outcome.status, detail: outcome.detail };
+  } catch (error) {
+    console.error("[recap-schedules] run now failed", id, error);
+    return {
+      ok: false,
+      status: "error",
+      detail: error instanceof Error ? error.message : STORAGE_ERROR,
+    };
   }
 }

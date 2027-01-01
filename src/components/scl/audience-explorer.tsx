@@ -67,7 +67,7 @@ export function AudienceExplorer({
         <button
           type="button"
           onClick={() => go(emptyAudienceFilters())}
-          className="text-muted-foreground hover:text-foreground min-h-10 text-sm underline underline-offset-2"
+          className="text-muted-foreground hover:text-foreground min-h-11 text-sm underline underline-offset-2"
         >
           Clear filters
         </button>

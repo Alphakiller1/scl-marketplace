@@ -1,13 +1,51 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
-import { renderRecap, RECAP_DIMENSIONS } from "@/lib/recap-graphic";
+import { Path2D as NativePath } from "@napi-rs/canvas";
+import { SCL_LOGO_PATHS } from "@/lib/scl-logo-paths";
+import {
+  renderRecap as renderWithPath,
+  recapCaption,
+  RECAP_DIMENSIONS,
+} from "@/lib/recap-graphic";
+import { recapIdentity } from "@/lib/recap-design";
 import {
   defaultRecapOptions,
+  RECAP_PICK_LIMIT,
   summarizeRecap,
   type RecapData,
+  type RecapOptions,
+  type RecapPosition,
 } from "@/lib/recaps";
 import { computeCapperStats } from "@/lib/stats";
+import type { RankPlacement } from "@/lib/rank-card";
 import { RECAP_CALENDAR } from "@/lib/og/tokens";
+
+function renderRecap(
+  ...[canvas, data, options, summary, label, fonts, load]: Parameters<
+    typeof renderWithPath
+  >
+) {
+  const paths: string[] = [];
+  return renderWithPath(
+    canvas,
+    data,
+    options,
+    summary,
+    label,
+    fonts,
+    load,
+    (svg) => {
+      paths.push(svg);
+      return new NativePath(svg) as unknown as Path2D;
+    },
+  ).then((result) => {
+    for (const piece of Object.values(SCL_LOGO_PATHS))
+      assert(paths.includes(piece), "missing SCL trophy path");
+    return result;
+  });
+}
 
 test("all export layouts keep six-week calendar summary above the footer; logos fit without cropping", async () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, "Image");
@@ -35,7 +73,7 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
   try {
     const data: RecapData = {
       userId: "qa",
-      name: "Sample",
+      name: "Samson",
       handle: "sample",
       avatarUrl: null,
       today: "2026-12-09",
@@ -47,20 +85,28 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           verified: true,
           units: 1,
           profitUnits: 0.91,
+          selection: "Boston Celtics -3.5",
         },
       ],
       career: computeCapperStats([]),
       careerBySport: [],
       hasLegacy: false,
+      placements: [],
     };
     for (const kind of ["performance", "calendar"] as const)
       for (const format of ["square", "portrait", "story"] as const) {
-        const texts: { value: string; x: number; y: number; size: number }[] =
-            [],
+        const texts: {
+            value: string;
+            x: number;
+            y: number;
+            size: number;
+            face: string;
+          }[] = [],
           images: number[][] = [];
         const rotations: number[] = [];
+        const rules: number[][] = [];
         const daySurfaces = new Set<string>();
-        const trophyTips: { y: number; at: number }[] = [];
+        const cells: { width: number; top: number; bottom: number }[] = [];
         const panels: {
           top: number;
           bottom: number;
@@ -73,19 +119,39 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
         const context = new Proxy(
           {
             fillText: (value: string, x: number, y: number) =>
-              texts.push({ value, x, y, size: sizeOf(state.font) }),
-            rotate: (angle: number) => rotations.push(angle),
-            arc: (_x: number, y: number, radius: number) => {
-              if (radius === 11) trophyTips.push({ y, at: texts.length });
+              texts.push({
+                value,
+                x,
+                y,
+                size: sizeOf(state.font),
+                face: state.font,
+              }),
+            fillRect: (
+              left: number,
+              top: number,
+              width: number,
+              height: number,
+            ) => {
+              if (height === 4) rules.push([left, width]);
             },
+            rotate: (angle: number) => rotations.push(angle),
             roundRect: (
               left: number,
               top: number,
               width: number,
               height: number,
             ) => {
-              if (width === 112) daySurfaces.add(state.fillStyle);
-              if (left === 68 && width === 944)
+              if (
+                width > 20 &&
+                Object.values<string>(RECAP_CALENDAR).includes(
+                  state.fillStyle,
+                ) &&
+                state.fillStyle !== RECAP_CALENDAR.backdrop
+              ) {
+                daySurfaces.add(state.fillStyle);
+                cells.push({ width, top, bottom: top + height });
+              }
+              if (state.fillStyle === RECAP_CALENDAR.backdrop)
                 panels.push({
                   top,
                   bottom: top + height,
@@ -165,27 +231,31 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
         );
         const identity = texts.find((t) => t.value === "@sample")!;
         assert(texts.indexOf(backdrop.at(-1)!) < texts.indexOf(identity));
-        const marks = texts.filter((t) => t.value === label && t.size === 20);
+        assert.deepEqual(
+          rules[0],
+          [0, canvas.width],
+          `${kind}/${format}: masthead rule must reach both edges`,
+        );
+        // The masthead pairs the brand with its as-of date. Diagonal copies
+        // remain inside crops even when the header falls outside the frame.
+        // The masthead is the brand set in the display face; every other
+        // copy is the tiled UI-face watermark. Identifying it by face, rather
+        // than by "any size but the tile's", keeps the assertion exact.
+        const marks = texts.filter(
+          (t) => t.value === label && t.face.includes("Arial Black"),
+        );
         assert.equal(
           marks.length,
           1,
-          `${format}: expected one centered brand line`,
+          format + ": one brand line besides the tiled field",
         );
-        assert(
-          !texts.some((t) => /^SCL\b/.test(t.value)),
-          `${format}: the watermark should not abbreviate the brand`,
-        );
-        const watermark = marks[0]!;
-        // It sits in the body, under the identity and above the results, so
-        // it is not the first thing a crop takes.
-        assert(
-          watermark.y > texts.find((t) => t.value === "@sample")!.y,
-          `${format}: watermark should sit under the identity block`,
-        );
-        assert(
-          watermark.y < canvas.height * 0.5,
-          `${format}: watermark drifted into the footer half`,
-        );
+        // 32px asked for, fitted to the masthead's 599px column.
+        assert.equal(marks[0].size, 29, format + ": masthead type drifted");
+        assert(backdrop.every((t) => !t.face.includes("Arial Black")));
+        const asOf = texts.find((t) => t.value === "AS OF DEC 9, 2026");
+        assert(asOf && marks[0].x < asOf.x && marks[0].y < identity.y);
+        assert(Math.abs(marks[0].y - asOf.y) < 12);
+        assert(!texts.some((t) => /^SCL\b/.test(t.value)));
         const verification = texts.find(
           (t) => t.value === "Independently verified at",
         )!;
@@ -257,10 +327,10 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
             `${format}: monthly summary clears the footer by only ${verification.y - value.y}px`,
           );
           assert(record.y < value.y, `${format}: label must sit above value`);
+          const month = texts.find((t) => t.value === "AUGUST 2026");
           assert(
-            texts.some((t) => t.value === "AUGUST") &&
-              texts.some((t) => t.value === "2026"),
-            `${format}: calendar header must read month then year`,
+            month && month.y < identity.y,
+            format + ": month with year next to the identity",
           );
           const weekday = texts.find((t) => t.value === "SUN")!;
           const panel = panels[0]!;
@@ -271,19 +341,23 @@ test("all export layouts keep six-week calendar summary above the footer; logos 
           );
           assert(panel.top < weekday.y && panel.bottom > value.y);
           assert(texts.indexOf(backdrop.at(-1)!) < panel.at);
-          const month = texts.find((t) => t.value === "AUGUST")!;
-          assert(panel.at <= texts.indexOf(month));
-          assert.equal(trophyTips.length, 5);
-          for (const tip of trophyTips) {
-            assert(tip.y < weekday.y && tip.at <= texts.indexOf(month));
-          }
+          assert(texts.indexOf(month) < panel.at);
+          assert.equal(cells.length, 31);
+          assert(
+            cells.every(
+              (cell) => cell.top > weekday.y && cell.bottom < record.y,
+            ),
+          );
+          assert.equal(new Set(cells.map((cell) => cell.top)).size, 6);
+          assert.equal(new Set(cells.map((cell) => cell.width)).size, 1);
           assert.deepEqual(
             daySurfaces,
             new Set([RECAP_CALENDAR.winCell, RECAP_CALENDAR.emptyCell]),
           );
-          assert.equal(
-            texts.find((t) => t.value === "@sample")!.size,
-            format === "square" ? 34 : 36,
+          assert(
+            identity.size === { square: 22, portrait: 23, story: 26 }[format] &&
+              identity.x > month.x,
+            format + ": handle has its own column",
           );
           assert.equal(
             texts.some((t) => t.value === "WIN RATE"),
@@ -419,6 +493,7 @@ const sampleData = (positions: RecapData["positions"]): RecapData => ({
   career: computeCapperStats([]),
   careerBySport: [],
   hasLegacy: false,
+  placements: [],
 });
 
 test("an oversized panel value shrinks to fit instead of being condensed", async () => {
@@ -441,6 +516,7 @@ test("an oversized panel value shrinks to fit instead of being condensed", async
         verified: true,
         units: 1,
         profitUnits: outcome === "WIN" ? 0.91 : outcome === "LOSS" ? -1 : 0,
+        selection: "Boston Celtics -3.5",
         key: i,
       }));
       const data = sampleData(positions);
@@ -486,12 +562,13 @@ test("the sport never takes a panel, because the headline already carries it", a
         verified: true,
         units: 1,
         profitUnits: outcome === "WIN" ? 0.91 : -1,
+        selection: "Boston Celtics -3.5",
       })),
     );
     const base = defaultRecapOptions(data.today);
     for (const [sport, label, headline] of [
-      ["NBA", "NBA", "NBA LAST 30 DAYS RECAP"],
-      ["ALL", "All sports", "LAST 30 DAYS RECAP"],
+      ["NBA", "NBA", "NBA   /   LAST 30 DAYS"],
+      ["ALL", "All sports", "LAST 30 DAYS"],
     ] as const) {
       const { canvas, texts } = probe();
       const options = { ...base, sport };
@@ -503,7 +580,8 @@ test("the sport never takes a panel, because the headline already carries it", a
         label,
       );
       assert(
-        texts.some((t) => t.value === headline),
+        texts.some((t) => t.value === headline) &&
+          texts.some((t) => t.value === "PERFORMANCE RECAP"),
         `${sport}: the headline should read "${headline}"`,
       );
       assert(
@@ -538,6 +616,7 @@ test("every calendar month length clears the footer and fills its canvas", async
             verified: true,
             units: 1,
             profitUnits: 0.91,
+            selection: "Boston Celtics -3.5",
           },
         ]);
         const { canvas, texts } = probe();
@@ -591,6 +670,7 @@ test("the identity plate takes the logo's shape instead of letterboxing it", asy
       verified: true,
       units: 1,
       profitUnits: 0.91,
+      selection: "Boston Celtics -3.5",
     },
   ]);
   const options = defaultRecapOptions(data.today);
@@ -715,7 +795,7 @@ test("the identity plate takes the logo's shape instead of letterboxing it", asy
 
   const initials = await plate(0, 0);
   assert.equal(initials.result.usedFallback, true);
-  // The two photo halves and nothing else: the plate is drawn, not imaged.
+  // The single photo and nothing else: the plate is drawn, not imaged.
   assert.equal(initials.drawn.length, 1, "no logo, only the plate is drawn");
   assert.equal(square.drawn.length, 2, "a logo adds exactly one draw");
   assert.equal(
@@ -749,6 +829,7 @@ test("the initials tile is the same colour the site's avatar would paint", async
           verified: true,
           units: 1,
           profitUnits: 0.91,
+          selection: "Boston Celtics -3.5",
         },
       ]),
       name,
@@ -799,6 +880,11 @@ test("the initials tile is the same colour the site's avatar would paint", async
     }
     // The hue is seeded from the name, as on the site. Seeding it from the
     // handle gave a capper two different colours for the same account.
+    const same = await tile("Sample", "sample");
+    assert.deepEqual(
+      same.texts.filter((t) => /^@?sample$/i.test(t)),
+      ["@sample"],
+    );
     const a = await tile("Jordan Mercer", "jmercer");
     const b = await tile("Jordan Mercer", "a-totally-different-handle");
     // Not any two names: the site's hash collides readily (both "Jordan
@@ -811,4 +897,561 @@ test("the initials tile is the same colour the site's avatar would paint", async
     );
     assert.notEqual(a.colour, c.colour, "a different name must look different");
   });
+});
+
+test("the calendar key names a break-even day only when the month has one", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "Image");
+  class DecodedImage {
+    naturalWidth = 400;
+    naturalHeight = 200;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    set src(_value: string) {
+      queueMicrotask(() => this.onload?.());
+    }
+  }
+  Object.defineProperty(globalThis, "Image", {
+    value: DecodedImage,
+    configurable: true,
+  });
+  const push: RecapPosition = {
+    date: "2026-08-14",
+    sport: "NBA",
+    outcome: "PUSH",
+    verified: true,
+    units: 1,
+    profitUnits: 0,
+    selection: "Boston Celtics -3.5",
+  };
+  const win: RecapPosition = {
+    ...push,
+    date: "2026-08-01",
+    outcome: "WIN",
+    profitUnits: 0.91,
+    selection: "Boston Celtics -3.5",
+  };
+  async function key(positions: RecapPosition[]) {
+    const texts: string[] = [];
+    const surfaces = new Set<string>();
+    const chips = new Set<string>();
+    const state = { font: "", fillStyle: "" };
+    const context = new Proxy(
+      {
+        fillText: (value: string) => texts.push(value),
+        roundRect: (_l: number, _t: number, width: number, height: number) => {
+          if (!Object.values<string>(RECAP_CALENDAR).includes(state.fillStyle))
+            return;
+          if (width === 20 && height === 20) chips.add(state.fillStyle);
+          else if (width > 20 && state.fillStyle !== RECAP_CALENDAR.backdrop)
+            surfaces.add(state.fillStyle);
+        },
+        measureText: (value: string) => ({
+          width:
+            value.length *
+            (Number(/(\d+)px/.exec(state.font)?.[1] ?? 16) * 0.56),
+        }),
+      },
+      {
+        get: (target, k) =>
+          Reflect.get(target, k) ?? (() => ({ addColorStop() {} })),
+        set: (target, k, value) => {
+          if (k === "font") state.font = String(value);
+          if (k === "fillStyle") state.fillStyle = String(value);
+          return Reflect.set(target, k, value);
+        },
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    const data: RecapData = {
+      userId: "qa",
+      name: "Sample",
+      handle: "sample",
+      avatarUrl: null,
+      today: "2026-12-09",
+      positions,
+      career: computeCapperStats([]),
+      careerBySport: [],
+      hasLegacy: false,
+      placements: [],
+    };
+    const options = {
+      ...defaultRecapOptions(data.today),
+      kind: "calendar" as const,
+      format: "portrait" as const,
+      month: "2026-08",
+      period: "custom" as const,
+      from: "2026-08-01",
+      to: "2026-08-31",
+    };
+    await renderRecap(
+      {
+        width: 0,
+        height: 0,
+        getContext: () => context,
+      } as unknown as HTMLCanvasElement,
+      data,
+      options,
+      summarizeRecap(data, options),
+      "All sports",
+    );
+    return { texts, surfaces, chips };
+  }
+  try {
+    const plain = await key([win]);
+    assert(!plain.texts.includes("Break even"));
+    assert(
+      plain.texts.includes("Positive") && plain.texts.includes("No results"),
+    );
+    const even = await key([win, push]);
+    assert(
+      even.surfaces.has(RECAP_CALENDAR.pushCell),
+      "no break-even cell drawn",
+    );
+    assert(
+      even.texts.includes("Break even"),
+      "the key left a drawn colour unnamed",
+    );
+    // Whatever a day cell is painted, the key accounts for it.
+    for (const surface of even.surfaces)
+      assert(even.chips.has(surface), "unnamed day colour " + surface);
+  } finally {
+    if (original) Object.defineProperty(globalThis, "Image", original);
+    else Reflect.deleteProperty(globalThis, "Image");
+  }
+});
+
+test("the card names a capper once, and keeps a real name over the handle", () => {
+  // The recap query once read the legacy `displayName` column before
+  // `username`. A capper cannot edit that column, so the card advertised a
+  // name they had already dropped - BATTLEBETZ over @chaseanalytics.
+  const source = readFileSync(
+    path.join(process.cwd(), "src/lib/queries/recaps.ts"),
+    "utf8",
+  );
+  // Matches a property read, so the comment above it may still say the word.
+  assert.doesNotMatch(source, /\.displayName\b/);
+  // Reading the handle first makes both identity lines the same string under
+  // username-only identity, so the plate must draw it once, not twice.
+  assert.deepEqual(recapIdentity({ name: "chaseanalytics", handle: "chase" }), {
+    name: "chaseanalytics",
+    handle: "@chase",
+  });
+  assert.deepEqual(
+    recapIdentity({ name: "chaseanalytics", handle: "@chaseanalytics" }),
+    { name: "@chaseanalytics", handle: "" },
+  );
+  assert.deepEqual(
+    recapIdentity({ name: "ChaseAnalytics", handle: "chaseanalytics" }),
+    { name: "@chaseanalytics", handle: "" },
+  );
+  // A name that genuinely differs still earns the line above the handle.
+  assert.deepEqual(
+    recapIdentity({ name: "Battle Betz", handle: "chaseanalytics" }),
+    { name: "Battle Betz", handle: "@chaseanalytics" },
+  );
+  // An empty name must not leave the plate with a blank headline.
+  assert.deepEqual(recapIdentity({ name: "  ", handle: "chaseanalytics" }), {
+    name: "@chaseanalytics",
+    handle: "",
+  });
+});
+
+/** A clipped row keeps its opening, so rows are matched on that. */
+const stem = (value: string) => value.slice(0, 11);
+const LOG_PICKS = [
+  "Boston Celtics -3.5",
+  "Jayson Tatum Over 27.5 Points",
+  "3-leg parlay",
+  "Shai Gilgeous-Alexander Over 32.5 Points + Rebounds + Assists",
+  "Under 221.5",
+  "Minnesota Timberwolves ML",
+];
+function logData() {
+  return sampleData(
+    LOG_PICKS.map((selection, i) => {
+      const outcome = (i % 3 === 1 ? "LOSS" : i % 3 === 2 ? "PUSH" : "WIN") as
+        | "WIN"
+        | "LOSS"
+        | "PUSH";
+      return {
+        // Newest last in the fixture, so a card that fails to sort shows it.
+        date: `2026-12-0${i + 1}`,
+        sport: "NBA",
+        outcome,
+        verified: true,
+        units: 1,
+        profitUnits: outcome === "WIN" ? 0.91 : outcome === "LOSS" ? -1 : 0,
+        selection,
+      };
+    }),
+  );
+}
+async function drawLog(
+  format: "square" | "portrait" | "story",
+  patch: Partial<RecapOptions> = {},
+  data = logData(),
+) {
+  const { canvas, texts } = probe();
+  const options = {
+    ...defaultRecapOptions(data.today),
+    kind: "picks" as const,
+    period: "all" as const,
+    sport: "NBA",
+    format,
+    picks: 6,
+    ...patch,
+  };
+  await renderRecap(
+    canvas,
+    data,
+    options,
+    summarizeRecap(data, options),
+    "NBA",
+  );
+  return { texts, canvas, options };
+}
+
+test("the pick log lists each pick once, newest first, at one type size", async () => {
+  await withStubbedImage(async () => {
+    for (const format of ["square", "portrait", "story"] as const) {
+      const { texts } = await drawLog(format);
+      const stems = LOG_PICKS.map(stem);
+      const rows = texts.filter((t) => stems.includes(stem(t.value)));
+      assert.equal(rows.length, 6, `${format}: every pick should draw once`);
+      // Newest first: the fixture's last entry is its most recent date.
+      assert.deepEqual(
+        rows.map((r) => stem(r.value)),
+        [...stems].reverse(),
+        format + ": picks must read newest first",
+      );
+      assert.deepEqual(
+        [...rows].sort((a, b) => a.y - b.y).map((r) => r.value),
+        rows.map((r) => r.value),
+        format + ": row order must match the drawing order",
+      );
+      // One size for the whole table. Fitting each row to its own column
+      // width would make a long pick smaller than the one above it.
+      assert.equal(
+        new Set(rows.map((r) => r.size)).size,
+        1,
+        format + ": rows must share one type size",
+      );
+      const marks = texts.flatMap((t, at) =>
+        ["W", "L", "P"].includes(t.value) ? [at] : [],
+      );
+      assert.deepEqual(
+        marks.map((at) => texts[at]!.value),
+        ["P", "L", "W", "P", "L", "W"],
+        format + ": each row carries its own result mark",
+      );
+      // The units are drawn straight after the mark, so a row cannot show
+      // one pick's result beside another pick's return.
+      assert.deepEqual(
+        marks.map((at) => texts[at + 1]!.value),
+        ["0U", "-1U", "+0.91U", "0U", "-1U", "+0.91U"],
+        format + ": each row carries its own net units",
+      );
+      for (const head of ["DATE", "PICK", "RESULT", "UNITS"])
+        assert(
+          texts.some((t) => t.value === head),
+          format + ": missing " + head,
+        );
+      assert(
+        texts.some((t) => t.value === "LAST 6 SETTLED PICKS"),
+        format + ": the card must say how many picks it lists",
+      );
+    }
+  });
+});
+test("a pick too long for its column is cut, not shrunk", async () => {
+  await withStubbedImage(async () => {
+    const { texts } = await drawLog("square");
+    const long = texts.find((t) => t.value.startsWith("Shai Gilgeous"));
+    assert(long, "the long pick should still draw");
+    assert(
+      long.value.endsWith("\u2026"),
+      "a pick wider than its column is cut with an ellipsis",
+    );
+    // Short picks are never touched, so the cut is the column's doing.
+    assert(texts.some((t) => t.value === "Under 221.5"));
+  });
+});
+test("the pick log fills its frame and clears the footer in every format", async () => {
+  await withStubbedImage(async () => {
+    for (const format of ["square", "portrait", "story"] as const) {
+      const { texts, canvas } = await drawLog(format, {
+        picks: RECAP_PICK_LIMIT[format],
+      });
+      const stems = LOG_PICKS.map(stem);
+      const rows = texts.filter((t) => stems.includes(stem(t.value)));
+      assert.equal(rows.length, 6, format + ": the window holds six picks");
+      const disclaimer = texts.find((t) => t.value.startsWith("Historical"))!;
+      const last = Math.max(...rows.map((r) => r.y));
+      assert(
+        last < disclaimer.y - 40,
+        `${format}: the last row sits ${disclaimer.y - last}px above the disclaimer`,
+      );
+      // A story reserves its bottom ~250px for Instagram's reply bar.
+      if (format === "story")
+        assert(
+          disclaimer.y < canvas.height - 250,
+          `story: the disclaimer must clear the reply bar, at ${canvas.height - disclaimer.y}px`,
+        );
+    }
+  });
+});
+test("a pick log with nothing settled says so instead of drawing an empty table", async () => {
+  await withStubbedImage(async () => {
+    const { texts } = await drawLog("portrait", {}, sampleData([]));
+    assert(texts.some((t) => t.value === "No settled picks in this window"));
+    assert(texts.some((t) => t.value === "DATE"));
+    assert(!texts.some((t) => ["W", "L", "P"].includes(t.value)));
+    // The card still names itself and still carries its footer.
+    assert(texts.some((t) => t.value === "PICK LOG"));
+    assert(texts.some((t) => t.value.startsWith("Historical")));
+  });
+});
+test("only the performance recap sits on artwork", async () => {
+  await withStubbedImage(async () => {
+    const requested: Record<string, string[]> = {};
+    const data = logData();
+    for (const kind of ["performance", "picks", "calendar"] as const) {
+      requested[kind] = [];
+      const { canvas } = probe();
+      const options = {
+        ...defaultRecapOptions(data.today),
+        kind,
+        sport: "NBA",
+        period: "all" as const,
+      };
+      await renderRecap(
+        canvas,
+        data,
+        options,
+        summarizeRecap(data, options),
+        "NBA",
+        undefined,
+        async (source: string) => {
+          requested[kind]!.push(source);
+          throw Error("no artwork in this test");
+        },
+      );
+    }
+    // A dense table of small type over a stadium photograph costs
+    // legibility and buys nothing, so the log draws flat like the calendar.
+    assert(
+      requested.performance!.some((source) => source.includes("basketball")),
+      "the performance recap asks for its sport artwork",
+    );
+    assert.deepEqual(requested.picks, []);
+    assert.deepEqual(requested.calendar, []);
+  });
+});
+
+test("a calendar span draws every day once, even across a month boundary", async () => {
+  await withStubbedImage(async () => {
+    for (const format of ["square", "portrait", "story"] as const) {
+      const data = sampleData(
+        Array.from({ length: 56 }, (_, i) => {
+          const date = new Date(Date.parse("2026-12-08T12:00:00Z"));
+          date.setUTCDate(date.getUTCDate() - i);
+          return {
+            date: date.toISOString().slice(0, 10),
+            sport: "NBA",
+            outcome: "WIN" as const,
+            verified: true,
+            units: 1,
+            profitUnits: 0.91,
+            selection: "Boston Celtics -3.5",
+          };
+        }),
+      );
+      const { canvas, texts } = probe();
+      const options = {
+        ...defaultRecapOptions(data.today),
+        kind: "calendar" as const,
+        calendarSpan: "56" as const,
+        sport: "NBA",
+        format,
+      };
+      const summary = summarizeRecap(data, options);
+      assert.equal(summary.days.length, 56);
+      await renderRecap(canvas, data, options, summary, "NBA");
+      // Every cell draws its own day number. Before this the grid placed a
+      // cell by that number rather than by its place in the span, so the
+      // second month landed on the first and 25 days never drew at all.
+      const numbers = summary.days.map((d) => String(d.day));
+      const drawn = texts.filter((t) => numbers.includes(t.value));
+      assert.equal(drawn.length, 56, format + ": every day needs a cell");
+      // Nine rows of seven: each row shares a baseline, and no two rows do.
+      const rows = new Set(drawn.map((t) => t.y));
+      assert.equal(rows.size, 9, format + ": 56 days span nine week rows");
+      const disclaimer = texts.find((t) => t.value.startsWith("Historical"))!;
+      assert(
+        Math.max(...drawn.map((t) => t.y)) < disclaimer.y - 40,
+        format + ": the last week must clear the footer",
+      );
+      if (format === "story")
+        assert(disclaimer.y < canvas.height - 250, "story reply-bar reserve");
+      // The headline is the range, not a month name that would be a lie.
+      assert(texts.some((t) => t.value === "OCT 14 – DEC 8 2026"));
+      assert(texts.some((t) => t.value === "NBA / CALENDAR RECAP"));
+    }
+  });
+});
+
+const RANK_BEST: RankPlacement = {
+  category: "roi",
+  window: "30d",
+  sport: "ALL",
+  rank: 7,
+  pool: 112,
+  value: 22.4,
+  settled: 48,
+  record: { w: 30, l: 17, p: 1 },
+  units: 18.52,
+  roi: 22.4,
+  winPct: 63.8,
+};
+const RANK_SECOND: RankPlacement = {
+  category: "winPct",
+  window: "all",
+  sport: "NBA",
+  rank: 14,
+  pool: 86,
+  value: 58.1,
+  settled: 212,
+  record: { w: 119, l: 86, p: 7 },
+  units: 24.1,
+  roi: 11.2,
+  winPct: 58.1,
+};
+
+async function drawRankCard(
+  format: "square" | "portrait" | "story",
+  placements: RankPlacement[] = [RANK_BEST, RANK_SECOND],
+  patch: Partial<RecapOptions> = {},
+) {
+  const { canvas, texts } = probe();
+  const data = { ...logData(), placements };
+  const options = {
+    ...defaultRecapOptions(data.today),
+    kind: "rank" as const,
+    format,
+    ...patch,
+  };
+  await renderRecap(
+    canvas,
+    data,
+    options,
+    summarizeRecap(data, options),
+    "NBA",
+  );
+  return { texts, options, data };
+}
+
+test("a rank card prints the place, the field it came from and the sample", async () => {
+  await withStubbedImage(async () => {
+    for (const format of ["square", "portrait", "story"] as const) {
+      const { texts } = await drawRankCard(format);
+      const values = texts.map((t) => t.value);
+      assert(values.includes("#7"), format + ": the place");
+      // The pool is what stops "#7" reading as #7 of everyone on earth, and
+      // the sample is what stops a ten-pick rank passing as a long record.
+      // Both ride inside the dial, under the place itself.
+      assert(values.includes("OF 112 RANKED"), format + ": the field size");
+      assert(values.includes("48"), format + ": the settled sample");
+      assert(values.includes("ROI"), format + ": the category");
+      assert(values.includes("PAST 30 DAYS"), format + ": the window");
+      // The share is the dial drawn in words: 7 of 112 rounded up, so a
+      // reader who only sees the arc and a reader who reads the line agree.
+      assert(values.includes("TOP 7% OF THE FIELD"), format + ": the share");
+      const disclaimer = texts.find((t) => t.value.startsWith("Historical"))!;
+      assert(disclaimer, format + ": the disclaimer still draws");
+      if (format === "story")
+        assert(disclaimer.y < 1920 - 250, "story reply-bar reserve");
+    }
+  });
+});
+
+test("every figure on a rank card comes from the placement's own board row", async () => {
+  await withStubbedImage(async () => {
+    // The fixture's own career record differs from the placement's, so a
+    // card that read the recap period instead of the board would show it.
+    const { texts, data } = await drawRankCard("portrait");
+    const values = texts.map((t) => t.value);
+    assert(values.includes("30–17–1"), "the board row's record");
+    assert(values.includes("+18.52U"), "the board row's units");
+    assert(values.includes("+22.4%"), "the board row's ROI");
+    const career = data.career;
+    assert.notEqual(career.wins, RANK_BEST.record.w);
+  });
+});
+
+test("a rank card lists the capper's other standings rather than one cherry", async () => {
+  await withStubbedImage(async () => {
+    const { texts } = await drawRankCard("portrait");
+    const values = texts.map((t) => t.value);
+    assert(values.includes("ALSO TOP 20"));
+    assert(values.includes("#14 of 86"));
+    assert(values.includes("Win rate · NBA · All Time"));
+    // With only one standing there is nothing to also-list.
+    const solo = await drawRankCard("portrait", [RANK_BEST]);
+    assert(!solo.texts.map((t) => t.value).includes("ALSO TOP 20"));
+  });
+});
+
+test("a rank card falls back to the best standing when the chosen one lapses", async () => {
+  await withStubbedImage(async () => {
+    // The board moves under an open studio: a saved placement can vanish
+    // between choosing it and exporting, and the card must not draw blank.
+    const { texts } = await drawRankCard("portrait", [RANK_BEST, RANK_SECOND], {
+      placement: "roi:7d:NHL",
+    });
+    const values = texts.map((t) => t.value);
+    assert(values.includes("#7"), "falls back to the best standing");
+    assert(values.includes("OF 112 RANKED"));
+  });
+});
+
+test("a rank card draws flat, with no artwork request", async () => {
+  await withStubbedImage(async () => {
+    const requested: string[] = [];
+    const { canvas } = probe();
+    const data = { ...logData(), placements: [RANK_BEST] };
+    const options = {
+      ...defaultRecapOptions(data.today),
+      kind: "rank" as const,
+      sport: "NBA",
+    };
+    await renderRecap(
+      canvas,
+      data,
+      options,
+      summarizeRecap(data, options),
+      "NBA",
+      undefined,
+      async (source: string) => {
+        requested.push(source);
+        throw Error("no artwork in this test");
+      },
+    );
+    assert.deepEqual(requested, []);
+  });
+});
+
+test("the caption states the standing, not the recap's own period", async () => {
+  const data = { ...logData(), placements: [RANK_BEST, RANK_SECOND] };
+  const options = {
+    ...defaultRecapOptions(data.today),
+    kind: "rank" as const,
+  };
+  const caption = recapCaption(
+    data,
+    options,
+    summarizeRecap(data, options),
+    "NBA",
+  );
+  assert.match(caption, /#7 of 112 on the SCL leaderboard/);
+  assert.match(caption, /ROI · Past 30 Days/);
+  assert.match(caption, /From 48 settled picks/);
 });

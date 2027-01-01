@@ -5,7 +5,10 @@ import {
   defaultRecapOptions,
   isRecapDate,
   recapDay,
+  RECAP_CALENDAR_DAY_LIMIT,
+  recapPickCount,
   recapRange,
+  RECAP_PICK_MINIMUM,
   summarizeRecap,
   type RecapData,
   type RecapPosition,
@@ -22,6 +25,7 @@ const rows: RecapPosition[] = [
     verified: true,
     units: 2,
     profitUnits: 1.82,
+    selection: "Boston Celtics -3.5",
   },
   {
     date: "2026-12-08",
@@ -30,6 +34,7 @@ const rows: RecapPosition[] = [
     verified: false,
     units: 1,
     profitUnits: -1,
+    selection: "Kansas City Chiefs ML",
   },
   {
     date: "2026-12-07",
@@ -38,6 +43,7 @@ const rows: RecapPosition[] = [
     verified: true,
     units: 1,
     profitUnits: 0,
+    selection: "Under 221.5",
   },
   {
     date: "2026-11-01",
@@ -46,6 +52,7 @@ const rows: RecapPosition[] = [
     verified: true,
     units: 1,
     profitUnits: 1,
+    selection: "Jayson Tatum Over 27.5 Points",
   },
 ];
 const data: RecapData = {
@@ -69,6 +76,7 @@ const data: RecapData = {
     },
   ],
   hasLegacy: true,
+  placements: [],
 };
 test("recap windows use completed ET days across month, year and leap boundaries", () => {
   const o = defaultRecapOptions(data.today);
@@ -239,6 +247,8 @@ test("parlays count once on the last-leg slate day; pending, void and ungraded p
     profitUnits: 2,
     outcome: "WIN" as const,
     verificationTier: "VERIFIED" as const,
+    selection: "Boston Celtics -3.5",
+    market: "spread",
   };
   const list = buildRecapPositions([
     {
@@ -284,6 +294,8 @@ test("legacy receipts with no fixture date retain their log date; single-sport p
     profitUnits: 0,
     outcome: "PUSH" as const,
     verificationTier: "SELF_REPORTED" as const,
+    selection: "Alcaraz -1.5 sets",
+    market: "spread",
   };
   const list = buildRecapPositions([
     { ...base, kind: "play", sport: "TENNIS", eventStartsAt: null },
@@ -346,4 +358,202 @@ test("caption displays tiny residual units and ROI as unsigned zero", () => {
   const caption = recapCaption(data, options, summary, "All sports");
   assert.match(caption, /^0U net$/m);
   assert.match(caption, /^0.0% ROI$/m);
+});
+
+test("a pick log lists the newest picks first, clamped to what its format holds", () => {
+  const log = { ...defaultRecapOptions(data.today), kind: "picks" as const };
+  // The window holds four picks; asking for three takes the newest three,
+  // and two on one slate keep the order they were logged in.
+  const three = summarizeRecap(data, {
+    ...log,
+    period: "all",
+    picks: 3,
+  }).picks;
+  assert.deepEqual(
+    three.map((p) => [p.date, p.selection]),
+    [
+      ["2026-12-08", "Boston Celtics -3.5"],
+      ["2026-12-08", "Kansas City Chiefs ML"],
+      ["2026-12-07", "Under 221.5"],
+    ],
+  );
+  // Asking for more than the window holds is not an error: it shows them all.
+  assert.equal(
+    summarizeRecap(data, { ...log, period: "all", picks: 12 }).picks.length,
+    4,
+  );
+  // The format is the ceiling. Square holds 8, so a square card asking for
+  // 12 draws 8 - and the other two kinds never fill the list at all.
+  assert.equal(recapPickCount({ ...log, format: "square", picks: 12 }), 8);
+  assert.equal(recapPickCount({ ...log, format: "portrait", picks: 12 }), 12);
+  assert.equal(recapPickCount({ ...log, format: "story", picks: 99 }), 14);
+  // A count below the floor, or no count at all, still produces a card.
+  assert.equal(recapPickCount({ ...log, picks: 0 }), RECAP_PICK_MINIMUM);
+  assert.equal(recapPickCount({ ...log, picks: Number.NaN }), 6);
+  for (const kind of ["performance", "calendar"] as const)
+    assert.deepEqual(summarizeRecap(data, { ...log, kind }).picks, []);
+});
+test("a pick log respects the sport filter and its own timeframe", () => {
+  const log = {
+    ...defaultRecapOptions(data.today),
+    kind: "picks" as const,
+    period: "all" as const,
+    picks: 12,
+  };
+  assert.deepEqual(
+    summarizeRecap(data, { ...log, sport: "NFL" }).picks.map(
+      (p) => p.selection,
+    ),
+    ["Kansas City Chiefs ML"],
+  );
+  // Yesterday is 2026-12-08: the November pick is out of the window.
+  assert.equal(
+    summarizeRecap(data, { ...log, period: "yesterday" }).picks.length,
+    2,
+  );
+});
+test("the pick log names a play by its selection and a parlay by its shape", () => {
+  const base = {
+    createdAt: new Date("2026-12-01T12:00:00Z"),
+    units: 1,
+    profitUnits: 1,
+    outcome: "WIN" as const,
+    verificationTier: "VERIFIED" as const,
+  };
+  const list = buildRecapPositions([
+    {
+      ...base,
+      kind: "play",
+      sport: "NBA",
+      eventStartsAt: null,
+      // A board prop stores the stat in `market`, never in the selection,
+      // so a row would otherwise read "Over 21.5" of nothing.
+      selection: "Davion Mitchell Over 21.5",
+      market: "Pts+Ast",
+    },
+    {
+      ...base,
+      kind: "parlay",
+      legs: [
+        { sport: "NBA", eventStartsAt: null },
+        { sport: "NBA", eventStartsAt: null },
+        { sport: "NBA", eventStartsAt: null },
+      ],
+    },
+    // Nothing to name it by: the market is the honest remainder.
+    {
+      ...base,
+      kind: "play",
+      sport: "NBA",
+      eventStartsAt: null,
+      selection: "  ",
+      market: "SPREAD",
+    },
+  ]);
+  assert.deepEqual(
+    list.map((p) => p.selection),
+    ["Davion Mitchell Over 21.5 Points + Assists", "3-leg parlay", "SPREAD"],
+  );
+});
+
+test("a calendar covers a month, a rolling span, or set dates", () => {
+  const cal = { ...defaultRecapOptions(data.today), kind: "calendar" as const };
+  // A month is unchanged: the whole month, whatever today is.
+  assert.deepEqual(recapRange({ ...cal, month: "2026-11" }, data.today), [
+    "2026-11-01",
+    "2026-11-30",
+  ]);
+  // A span is N completed slate days ending yesterday, the same rule every
+  // other rolling window uses.
+  assert.deepEqual(recapRange({ ...cal, calendarSpan: "14" }, "2026-12-09"), [
+    "2026-11-25",
+    "2026-12-08",
+  ]);
+  assert.deepEqual(recapRange({ ...cal, calendarSpan: "56" }, "2026-12-09"), [
+    "2026-10-14",
+    "2026-12-08",
+  ]);
+  // Set dates work on a calendar too, and are validated like any other.
+  assert.deepEqual(
+    recapRange(
+      { ...cal, calendarSpan: "custom", from: "2026-11-02", to: "2026-11-15" },
+      "2026-12-09",
+    ),
+    ["2026-11-02", "2026-11-15"],
+  );
+  assert.throws(() =>
+    recapRange(
+      { ...cal, calendarSpan: "custom", from: "2026-11-15", to: "2026-11-02" },
+      "2026-12-09",
+    ),
+  );
+  assert.throws(() =>
+    recapRange(
+      { ...cal, calendarSpan: "custom", from: "2026-11-02", to: "2027-01-01" },
+      "2026-12-09",
+    ),
+  );
+  // Longer than the grid can hold keeps the most recent days rather than
+  // drawing cells too small for a date and its units.
+  const [start, end] = recapRange(
+    { ...cal, calendarSpan: "custom", from: "2026-01-01", to: "2026-11-30" },
+    "2026-12-09",
+  );
+  assert.equal(end, "2026-11-30");
+  assert.equal(start, "2026-10-06");
+  assert.equal(
+    summarizeRecap(
+      { ...data, today: "2026-12-09" },
+      { ...cal, calendarSpan: "custom", from: "2026-01-01", to: "2026-11-30" },
+    ).days.length,
+    RECAP_CALENDAR_DAY_LIMIT,
+  );
+});
+test("a calendar span numbers its days from their own months", () => {
+  const cal = {
+    ...defaultRecapOptions("2026-12-09"),
+    kind: "calendar" as const,
+    calendarSpan: "custom" as const,
+    from: "2026-10-29",
+    to: "2026-11-03",
+  };
+  const { days, title } = summarizeRecap({ ...data, today: "2026-12-09" }, cal);
+  // Six cells, numbered 29, 30, 31, 1, 2, 3. Before this the grid placed a
+  // cell by its day number, so the second month landed on the first.
+  assert.deepEqual(
+    days.map((d) => [d.date, d.day]),
+    [
+      ["2026-10-29", 29],
+      ["2026-10-30", 30],
+      ["2026-10-31", 31],
+      ["2026-11-01", 1],
+      ["2026-11-02", 2],
+      ["2026-11-03", 3],
+    ],
+  );
+  assert.equal(title, "Oct 29 – Nov 3 2026");
+  // Inside one month the month name is not repeated.
+  assert.equal(
+    summarizeRecap(
+      { ...data, today: "2026-12-09" },
+      {
+        ...cal,
+        from: "2026-11-01",
+        to: "2026-11-28",
+      },
+    ).title,
+    "Nov 1 – 28 2026",
+  );
+  // A month still reads as its month, not as a range.
+  assert.equal(
+    summarizeRecap(
+      { ...data, today: "2026-12-09" },
+      {
+        ...cal,
+        calendarSpan: "month",
+        month: "2026-11",
+      },
+    ).title,
+    "November 2026",
+  );
 });

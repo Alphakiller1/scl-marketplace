@@ -23,7 +23,7 @@ export default async function DiscoverPage() {
   const emptyLanes = lanes.filter((lane) => lane.entries.length === 0);
 
   return (
-    <main
+    <div
       className="mx-auto max-w-[1400px] min-w-0 px-4 py-4 sm:px-6 sm:py-5 lg:px-8"
       data-visual-mode="rank"
     >
@@ -48,13 +48,13 @@ export default async function DiscoverPage() {
       >
         <div className="scl-section-mark">
           <p className="scl-eyebrow text-[color:var(--scl-muted-data)]">
-            Public Directory
+            Public directory
           </p>
           <h2
             id="discover-directory-handoff"
             className="scl-display text-foreground mt-1 text-xl font-semibold"
           >
-            Need Every Public Record?
+            Need every public record?
           </h2>
           <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-relaxed">
             The Leaderboard separates ranked records from cappers still building
@@ -65,12 +65,12 @@ export default async function DiscoverPage() {
           render={<Link href="/leaderboard" />}
           nativeButton={false}
           variant="nav"
-          className="min-h-10 shrink-0 gap-2"
+          className="scl-public-action h-auto min-h-11 max-w-full shrink-0 gap-2"
         >
-          Open Leaderboard
+          Open leaderboard
           <ArrowRight className="size-4" aria-hidden />
         </Button>
       </section>
-    </main>
+    </div>
   );
 }

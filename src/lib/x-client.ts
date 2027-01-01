@@ -146,12 +146,7 @@ async function uploadMedia(
     "media",
     new Blob([new Uint8Array(image)], { type: contentType }),
   );
-  // GIFs are a different category to X, and sending one as tweet_image is
-  // rejected. Everything else a recap or a camera roll produces is an image.
-  form.append(
-    "media_category",
-    contentType.toLowerCase() === "image/gif" ? "tweet_gif" : "tweet_image",
-  );
+  form.append("media_category", "tweet_image");
   const response = await fetch(MEDIA_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}` },

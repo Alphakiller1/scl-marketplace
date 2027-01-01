@@ -349,7 +349,7 @@ export function EmailBodyField({
         />
         {dragging ? (
           <p
-            className="border-primary bg-background/90 text-primary pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border-2 border-dashed text-sm font-medium"
+            className="border-primary bg-background/90 pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border-2 border-dashed text-sm font-medium text-[color:var(--scl-pink-text)]"
             aria-hidden
           >
             Drop to add the image here

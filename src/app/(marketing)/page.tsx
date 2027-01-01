@@ -177,7 +177,7 @@ async function HomePlatformReport() {
     <section className="space-y-4 sm:space-y-5">
       <SectionHeader
         icon={Activity}
-        title="Platform Activity Report"
+        title="Platform activity report"
         subtitle={platformReportSubtitle(windowDays)}
         href="/picks"
       />
@@ -200,7 +200,7 @@ async function HomePlatformClv() {
       <SectionHeader
         icon={Activity}
         title="Platform CLV"
-        subtitle="Pricing Vs Close On Odds-Verified Picks With A Stored Closing Line"
+        subtitle="Pricing vs. close on odds-verified picks with a stored closing line"
         href="/leaderboard?sort=clv"
       />
       <PlatformClvSummary summary={summary} failed={failed} />

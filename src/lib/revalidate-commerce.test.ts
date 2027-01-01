@@ -62,14 +62,14 @@ test("Whop storefronts have a signed scheduled reconciliation path", () => {
   );
 });
 
-test("owner and public storefront views refresh stale Whop packages", () => {
+test("the owner view refreshes stale Whop packages; the cached public page never does", () => {
   const sync = fs.readFileSync(path.join(root, "src/lib/whop-sync.ts"), "utf8");
   const ownerPage = fs.readFileSync(
     path.join(root, "src/app/(capper)/dashboard/monetization/page.tsx"),
     "utf8",
   );
   const publicPage = fs.readFileSync(
-    path.join(root, "src/app/(marketing)/cappers/[handle]/page.tsx"),
+    path.join(root, "src/app/(marketing)/cappers/[handle]/profile-view.tsx"),
     "utf8",
   );
 
@@ -77,10 +77,9 @@ test("owner and public storefront views refresh stale Whop packages", () => {
   assert.match(sync, /lastImportedAt >= cutoff/);
   assert.doesNotMatch(sync, /Claim a short freshness lease/);
   assert.match(ownerPage, /refreshWhopStorefrontIfStale\(\{ capperId \}\)/);
-  assert.match(
-    publicPage,
-    /refreshWhopStorefrontIfStale\(\{ capperId: capper\.id \}\)/,
-  );
+  // Its no-store fetches throw on a cached page, so a sync there would fail
+  // silently. The webhook and the five-minute cron cover the public profile.
+  assert.doesNotMatch(publicPage, /refreshWhopStorefrontIfStale/);
 });
 
 test("cappers can edit only their attached Whop presentation fields", () => {

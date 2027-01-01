@@ -1,12 +1,13 @@
 "use client";
 import { useState, useTransition } from "react";
-import { CalendarClock, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, LoaderCircle, Plus, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/scl/states";
 import { SectionHeader } from "@/components/scl/section";
 import { SPORTS } from "@/lib/constants";
+import { etYmd } from "@/lib/et-day";
 import { LEADERBOARD_WINDOWS, type LeaderboardWindow } from "@/lib/leaderboard";
 import { sportLabel } from "@/lib/legacy-sport-records";
 import { effectiveIncludesLink, formatPostCost } from "@/lib/social-posts";
@@ -27,6 +28,7 @@ import {
 } from "@/lib/admin-recaps";
 import {
   deleteRecapScheduleAction,
+  runRecapScheduleNowAction,
   saveRecapScheduleAction,
   setRecapScheduleActiveAction,
 } from "@/lib/actions/recap-schedule.action";
@@ -117,12 +119,22 @@ function kindLabel(kind: AdminRecapKind): string {
 export function AdminRecapSchedules({
   schedules,
   storageReady,
+  publishingReady,
 }: {
   schedules: RecapScheduleRow[];
   storageReady: boolean;
+  /** Whether a run would reach the provider; see the Automatic posting panel. */
+  publishingReady: boolean;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pending, startTransition] = useTransition();
+  // Per-row, not shared: a run posts to the live account and takes seconds, so
+  // the owner must be able to see which schedule is mid-flight.
+  const [running, setRunning] = useState<string | null>(null);
+  // A schedule that already posted today needs a second click before it posts
+  // again: the first run is the one the cron would have made, and a stray
+  // click should not put a duplicate recap on the live account.
+  const [armed, setArmed] = useState<string | null>(null);
 
   function patch(next: Partial<Draft>) {
     setDraft((d) => (d ? { ...d, ...next } : d));
@@ -162,6 +174,46 @@ export function AdminRecapSchedules({
     });
   }
 
+  /**
+   * Fire one schedule now. Deliberately not inside `startTransition`: a run
+   * renders the graphic and calls the provider, and sharing the transition
+   * would disable Edit, Pause and Delete on every other row while it works.
+   */
+  async function runNow(schedule: RecapScheduleRow) {
+    if (schedule.lastPostedDay === etYmd(new Date()) && armed !== schedule.id) {
+      setArmed(schedule.id);
+      toast.warning("This schedule already posted today", {
+        description: "Run now again to post a second recap from it.",
+      });
+      return;
+    }
+    setArmed(null);
+    setRunning(schedule.id);
+    try {
+      const result = await runRecapScheduleNowAction(schedule.id);
+      if (result.ok) {
+        toast.success(`Posted — ${schedule.name}`, {
+          description: result.url,
+          ...(result.url
+            ? {
+                action: {
+                  label: "View post",
+                  onClick: () => window.open(result.url, "_blank", "noopener"),
+                },
+              }
+            : {}),
+        });
+      } else if (result.status === "no_rows") {
+        // Not a failure: an empty board is a correct decision not to post.
+        toast.info("Nothing to post", { description: result.detail });
+      } else {
+        toast.error("Not posted", { description: result.detail });
+      }
+    } finally {
+      setRunning(null);
+    }
+  }
+
   const xLength = draft ? xCaptionLength(draft.captionX) : 0;
 
   return (
@@ -178,11 +230,24 @@ export function AdminRecapSchedules({
       <p className="text-muted-foreground text-sm">
         A schedule re-renders its recap from the live leaderboard at posting
         time, so it can never publish a board the site has since corrected.{" "}
-        <strong className="text-foreground">
-          Automatic posting to Instagram and X is not connected yet.
-        </strong>{" "}
-        Until a provider is wired, each due schedule records what it would have
-        posted and leaves itself due, so nothing is silently skipped.
+        {publishingReady ? (
+          <>
+            <strong className="text-foreground">
+              Automatic posting to X is live.
+            </strong>{" "}
+            A schedule posts once per day at its time; use Run now to post one
+            immediately, which also uses up that day&rsquo;s post.
+          </>
+        ) : (
+          <>
+            <strong className="text-foreground">
+              Automatic posting is not connected yet.
+            </strong>{" "}
+            Until it is, each due schedule records what it would have posted and
+            leaves itself due, so nothing is silently skipped. See Automatic
+            posting above.
+          </>
+        )}
       </p>
 
       {schedules.length === 0 ? (
@@ -235,24 +300,49 @@ export function AdminRecapSchedules({
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
-                    className="min-h-10"
-                    disabled={pending}
+                    className="min-h-11"
+                    disabled={pending || running !== null}
+                    title={
+                      publishingReady
+                        ? `Post ${schedule.name} now`
+                        : "Automatic posting is not connected yet — a run will report what stopped it."
+                    }
+                    onClick={() => runNow(schedule)}
+                  >
+                    {running === schedule.id ? (
+                      <LoaderCircle
+                        className="size-4 animate-spin motion-reduce:animate-none"
+                        aria-hidden
+                      />
+                    ) : (
+                      <Send className="size-4" aria-hidden />
+                    )}
+                    {running === schedule.id
+                      ? "Running…"
+                      : armed === schedule.id
+                        ? "Post again?"
+                        : "Run now"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    disabled={pending || running !== null}
                     onClick={() => setDraft(toDraft(schedule))}
                   >
                     Edit
                   </Button>
                   <Button
                     variant="outline"
-                    className="min-h-10"
-                    disabled={pending}
+                    className="min-h-11"
+                    disabled={pending || running !== null}
                     onClick={() => toggle(schedule)}
                   >
                     {schedule.active ? "Pause" : "Resume"}
                   </Button>
                   <Button
                     variant="ghost"
-                    className="min-h-10"
-                    disabled={pending}
+                    className="min-h-11"
+                    disabled={pending || running !== null}
                     aria-label={`Delete ${schedule.name}`}
                     onClick={() => remove(schedule)}
                   >

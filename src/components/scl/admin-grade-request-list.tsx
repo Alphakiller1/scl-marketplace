@@ -136,7 +136,7 @@ export function AdminGradeRequestRow({
       {showReviewLink ? (
         <Link
           href={request.href}
-          className="scl-link inline-flex min-h-10 items-center gap-1 text-sm font-medium"
+          className="scl-link inline-flex min-h-11 items-center gap-1 text-sm font-medium"
         >
           {request.status === "OPEN" ? "Review and correct" : "Open pick"}
           <ArrowRight className="size-3.5" aria-hidden />

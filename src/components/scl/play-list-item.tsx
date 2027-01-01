@@ -1,5 +1,6 @@
 "use client";
 
+import { ReceiptShareButton } from "@/components/scl/receipt-share-button";
 import { useState } from "react";
 import type { GradeRequestType } from "@prisma/client";
 import { ChevronDown } from "lucide-react";
@@ -11,7 +12,8 @@ import { PlayerHeadshot } from "@/components/scl/player-headshot";
 import { StatValue } from "@/components/scl/stat-value";
 import { VerifiedBadge } from "@/components/scl/verified-badge";
 import { TeamMark } from "@/components/scl/team-mark";
-import { LeagueRef, TeamRef } from "@/components/scl/entity-marks";
+import { receiptTeam } from "@/lib/receipt-team";
+import { LeagueRef } from "@/components/scl/entity-marks";
 import { ProofReceipt } from "@/components/scl/proof-receipt";
 import { extractPlayerName, toHeadshotLeague } from "@/lib/player-headshots";
 import { oddsSourceBoardLabel } from "@/lib/books";
@@ -75,7 +77,7 @@ export function PlayListItem({
 }) {
   const [open, setOpen] = useState(false);
   const hasResult = play.profitUnits != null;
-  const team = teamIdentityFromSide(play.side, play.sport);
+  const team = receiptTeam(play);
   const context = pickContextLabel({
     sport: play.sport,
     league: play.league,
@@ -91,7 +93,7 @@ export function PlayListItem({
   const gameDate = formatGameDate(pickEventDate(play));
 
   return (
-    <div className="border-border bg-card overflow-hidden rounded-xl border p-3.5">
+    <div className="border-border bg-card focus-within:border-border-strong hover:border-border-strong overflow-hidden rounded-xl border p-3.5 transition-colors sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <SportTag sport={play.sport} />
@@ -121,7 +123,7 @@ export function PlayListItem({
           />
           <button
             type="button"
-            className="focus-visible:ring-ring hover:bg-surface-2 inline-flex size-10 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring hover:bg-surface-2 inline-flex size-11 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
             aria-expanded={open}
             aria-controls={`owner-receipt-${play.id}`}
             aria-label={`${open ? "Close" : "View"} bet slip for ${selectionWithMarket(play)}`}
@@ -177,6 +179,7 @@ export function PlayListItem({
             {source}
           </span>
         </div>
+        {dashboard && <ReceiptShareButton kind="straight" id={play.id} />}
         {hasResult ? (
           <StatValue
             tone={signTone(play.profitUnits ?? 0) === "pos" ? "win" : "loss"}
@@ -205,20 +208,9 @@ export function PlayListItem({
           id={`owner-receipt-${play.id}`}
           className="border-border mt-3 border-t pt-4"
         >
-          <p className="text-muted-foreground mb-3 text-xs">
-            4:5 social-ready proof receipt — screenshot or save this card to
-            share your verified record.
-          </p>
           <ProofReceipt
             selectionTitle={selectionWithMarket(play)}
-            leadingMark={
-              <TeamRef
-                name={play.side}
-                sport={play.sport}
-                size="md"
-                knownOnly
-              />
-            }
+            leadingMark={team ? <TeamMark team={team} size="md" /> : null}
             eventLine={
               <span className="inline-flex flex-wrap items-center gap-1.5 tracking-normal normal-case">
                 <LeagueRef sport={play.sport} league={play.league} />
@@ -305,7 +297,7 @@ export function ParlayListItem({
         : oddsSourceBoardLabel(null);
 
   return (
-    <div className="border-border bg-card overflow-hidden rounded-xl border p-3.5">
+    <div className="border-border bg-card focus-within:border-border-strong hover:border-border-strong overflow-hidden rounded-xl border p-3.5 transition-colors sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="bg-surface-2 text-muted-foreground rounded-md px-1.5 py-0.5 text-[0.7rem] font-semibold tracking-wide uppercase">
@@ -327,7 +319,7 @@ export function ParlayListItem({
           />
           <button
             type="button"
-            className="focus-visible:ring-ring hover:bg-surface-2 inline-flex size-10 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring hover:bg-surface-2 inline-flex size-11 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none"
             aria-expanded={open}
             aria-controls={`owner-receipt-${parlay.id}`}
             aria-label={`${open ? "Close" : "View"} ${parlay.legs.length}-leg parlay bet slip`}
@@ -345,7 +337,7 @@ export function ParlayListItem({
       </div>
       <ul className="mt-2 space-y-1.5">
         {parlay.legs.map((leg) => {
-          const team = teamIdentityFromSide(leg.side, leg.sport);
+          const team = receiptTeam(leg);
           const propPlayer =
             leg.market === "Player Prop"
               ? extractPlayerName(leg.selection)
@@ -402,6 +394,7 @@ export function ParlayListItem({
             {source}
           </span>
         </div>
+        {dashboard && <ReceiptShareButton kind="parlay" id={parlay.id} />}
         {hasResult ? (
           <StatValue
             tone={signTone(parlay.profitUnits ?? 0) === "pos" ? "win" : "loss"}
@@ -425,10 +418,6 @@ export function ParlayListItem({
           id={`owner-receipt-${parlay.id}`}
           className="border-border mt-3 border-t pt-4"
         >
-          <p className="text-muted-foreground mb-3 text-xs">
-            4:5 social-ready proof receipt — screenshot or save this card to
-            share your verified record.
-          </p>
           <ProofReceipt
             selectionTitle={`${parlay.legs.length}-Leg Parlay\n${parlay.legs.map(legTitle).join(" · ")}`}
             eventLine={

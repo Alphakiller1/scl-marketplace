@@ -368,6 +368,23 @@ export function findInternalParlayConflicts(
   return out;
 }
 
+/**
+ * What stays in the slip after a batch of singles is logged.
+ *
+ * `unwrittenIndexes` are positions in the submitted batch, not line keys: two
+ * team totals in one game share a line key, so a key could keep or drop the
+ * wrong one. Anything added while the batch was saving is left alone.
+ */
+export function selectionsAfterBulkSubmit(
+  current: readonly SlipSelection[],
+  submittedIds: readonly string[],
+  unwrittenIndexes: readonly number[],
+): SlipSelection[] {
+  const unwritten = new Set(unwrittenIndexes);
+  const logged = new Set(submittedIds.filter((_, i) => !unwritten.has(i)));
+  return current.filter((selection) => !logged.has(selection.id));
+}
+
 /** Selected-chip keys for GamePicker sync. */
 export function selectedKeysFromSelections(
   selections: readonly SlipPick[],

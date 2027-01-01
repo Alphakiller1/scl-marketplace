@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { VerificationBadge } from "@/components/scl/badges";
+import { SclLogo } from "@/components/scl-logo";
 import { HERO_SLIDES } from "@/lib/hero-slides";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +35,7 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
     <section
       className="relative w-full overflow-hidden border-b border-[color:var(--scl-hero-line)] bg-[color:var(--scl-hero-ink)] text-[color:var(--scl-hero-text)] [--ring:var(--scl-hero-blue)]"
       aria-roledescription="carousel"
-      aria-label="SCL Highlights"
+      aria-label="SCL highlights"
       aria-live="polite"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -49,11 +49,11 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
       {/* Atmosphere only — no photographic trophy/hero plate behind the board. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_80%_at_78%_48%,rgba(16,95,217,0.18),transparent_55%),radial-gradient(70%_70%_at_18%_40%,rgba(166,0,127,0.12),transparent_50%),linear-gradient(180deg,var(--scl-hero-ink),var(--scl-hero-ink-raised))]"
+        className="scl-home-court pointer-events-none absolute inset-0 bg-[radial-gradient(90%_80%_at_78%_48%,rgba(16,95,217,0.18),transparent_55%),radial-gradient(70%_70%_at_18%_40%,rgba(166,0,127,0.12),transparent_50%),linear-gradient(180deg,var(--scl-hero-ink),var(--scl-hero-ink-raised))]"
       />
 
       <p className="sr-only">
-        Slide {index + 1} Of {HERO_SLIDES.length}: {activeSlide.title}
+        Slide {index + 1} of {HERO_SLIDES.length}: {activeSlide.title}
       </p>
 
       {/* Board rail must host Rank-schema width — prefer board share over copy. */}
@@ -73,16 +73,16 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
                   )}
                   aria-hidden={!active}
                 >
-                  <p className="scl-eyebrow text-[color:var(--scl-pink)]">
+                  <p className="scl-eyebrow scl-hero-label">
                     <span className="inline-flex items-center gap-1.5">
-                      <VerificationBadge size="xs" />
+                      <SclLogo className="size-7 shrink-0" />
                       {slide.eyebrow}
                     </span>
                   </p>
 
                   <h1
                     id={active ? "scl-hero-title" : undefined}
-                    className="scl-display mt-3 max-w-[20ch] text-[2.375rem] leading-10 font-bold tracking-[0.01em] text-balance normal-case sm:mt-4 sm:text-[3.5rem] sm:leading-none"
+                    className="scl-display mt-3 max-w-[20ch] text-[2.75rem] leading-[1.02] font-bold tracking-[-0.015em] text-balance [overflow-wrap:anywhere] normal-case max-[320px]:text-2xl sm:mt-4 sm:text-[clamp(3.5rem,5.2vw,4.625rem)] sm:leading-none"
                   >
                     <Link
                       href={slide.href}
@@ -93,7 +93,7 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
                     </Link>
                   </h1>
 
-                  <p className="mt-3 max-w-[34rem] text-[0.9375rem] leading-relaxed text-pretty text-[color:var(--scl-hero-muted)] sm:mt-5 sm:text-[1.05rem]">
+                  <p className="mt-3 max-w-[34rem] text-base leading-6 text-pretty text-[color:var(--scl-hero-muted)] sm:mt-5 sm:text-[1.05rem]">
                     {slide.body}
                   </p>
 
@@ -108,7 +108,7 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
                       nativeButton={false}
                       variant="brand"
                       size="lg"
-                      className="min-h-10 gap-2"
+                      className="scl-public-action h-auto min-h-11 max-w-full gap-2"
                     >
                       {slide.cta}
                       <ArrowRight className="size-4" aria-hidden />
@@ -117,6 +117,33 @@ export function CompetitionHero({ board }: { board?: ReactNode }) {
                 </div>
               );
             })}
+          </div>
+          {/* The hero advances on its own and carries no arrow chrome. With
+              reduced motion it never advances, so only then offer controls. */}
+          <div className="mt-4 hidden items-center gap-2 motion-reduce:flex">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-11 lg:size-11"
+              aria-label="Previous slide"
+              onClick={() => go(index - 1)}
+            >
+              <ChevronLeft aria-hidden />
+            </Button>
+            <span className="scl-data px-1 text-sm text-[color:var(--scl-hero-muted)]">
+              {index + 1} / {HERO_SLIDES.length}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-11 lg:size-11"
+              aria-label="Next slide"
+              onClick={() => go(index + 1)}
+            >
+              <ChevronRight aria-hidden />
+            </Button>
           </div>
         </div>
 

@@ -34,7 +34,7 @@ const BUCKETS: Bucket[] = [
     label: "Waiting on SCL",
     hint: "Capper finished affiliate setup — confirm on Winible/Whop, import packages, activate, then Mark live.",
     icon: Clock,
-    tone: "text-amber-400",
+    tone: "text-amber-700 dark:text-amber-300",
   },
   {
     key: "live",
@@ -203,7 +203,7 @@ function CoverageList({
   if (count <= COVERAGE_INLINE_LIMIT) return list;
   return (
     <details className="group mt-2.5">
-      <summary className="text-muted-foreground hover:text-foreground inline-flex min-h-10 cursor-pointer items-center text-xs font-medium">
+      <summary className="text-muted-foreground hover:text-foreground inline-flex min-h-11 cursor-pointer items-center text-xs font-medium">
         <span className="group-open:hidden">
           Show all {count} &middot; {label}
         </span>

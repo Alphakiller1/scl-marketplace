@@ -61,11 +61,26 @@ async function fetchImage(
  * Post one ad-hoc post.
  *
  * A row is stamped POSTED only when X returned an id. Every other path leaves
- * it PENDING with the reason recorded and `attempts` incremented, so the next
+ * it PENDING with the reason recorded and the attempt counted, so the next
  * run retries — until `SOCIAL_POST_MAX_ATTEMPTS`, after which it is FAILED and
  * stops calling a billed API on a schedule.
  */
 async function runOne(post: SocialPostRecord): Promise<SocialPostRunOutcome> {
+  // Count the attempt before calling X, and only if nobody else has. Two
+  // overlapping runs would otherwise both post the same row.
+  const claim = await prisma.socialPost.updateMany({
+    where: { id: post.id, status: "PENDING", attempts: post.attempts },
+    data: { attempts: { increment: 1 } },
+  });
+  if (claim.count === 0) {
+    return {
+      id: post.id,
+      name: post.name,
+      status: "skipped",
+      detail: "Changed or already handled by another run.",
+    };
+  }
+
   let image: { buffer: Buffer; contentType: string } | undefined;
   if (post.imageUrl) {
     const fetched = await fetchImage(post.imageUrl);
@@ -96,7 +111,6 @@ async function runOne(post: SocialPostRecord): Promise<SocialPostRunOutcome> {
       postedAt: new Date(),
       postId: result.postId,
       postUrl: result.url,
-      attempts: post.attempts + 1,
       lastError: null,
     },
   });
@@ -118,7 +132,6 @@ async function fail(
     .update({
       where: { id: post.id },
       data: {
-        attempts,
         status: exhausted ? "FAILED" : "PENDING",
         lastError: reason.slice(0, 500),
       },

@@ -33,6 +33,7 @@ import {
   SOCCER_EXTRA_MARKET_KEYS,
 } from "@/lib/soccer-markets";
 import {
+  ALTERNATE_TEAM_TOTAL_MARKET_KEY,
   isTeamTotalMarket,
   TEAM_TOTAL_MARKET_KEYS,
 } from "@/lib/team-total-markets";
@@ -304,8 +305,8 @@ export function expandedBoardMarkets(sclSport: string): string[] {
     return ["alternate_spreads", "alternate_totals"];
   }
   // College basketball has a much wider daily slate than the pro leagues, so
-  // the scheduled card stays focused: the two owner-requested game ladders plus
-  // the FIRST-half lines, which are a headline college market rather than an
+  // the scheduled card stays focused: the two owner-requested game ladders, team
+  // totals, and the FIRST-half lines, which are a headline college market rather than an
   // extra. Player points remain available to on-demand verification, but are
   // not pre-bought for every NCAAB fixture.
   //
@@ -318,6 +319,7 @@ export function expandedBoardMarkets(sclSport: string): string[] {
     return [
       "alternate_spreads",
       "alternate_totals",
+      ...TEAM_TOTAL_MARKET_KEYS,
       ...firstHalfMarketKeysForSport(sclSport),
     ];
   }
@@ -394,10 +396,21 @@ export const NCAAB_OPT_IN_HALF_LADDER_MARKETS = [
   "alternate_totals_h1",
 ] as const;
 
+/**
+ * NCAAB's featured team total is bought by default; the ladder around it is a
+ * toggle. The spend guard reserves markets x 200 fixtures, so a seventh key
+ * reserves 1,400 credits and a 1,200 per-run limit refuses EVERY college pass,
+ * not just the ladder.
+ */
+export const NCAAB_OPT_IN_MARKETS = [
+  ALTERNATE_TEAM_TOTAL_MARKET_KEY,
+  ...NCAAB_OPT_IN_HALF_LADDER_MARKETS,
+] as const;
+
 /** Keys registered for the dashboard toggle but kept off the default buy. */
 const OPT_IN_EXPANDED_MARKETS: Record<string, readonly string[]> = {
   NFL: NFL_OPT_IN_GAME_LADDER_MARKETS,
-  NCAAB: NCAAB_OPT_IN_HALF_LADDER_MARKETS,
+  NCAAB: NCAAB_OPT_IN_MARKETS,
 };
 
 export function defaultExpandedBoardMarkets(sclSport: string): string[] {

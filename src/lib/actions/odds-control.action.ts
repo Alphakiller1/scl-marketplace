@@ -175,7 +175,10 @@ export async function runOddsNowAction(input: {
           credits: result.credits,
           message: `Refresh completed using ${result.credits.toLocaleString()} credits.`,
         }
-      : { ok: false, error: "Refresh started but the provider run failed." };
+      : {
+          ok: false,
+          error: result.error ?? "Refresh started but the provider run failed.",
+        };
   } catch (error) {
     console.error("[odds-control] run now failed", error);
     return { ok: false, error: "Could not complete the refresh." };

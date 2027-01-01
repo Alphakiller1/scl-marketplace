@@ -52,7 +52,7 @@ export function LegacyPackageIntegrityPanel({ report }: { report: Report }) {
             "rounded-md px-2 py-1 text-xs font-semibold tracking-wide uppercase",
             healthy
               ? "bg-pos/15 text-pos"
-              : "bg-destructive/15 text-destructive",
+              : "bg-destructive/10 text-destructive",
           )}
         >
           {healthy ? "Verified" : "Action required"}
@@ -138,7 +138,7 @@ export function LegacyPackageIntegrityPanel({ report }: { report: Report }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="min-h-10"
+                  className="min-h-11"
                   render={
                     <Link
                       href={`/admin/cappers/${pkg.userId}?packageId=${pkg.id}#manual-package-manager`}

@@ -37,7 +37,13 @@ export function EmptyState({
           <Icon className="size-6" aria-hidden />
         </span>
       ) : null}
-      <Heading className="scl-display text-base font-semibold tracking-wide uppercase">
+      <Heading
+        className={
+          Heading === "h1"
+            ? "scl-page-title"
+            : "scl-display text-base font-semibold tracking-normal"
+        }
+      >
         {title}
       </Heading>
       {description ? (

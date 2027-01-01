@@ -11,7 +11,7 @@ export function HonorChip({ award }: { award: HonorAward }) {
       prefetch={false}
       title={award.name}
       aria-label={award.name}
-      className="focus-visible:ring-ring inline-flex min-h-7 items-center gap-1.5 rounded-md text-[0.7rem] font-bold whitespace-nowrap text-[color:var(--scl-pink-text)] tabular-nums hover:underline focus-visible:ring-2 focus-visible:outline-none"
+      className="focus-visible:ring-ring text-foreground scl-data inline-flex min-h-11 items-center gap-1.5 rounded-md text-[0.7rem] font-bold whitespace-nowrap tabular-nums hover:underline focus-visible:ring-2 focus-visible:outline-none"
     >
       <HonorGlyph award={award} className="text-sm" />
       {award.abbreviation}
@@ -32,7 +32,7 @@ export function HonorChips({
   const shown = awards.slice(0, max);
   const hidden = awards.length - shown.length;
   return (
-    <div className="flex flex-col items-start">
+    <div className="flex items-center gap-1">
       {shown.map((award) => (
         <HonorChip key={award.id} award={award} />
       ))}
@@ -41,9 +41,9 @@ export function HonorChips({
           href={`/cappers/${handle}#trophy-case`}
           prefetch={false}
           aria-label={`${hidden} more SCL Honors awards`}
-          className="text-muted-foreground hover:text-foreground inline-flex min-h-6 items-center text-[0.65rem] font-bold tabular-nums"
+          className="text-muted-foreground hover:text-foreground scl-data inline-flex min-h-11 min-w-11 items-center justify-center text-[0.65rem] font-bold tabular-nums"
         >
-          +{hidden} more
+          +{hidden}
         </Link>
       ) : null}
     </div>

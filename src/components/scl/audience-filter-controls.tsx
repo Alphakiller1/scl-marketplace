@@ -5,7 +5,7 @@ import { useId } from "react";
 import type { AudienceFilters } from "@/lib/schemas/audience.schema";
 
 export const audienceSelectClassName =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-10 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3";
+  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-11 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-3";
 
 /**
  * The shared filter set. The audience list and the campaign composer render

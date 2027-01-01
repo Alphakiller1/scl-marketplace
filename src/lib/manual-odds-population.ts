@@ -371,6 +371,15 @@ export function selectExpandedSlateEvents(
   days: readonly ExpandedSlateDay[],
   now = new Date(),
   sport?: string,
+  options: {
+    /**
+     * An owner pressed "run now". The same-buy-day hold is a spend control for
+     * the schedule; on 2026-12-24 it left three manual NBA runs with an empty
+     * slate the evening before a noon tip. The coverage rule and daily buy cap
+     * still apply to whatever this lets through.
+     */
+    manual?: boolean;
+  } = {},
 ): OddsEvent[] {
   const future = events.filter(
     (event) => Date.parse(event.commenceTime) > now.getTime(),
@@ -407,6 +416,8 @@ export function selectExpandedSlateEvents(
     // from 08:00, but nothing worth one of these buys exists at breakfast.
     return (
       !sport ||
+      (options.manual === true &&
+        SAME_BUY_DAY_WINDOW_SPORTS.has(sport.trim().toUpperCase())) ||
       withinExpandedBuyWindow(event.commenceTime, sport, now.getTime())
     );
   });
@@ -765,6 +776,22 @@ export function expandedPassLookedAtSlate(
   const rows = Object.values(expanded);
   if (rows.length === 0) return true;
   return rows.some((row) => row.events > 0);
+}
+
+/** Why a populate that answered HTTP 200 still did not succeed, for the owner. */
+export function populateFailureReason(input: {
+  expandedReady: boolean;
+  surfaceRefreshed: boolean;
+  sports: readonly string[];
+}): string {
+  const sports = input.sports.join(", ");
+  if (!input.expandedReady) {
+    return `No ${sports} games are open for expanded markets right now. No credits were spent on props.`;
+  }
+  if (!input.surfaceRefreshed) {
+    return `The odds provider returned no fresh ${sports} games.`;
+  }
+  return `The ${sports} board has no upcoming games.`;
 }
 
 /** Sports serving a board older than the freshness window. */

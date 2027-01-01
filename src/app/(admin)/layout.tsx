@@ -54,7 +54,7 @@ export default async function AdminLayout({
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader area="Admin" nav={nav} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <main className="@container/main mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <Suspense fallback={<AdminRouteSkeleton />}>
           <AdminGate>{children}</AdminGate>
         </Suspense>

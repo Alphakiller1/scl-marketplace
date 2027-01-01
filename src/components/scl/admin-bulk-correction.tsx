@@ -44,7 +44,7 @@ const OUTCOME_TO_STATUS = {
 } as const satisfies Record<Outcome, string>;
 
 const SELECT_CLASS =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-10 w-full rounded-lg border px-3 text-sm focus-visible:ring-[3px] focus-visible:outline-none";
+  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-11 w-full rounded-lg border px-3 text-sm focus-visible:ring-[3px] focus-visible:outline-none";
 
 export type BulkCorrectionSource = {
   /** The straight play, or one leg of the ticket on this page. */
@@ -405,7 +405,7 @@ export function AdminBulkCorrection({
             <label
               key={option.value}
               className={cn(
-                "border-border flex min-h-10 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm",
+                "border-border flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm",
                 scope === option.value && "border-foreground/50 bg-surface-2",
               )}
             >
@@ -450,7 +450,7 @@ export function AdminBulkCorrection({
 
       {source.related.length ? (
         <details className="space-y-2">
-          <summary className="min-h-10 cursor-pointer text-sm font-medium">
+          <summary className="min-h-11 cursor-pointer text-sm font-medium">
             Same game, different line or side ({source.related.length})
           </summary>
           <p className="text-muted-foreground mt-2 text-xs">
@@ -564,7 +564,7 @@ export function AdminBulkCorrection({
         </p>
       </div>
 
-      <label className="border-border bg-surface-2 flex min-h-10 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm">
+      <label className="border-border bg-surface-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm">
         <input
           type="checkbox"
           checked={confirmed}

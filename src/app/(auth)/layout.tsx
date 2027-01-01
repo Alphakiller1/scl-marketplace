@@ -6,8 +6,8 @@ import { SclLogo } from "@/components/scl-logo";
 import { SCL_BRAND_NAME } from "@/lib/brand";
 
 const trustSignals = [
-  { icon: Clock3, label: "Picks", value: "Entered Before Lock" },
-  { icon: ShieldCheck, label: "Records", value: "Independently Verified" },
+  { icon: Clock3, label: "Picks", value: "Entered before lock" },
+  { icon: ShieldCheck, label: "Records", value: "Independently verified" },
 ];
 
 export default function AuthLayout({
@@ -23,8 +23,8 @@ export default function AuthLayout({
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto w-full max-w-5xl px-4 pt-4 sm:px-8 lg:px-10 lg:pt-12">
         <Link
           href="/"
-          aria-label="SCL Home"
-          className="pointer-events-auto inline-flex min-h-10 items-center"
+          aria-label="SCL home"
+          className="pointer-events-auto inline-flex min-h-11 items-center"
         >
           <BrandLockup />
         </Link>

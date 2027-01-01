@@ -354,7 +354,7 @@ export default async function AdminPlayCorrectionPage({
                   key={leg.id}
                   className="border-border bg-card rounded-xl border p-4"
                 >
-                  <summary className="min-h-10 cursor-pointer font-medium">
+                  <summary className="min-h-11 cursor-pointer font-medium">
                     Leg {index + 1}: {leg.selection} ({leg.audits.length})
                   </summary>
                   <div className="mt-3">

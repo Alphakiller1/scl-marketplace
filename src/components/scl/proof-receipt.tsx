@@ -89,6 +89,7 @@ function captureLineWithoutSource(line: string): string {
   return line
     .replace(/\s*\/\s*SOURCE:\s*[^\u00b7]+/i, "")
     .replace(/\s*SOURCE:\s*[^\u00b7]+/i, "")
+    .replace(/\s*·\s*$/, "")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
@@ -204,7 +205,9 @@ export function ProofReceipt({
         <>
           {base}
           {base ? " · " : null}
-          <span className="text-pos font-semibold">Grades Automatically</span>
+          <span className="text-muted-foreground font-semibold tracking-normal normal-case">
+            Grades automatically
+          </span>
         </>
       );
     }
@@ -452,7 +455,7 @@ function ProofCell({
       <div className="scl-eyebrow">{label}</div>
       <div
         className={cn(
-          "scl-data text-foreground mt-0.5 text-base font-semibold tabular-nums",
+          "scl-data text-foreground mt-1 text-base font-semibold tabular-nums",
           wrap
             ? "line-clamp-2 max-w-full [overflow-wrap:anywhere] break-all whitespace-normal"
             : "truncate",

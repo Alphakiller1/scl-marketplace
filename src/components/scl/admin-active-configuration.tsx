@@ -34,7 +34,7 @@ function ScopeChip({ entry }: { entry: OddsConfigEntry }) {
     return (
       <Badge
         variant="outline"
-        className="border-primary/40 bg-primary/10 text-primary shrink-0 gap-1 font-medium"
+        className="border-primary/40 bg-primary/10 shrink-0 gap-1 font-medium text-[color:var(--scl-pink-text)]"
       >
         <Trophy className="size-3" aria-hidden />
         League override
@@ -89,7 +89,7 @@ function EntryRow({ entry }: { entry: OddsConfigEntry }) {
         <p
           className={cn(
             "nums text-sm font-semibold",
-            entry.overridesUniversal && "text-primary",
+            entry.overridesUniversal && "text-[color:var(--scl-pink-text)]",
           )}
         >
           {entry.value}
@@ -117,7 +117,7 @@ function LeagueCard({ league }: { league: LeagueConfiguration }) {
               variant="outline"
               className={cn(
                 league.enabled
-                  ? "border-live/30 bg-live/10 text-live"
+                  ? "border-live/30 bg-live/10 text-foreground"
                   : "text-muted-foreground",
               )}
             >
@@ -129,7 +129,7 @@ function LeagueCard({ league }: { league: LeagueConfiguration }) {
             {league.overrideCount ? (
               <Badge
                 variant="outline"
-                className="border-primary/40 bg-primary/10 text-primary"
+                className="border-primary/40 bg-primary/10 text-[color:var(--scl-pink-text)]"
               >
                 {league.overrideCount} override
                 {league.overrideCount === 1 ? "" : "s"}
@@ -252,7 +252,7 @@ export function AdminActiveConfiguration({
 
       <div className="space-y-2">
         <div className="flex items-start gap-2.5">
-          <span className="bg-surface-2 text-primary grid size-8 shrink-0 place-items-center rounded-lg">
+          <span className="bg-surface-2 grid size-8 shrink-0 place-items-center rounded-lg text-[color:var(--scl-pink-text)]">
             <Trophy className="size-4" aria-hidden />
           </span>
           <div>

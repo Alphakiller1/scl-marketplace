@@ -39,10 +39,10 @@ export function PlatformClvSummary({
         role="status"
       >
         <p className="scl-eyebrow text-[color:var(--scl-muted-label)]">
-          Closing-Price Evidence
+          Closing-price evidence
         </p>
         <p className="text-muted-foreground mt-2 text-sm">
-          Closing-Line Metrics Are Temporarily Unavailable.
+          Closing-line metrics are temporarily unavailable.
         </p>
       </div>
     );
@@ -61,10 +61,10 @@ export function PlatformClvSummary({
       <div className="border-border flex flex-wrap items-end justify-between gap-3 border-b px-4 py-4 pl-5 sm:px-5 sm:pl-6">
         <div>
           <h3 className="scl-display text-base font-bold tracking-[0.04em] normal-case">
-            Closing-Price Evidence
+            Closing-price evidence
           </h3>
           <p className="text-muted-foreground mt-1 text-sm">
-            Submitted Prices Compared With The Same Book&apos;s Closing Prices.
+            Submitted prices compared with the same book&apos;s closing prices.
           </p>
         </div>
       </div>
@@ -84,12 +84,12 @@ export function PlatformClvSummary({
                 id="platform-clv-summary"
                 className="scl-eyebrow text-[color:var(--scl-muted-label)]"
               >
-                Pricing Summary
+                Pricing summary
               </h4>
               <p className="scl-data text-muted-foreground text-xs tabular-nums">
                 {summary.hasSignal
-                  ? "Signal Threshold Met"
-                  : `${summary.snapshotCount} Of ${MIN_GRADED_FOR_SIGNAL} Required`}
+                  ? "Signal threshold met"
+                  : `${summary.snapshotCount} of ${MIN_GRADED_FOR_SIGNAL} required`}
               </p>
             </div>
 
@@ -123,7 +123,7 @@ export function PlatformClvSummary({
                 }
               >
                 <StatBlock
-                  label="Beat Close"
+                  label="Beat close"
                   value={
                     summary.beatClosePct != null
                       ? `${summary.beatClosePct.toFixed(1)}%`

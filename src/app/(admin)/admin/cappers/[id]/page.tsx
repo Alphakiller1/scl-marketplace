@@ -115,8 +115,8 @@ export default async function AdminCapperDetailPage({
         Back to capper accounts
       </Button>
 
-      <section className="border-border bg-card space-y-5 rounded-xl border p-4 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <section className="border-border bg-card space-y-5 rounded-xl border p-4 @min-[37rem]/main:p-5">
+        <div className="flex flex-col gap-4 @min-[60rem]/main:flex-row @min-[60rem]/main:items-start @min-[60rem]/main:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold break-words">{name}</h1>
@@ -179,8 +179,10 @@ export default async function AdminCapperDetailPage({
 
         <dl
           className={cn(
-            "grid gap-3 sm:grid-cols-2",
-            summary?.carriedRecord ? "xl:grid-cols-6" : "xl:grid-cols-5",
+            "grid gap-3 @min-[37rem]/main:grid-cols-2",
+            summary?.carriedRecord
+              ? "@min-[68rem]/main:grid-cols-6"
+              : "@min-[68rem]/main:grid-cols-5",
           )}
         >
           <Metric
@@ -227,8 +229,8 @@ export default async function AdminCapperDetailPage({
         height left a screen's worth of dead space under the controls, which
         read as a broken panel rather than a compact one.
       */}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(24rem,1.1fr)]">
-        <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+      <div className="grid items-start gap-5 @min-[68rem]/main:grid-cols-[minmax(0,0.9fr)_minmax(24rem,1.1fr)]">
+        <section className="border-border bg-card space-y-4 rounded-xl border p-4 @min-[37rem]/main:p-5">
           <SectionHeader
             icon={ShieldCheck}
             title="Account Control"
@@ -243,7 +245,7 @@ export default async function AdminCapperDetailPage({
             unclaimed={capper.unclaimed}
           />
           <AdminDeleteCapperControl userId={capper.id} capperLabel={name} />
-          <div className="grid gap-2 text-sm sm:grid-cols-2">
+          <div className="grid gap-2 text-sm @min-[37rem]/main:grid-cols-2">
             <TrustLine
               icon={KeyRound}
               label="Credentials"
@@ -274,7 +276,7 @@ export default async function AdminCapperDetailPage({
           </div>
         </section>
 
-        <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+        <section className="border-border bg-card space-y-4 rounded-xl border p-4 @min-[37rem]/main:p-5">
           <SectionHeader
             icon={UserRound}
             title="Profile"
@@ -348,7 +350,7 @@ export default async function AdminCapperDetailPage({
           subtitle="Platform workflow, import state, package coverage, and internal notes"
         />
         {profile?.storeConnections.length ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 @min-[60rem]/main:grid-cols-2">
             {profile.storeConnections.map((connection) => (
               <article
                 key={connection.id}
@@ -358,7 +360,7 @@ export default async function AdminCapperDetailPage({
                   <ProviderBadge provider={connection.provider} />
                   <StoreStatusChip status={connection.status} />
                 </div>
-                <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                <dl className="grid gap-2 text-sm @min-[37rem]/main:grid-cols-2">
                   <DetailLine
                     label="Package import"
                     value={importStatusLabel(connection.packageImportStatus)}
@@ -464,7 +466,7 @@ export default async function AdminCapperDetailPage({
                 return (
                   <article
                     key={pkg.id}
-                    className="bg-card grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_8rem_7rem_6rem_auto] md:items-center"
+                    className="bg-card grid gap-3 p-4 @min-[44rem]/main:grid-cols-[minmax(0,1fr)_8rem_7rem_6rem_auto] @min-[44rem]/main:items-center"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -550,13 +552,13 @@ export default async function AdminCapperDetailPage({
                         clicks
                       </span>
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                    <div className="flex flex-wrap items-center gap-2 @min-[44rem]/main:justify-end">
                       <Button
                         size="sm"
                         variant={
                           selectedPackage?.id === pkg.id ? "default" : "outline"
                         }
-                        className="min-h-10"
+                        className="min-h-11"
                         render={
                           <Link
                             href={`/admin/cappers/${capper.id}?packageId=${pkg.id}#manual-package-manager`}
@@ -626,7 +628,7 @@ export default async function AdminCapperDetailPage({
       {profile ? (
         <section
           id="manual-package-manager"
-          className="border-border bg-card scroll-mt-24 space-y-4 rounded-xl border p-4 sm:p-5"
+          className="border-border bg-card scroll-mt-24 space-y-4 rounded-xl border p-4 @min-[37rem]/main:p-5"
         >
           <SectionHeader
             icon={PackageOpen}
@@ -645,7 +647,7 @@ export default async function AdminCapperDetailPage({
                   ? "default"
                   : "outline"
               }
-              className="min-h-10"
+              className="min-h-11"
               render={
                 <Link
                   href={`/admin/cappers/${capper.id}?newProvider=WHOP#manual-package-manager`}
@@ -662,7 +664,7 @@ export default async function AdminCapperDetailPage({
                   ? "default"
                   : "outline"
               }
-              className="min-h-10"
+              className="min-h-11"
               render={
                 <Link
                   href={`/admin/cappers/${capper.id}?newProvider=WINIBLE#manual-package-manager`}
@@ -715,7 +717,7 @@ export default async function AdminCapperDetailPage({
           subtitle="Latest straight plays and parlays, including result and review flags"
         />
         {profile && (profile.plays.length > 0 || profile.parlays.length > 0) ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 @min-[60rem]/main:grid-cols-2">
             <ActivityList
               title="Straight plays"
               empty="No straight plays"
@@ -756,7 +758,7 @@ export default async function AdminCapperDetailPage({
         )}
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 @min-[60rem]/main:grid-cols-2">
         <section className="space-y-4">
           <SectionHeader
             icon={History}
@@ -947,7 +949,7 @@ function ActivityList({
           {rows.map((row) => (
             <li
               key={row.id}
-              className="bg-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+              className="bg-card flex flex-col gap-3 p-4 @min-[37rem]/main:flex-row @min-[37rem]/main:items-center @min-[37rem]/main:justify-between"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">

@@ -219,6 +219,9 @@ test("the dashboard greeting follows a rename without a new sign-in", () => {
   assert.match(session, /name: account\.username \?\? user\.name/);
 
   // The greeting reads the live account, not the raw session.
+  const recap = read("src/lib/queries/recaps.ts");
+  assert.match(recap, /bareHandle\(profile\?\.user\.username\)/);
+  assert.doesNotMatch(recap, /user\.displayName/);
   assert.match(dashboard, /getCurrentAccount/);
   assert.doesNotMatch(dashboard, /getCurrentUser/);
   assert.match(dashboard, /Welcome\{user\?\.name/);

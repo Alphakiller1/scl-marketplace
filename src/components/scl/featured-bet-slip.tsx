@@ -22,8 +22,8 @@ import { isVerifiedTier } from "@/lib/verification";
 import { cn } from "@/lib/utils";
 
 const SUBTITLE: Record<FeaturedPlayBasis, string> = {
-  "biggest-win": `The Biggest Unit Win Graded In The Last ${FEATURED_WIN_WINDOW_HOURS} Hours.`,
-  latest: `No Win Graded In The Last ${FEATURED_WIN_WINDOW_HOURS} Hours — The Most Recent Graded Pick.`,
+  "biggest-win": `The biggest unit win graded in the last ${FEATURED_WIN_WINDOW_HOURS} hours.`,
+  latest: `No win graded in the last ${FEATURED_WIN_WINDOW_HOURS} hours — the most recent graded pick.`,
 };
 
 /**
@@ -49,13 +49,13 @@ export function FeaturedBetSlip({
   return (
     <section
       className={cn("space-y-3 sm:space-y-5", className)}
-      aria-label="Featured Bet Slip"
+      aria-label="Featured bet slip"
     >
       {hideHeader ? null : (
         <div className="flex flex-wrap items-end justify-between gap-2.5 sm:gap-4">
           <div className="scl-section-mark min-w-0">
             <h2 className="scl-display text-[1.25rem] leading-7 font-semibold tracking-[0.02em] normal-case sm:text-[1.375rem]">
-              Featured Bet Slip
+              Featured bet slip
             </h2>
             <p className="text-muted-foreground mt-1 text-xs leading-snug sm:mt-1.5 sm:text-sm sm:leading-relaxed">
               {SUBTITLE[basis]}
@@ -64,10 +64,10 @@ export function FeaturedBetSlip({
           {play ? (
             <Link
               href={`/cappers/${play.handle}`}
-              className="scl-link inline-flex min-h-10 items-center text-sm font-medium"
+              className="scl-link inline-flex min-h-11 items-center gap-1 text-sm font-medium"
             >
-              View All Proof Receipts
-              <span aria-hidden> →</span>
+              View all proof receipts
+              <span aria-hidden>→</span>
             </Link>
           ) : null}
         </div>
@@ -80,13 +80,13 @@ export function FeaturedBetSlip({
             icon={Receipt}
             title={
               failed
-                ? "Couldn't Load Featured Bet Slip"
-                : "No Graded Bet Slips Yet"
+                ? "Couldn't load featured bet slip"
+                : "No graded bet slips yet"
             }
             description={
               failed
-                ? "Try Again Shortly."
-                : "A Bet Slip Appears Here After An Odds-Verified Pick Is Graded."
+                ? "Try again shortly."
+                : "A bet slip appears here after an odds-verified pick is graded."
             }
           />
         </div>
@@ -157,9 +157,9 @@ function FeaturedBetSlipBody({ play }: { play: FeaturedGradedPlay }) {
       footerAction={
         <Link
           href={`/cappers/${play.handle}`}
-          className="scl-link inline-flex min-h-10 items-center text-xs font-semibold"
+          className="scl-link inline-flex min-h-11 items-center text-xs font-semibold"
         >
-          View @{play.handle} Record
+          View @{play.handle} record
         </Link>
       }
     />

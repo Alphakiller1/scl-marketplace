@@ -17,7 +17,7 @@ export function ProfileActionGroup({ className }: { className?: string }) {
         nativeButton={false}
         variant="outline"
         size="sm"
-        className="min-h-10 gap-1.5"
+        className="h-auto min-h-11 max-w-full gap-1.5 whitespace-normal"
       >
         <Store className="size-3.5" aria-hidden />
         View offers

@@ -72,7 +72,7 @@ export default function SignupPage() {
         <div className="space-y-5">
           <AuthHeader
             icon={MailCheck}
-            eyebrow="Account Created"
+            eyebrow="Account created"
             title="Verify your email"
             description="Your SCL identity is reserved. Confirm your email to activate capper access."
           />
@@ -85,7 +85,7 @@ export default function SignupPage() {
             render={<Link href="/login" />}
             nativeButton={false}
             variant="outline"
-            className="min-h-10 w-full"
+            className="min-h-11 w-full"
           >
             Back to log in
           </Button>
@@ -99,7 +99,7 @@ export default function SignupPage() {
       <div className="space-y-5">
         <AuthHeader
           icon={MailCheck}
-          eyebrow="Account Created"
+          eyebrow="Account created"
           title={
             done.verifyUrl ? "One tap to finish" : "We couldn't send that email"
           }
@@ -109,7 +109,7 @@ export default function SignupPage() {
           <Button
             render={<Link href={done.verifyUrl} />}
             nativeButton={false}
-            className="min-h-10 w-full"
+            className="min-h-11 w-full"
           >
             Verify &amp; continue
           </Button>
@@ -124,7 +124,7 @@ export default function SignupPage() {
           render={<Link href="/login" />}
           nativeButton={false}
           variant="outline"
-          className="min-h-10 w-full"
+          className="min-h-11 w-full"
         >
           Back to log in
         </Button>
@@ -136,15 +136,15 @@ export default function SignupPage() {
     <>
       <AuthHeader
         icon={UserRoundPlus}
-        eyebrow="Capper Onboarding"
-        title="Create Your Free SCL Profile"
+        eyebrow="Capper onboarding"
+        title="Create your free SCL profile"
         description="Join 100+ sports cappers building verified records, growing their credibility, and competing on the SCL Leaderboard."
       />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <Field
           id="username"
-          label="SCL Username"
+          label="SCL username"
           autoComplete="username"
           register={register("username")}
           error={errors.username?.message}
@@ -167,7 +167,7 @@ export default function SignupPage() {
         />
         <PasswordField
           id="confirmPassword"
-          label="Confirm Password"
+          label="Confirm password"
           autoComplete="new-password"
           error={errors.confirmPassword?.message}
           {...register("confirmPassword")}
@@ -218,7 +218,7 @@ export default function SignupPage() {
 
         <Button
           type="submit"
-          className="w-full"
+          className="min-h-11 w-full"
           disabled={isSubmitting || !consentComplete}
         >
           {isSubmitting ? "Creating account…" : "Start tracking"}
@@ -229,7 +229,7 @@ export default function SignupPage() {
         Already registered?{" "}
         <Link
           href="/login"
-          className="scl-link inline-flex min-h-10 items-center font-medium"
+          className="scl-link inline-flex min-h-11 items-center font-medium"
         >
           Log in
         </Link>
@@ -260,7 +260,7 @@ function Field({
         id={id}
         type={type}
         autoComplete={autoComplete}
-        className="min-h-10"
+        className="min-h-11 rounded-[8px]"
         {...register}
       />
       {error ? <p className="text-neg text-xs">{error}</p> : null}

@@ -9,8 +9,10 @@ export function LegalPage({
 }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-      <div className="text-muted-foreground mt-6 space-y-4 text-sm leading-relaxed">
+      <header className="scl-masthead">
+        <h1 className="scl-page-title">{title}</h1>
+      </header>
+      <div className="text-muted-foreground mt-6 max-w-[64ch] space-y-4 text-base leading-6 [overflow-wrap:anywhere]">
         {children}
       </div>
       {showPlaceholderFooter ? (

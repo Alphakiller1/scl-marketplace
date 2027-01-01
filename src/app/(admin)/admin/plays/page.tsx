@@ -90,7 +90,7 @@ function MobilePublishedPlayCard({ play }: { play: PublishedPlay }) {
           {username ? (
             <Link
               href={`/cappers/${username.replace(/^@/, "")}`}
-              className="scl-link mt-1 inline-flex min-h-10 items-center font-medium"
+              className="scl-link mt-1 inline-flex min-h-11 items-center font-medium"
             >
               @{username.replace(/^@/, "")}
             </Link>
@@ -100,7 +100,7 @@ function MobilePublishedPlayCard({ play }: { play: PublishedPlay }) {
         </div>
         <div>
           <p className="text-muted-foreground text-xs">Line</p>
-          <p className="scl-data mt-1 min-h-10 content-center tabular-nums">
+          <p className="scl-data mt-1 min-h-11 content-center tabular-nums">
             {play.oddsAmerican == null ? "—" : formatOdds(play.oddsAmerican)}
             <span className="text-muted-foreground ml-2">
               {formatUnits(play.units, true, false)}
@@ -109,13 +109,13 @@ function MobilePublishedPlayCard({ play }: { play: PublishedPlay }) {
         </div>
         <div>
           <p className="text-muted-foreground text-xs">Proof</p>
-          <div className="mt-1 min-h-10 content-center">
+          <div className="mt-1 min-h-11 content-center">
             <PickTierBadge tier={play.verificationTier} />
           </div>
         </div>
         <div>
           <p className="text-muted-foreground text-xs">Analysis</p>
-          <p className="text-muted-foreground mt-1 min-h-10 content-center text-xs">
+          <p className="text-muted-foreground mt-1 min-h-11 content-center text-xs">
             {play.kind === "parlay"
               ? "N/A"
               : !play.notes
@@ -149,52 +149,54 @@ export default async function AdminPublishedPlaysPage({
         hrefLabel="Open public ledger"
       />
 
-      <form
-        method="get"
-        className="border-border bg-card grid gap-3 rounded-xl border p-4 md:grid-cols-[minmax(0,1fr)_9rem_9rem_9rem_auto]"
-      >
-        <Input
-          type="search"
-          name="search"
-          defaultValue={filters.search}
-          placeholder="Search capper, selection, or market"
-          aria-label="Search published plays"
-          maxLength={80}
-        />
-        <select
-          name="type"
-          defaultValue={filters.recordType}
-          aria-label="Filter by record type"
-          className="border-input bg-background min-h-10 rounded-lg border px-3 text-sm"
+      <div className="@container">
+        <form
+          method="get"
+          className="border-border bg-card grid gap-3 rounded-xl border p-4 @min-[44rem]:grid-cols-[minmax(0,1fr)_9rem_9rem_9rem_auto]"
         >
-          <option value="straight">Straight plays</option>
-          <option value="parlay">Parlays</option>
-        </select>
-        <select
-          name="sport"
-          defaultValue={filters.sport}
-          aria-label="Filter by sport"
-          className="border-input bg-background min-h-10 rounded-lg border px-3 text-sm"
-        >
-          <option value="all">All sports</option>
-          {SPORTS.map((sport) => (
-            <option key={sport.key} value={sport.key}>
-              {sport.label}
-            </option>
-          ))}
-        </select>
-        <select
-          name="status"
-          defaultValue={filters.status}
-          aria-label="Filter by settlement"
-          className="border-input bg-background min-h-10 rounded-lg border px-3 text-sm"
-        >
-          <option value="all">All statuses</option>
-          <option value="pending">Pending</option>
-          <option value="graded">Graded</option>
-        </select>
-        <Button type="submit">Apply filters</Button>
-      </form>
+          <Input
+            type="search"
+            name="search"
+            defaultValue={filters.search}
+            placeholder="Search capper, selection, or market"
+            aria-label="Search published plays"
+            maxLength={80}
+          />
+          <select
+            name="type"
+            defaultValue={filters.recordType}
+            aria-label="Filter by record type"
+            className="border-input bg-background min-h-11 rounded-lg border px-3 text-sm"
+          >
+            <option value="straight">Straight plays</option>
+            <option value="parlay">Parlays</option>
+          </select>
+          <select
+            name="sport"
+            defaultValue={filters.sport}
+            aria-label="Filter by sport"
+            className="border-input bg-background min-h-11 rounded-lg border px-3 text-sm"
+          >
+            <option value="all">All sports</option>
+            {SPORTS.map((sport) => (
+              <option key={sport.key} value={sport.key}>
+                {sport.label}
+              </option>
+            ))}
+          </select>
+          <select
+            name="status"
+            defaultValue={filters.status}
+            aria-label="Filter by settlement"
+            className="border-input bg-background min-h-11 rounded-lg border px-3 text-sm"
+          >
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="graded">Graded</option>
+          </select>
+          <Button type="submit">Apply filters</Button>
+        </form>
+      </div>
 
       {result.rows.length ? (
         <div className="border-border overflow-hidden rounded-xl border">

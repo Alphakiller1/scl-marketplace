@@ -27,7 +27,7 @@ Bodies remain the three strings currently in `competition-hero.tsx` `SLIDES`.
 - Right: elevated **Leaderboard snapshot** as **Rank-schema dense table** (`RankBoardTable` density=`snapshot`) — **not** soft `CompactCapperRow` résumé rows; **no overlapping graded-proof receipt** in the first viewport (proof lives under the fold)
 - Capper cell includes specialty (or top sport) under identity — same Rank anatomy as full board
 - Hero height restrained — board shares first viewport; grid favors board width (`minmax(26rem,1.15fr)`); ink + subtle radial atmosphere only (no photographic trophy plate)
-- Auto-advancing carousel only (no arrows / dots chrome); pauses on hover/focus; respects `prefers-reduced-motion`
+- Auto-advancing carousel only (no arrows / dots chrome; previous/next controls appear only under `prefers-reduced-motion`, where it cannot advance); pauses on hover/focus; respects `prefers-reduced-motion`
 
 ### What changed today
 
@@ -66,10 +66,10 @@ Bodies remain the three strings currently in `competition-hero.tsx` `SLIDES`.
 - Featured proof empty states sit in warm `scl-proof-paper` shell (receipt radius), under the fold only
 - Leaderboard desktop rows target ~56px; specialty (or top sport) sits under identity
 - League / team logos: **transparent** tiles when a mark image loads — no white boxes, no hairline frames around logos
-- Section titles: Barlow Condensed **Title Case** at ~22/26 (`text-[1.375rem] leading-7`); eyebrows stay uppercase Barlow (CSS)
+- Section titles: Barlow Condensed **sentence case** at ~22/26 (`text-[1.375rem] leading-7`); eyebrows stay uppercase Barlow (CSS)
 - Premium gloss = `.scl-elevated` (hairline + card shadow) + solid ink boards + scanline on Live panes — **no** `backdrop-blur` glass
 - Metrics: Inter tabular via `.scl-data` on every numeric column
-- Home UI copy (titles, CTAs, empty-state titles, helpers, filter labels): **Title Case** every word. Locked hero slide **bodies** stay as locked sentence case. Eyebrows remain CSS-uppercase accents.
+- Home UI copy (titles, CTAs, empty-state titles, helpers, filter labels): **sentence case**, matching `SCL-DESIGN-SPEC.md`. Proper names (SCL Leaderboard Honors, award names, legal documents) keep their capitals. Eyebrows remain CSS-uppercase accents.
 
 ## Acceptance
 

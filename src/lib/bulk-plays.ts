@@ -129,6 +129,7 @@ export function buildBulkSinglesReceipt(params: {
   picks: StraightReceipt[];
   attemptedCount: number;
   writtenMoveKeys: string[];
+  unwrittenIndexes?: number[];
   suspended?: BulkReceiptIssue[];
   failed?: BulkReceiptIssue[];
 }): BulkSinglesReceipt {
@@ -163,6 +164,7 @@ export function buildBulkSinglesReceipt(params: {
       .map((s) => s.moveKey)
       .filter((k): k is string => Boolean(k)),
     writtenMoveKeys: params.writtenMoveKeys,
+    unwrittenIndexes: params.unwrittenIndexes ?? [],
     failedCount,
     failed,
     suspended,

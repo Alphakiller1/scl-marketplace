@@ -100,17 +100,28 @@ test("image: HEIC is named, because every iPhone produces it", () => {
   assert.ok(result.error.includes("Most Compatible"));
 });
 
-test("image: over 5 MB is refused with its real size", () => {
+test("image: over the limit is refused with its real size", () => {
   const result = checkSocialImage({
     contentType: "image/jpeg",
     bytes: SOCIAL_IMAGE_MAX_BYTES + 1,
   });
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.ok(result.error.includes("5.0 MB"));
+  assert.ok(result.error.includes("4.0 MB"));
 });
 
-test("image: exactly 5 MB is allowed", () => {
+test("image: GIF is refused, because it cannot be posted", () => {
+  assert.equal(
+    checkSocialImage({ contentType: "image/gif", bytes: 100 }).ok,
+    false,
+  );
+});
+
+test("image: the limit stays under Vercel's 4.5 MB request cap", () => {
+  assert.ok(SOCIAL_IMAGE_MAX_BYTES < 4.5 * 1024 * 1024);
+});
+
+test("image: exactly the limit is allowed", () => {
   assert.deepEqual(
     checkSocialImage({
       contentType: "image/png",

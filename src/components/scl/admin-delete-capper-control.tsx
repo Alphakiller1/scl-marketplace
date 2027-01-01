@@ -88,7 +88,7 @@ export function AdminDeleteCapperControl({
       <Button
         type="button"
         variant="destructive"
-        className="min-h-10 w-full sm:w-auto"
+        className="min-h-11 w-full sm:w-auto"
         disabled={pending || !confirmed || adminPassword.length === 0}
         onClick={() => void handleDelete()}
       >

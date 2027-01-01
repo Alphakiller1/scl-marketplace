@@ -360,16 +360,22 @@ export const MANUAL_PROP_ASK_INTERVAL_MINUTES = 15;
  * 20:10 tip did not open until 17:10, so the run skipped every complete board
  * and spent nothing. A manual run is someone saying a line is missing, so it
  * does not wait for the last-call window. An ask made before that window does
- * not use up the automatic one inside it. Tomorrow's games are left alone.
+ * not use up the automatic one inside it. Tomorrow's games are left alone,
+ * except in a weekly sport (`weekly`), whose boards are bought days out.
  */
 export function manualPropAskDue(
   propTopUps: readonly number[] | undefined,
   now: number = Date.now(),
   commenceTime?: string | null,
+  /** A weekly sport's card is on sale days out, so no same-day horizon. */
+  weekly = false,
 ): boolean {
   const kickoff = commenceTime ? Date.parse(commenceTime) : Number.NaN;
   if (!Number.isFinite(kickoff) || now >= kickoff) return false;
-  if (now < kickoff - PROPLESS_PROP_RETRY_HORIZON_HOURS * 3_600_000) {
+  if (
+    !weekly &&
+    now < kickoff - PROPLESS_PROP_RETRY_HORIZON_HOURS * 3_600_000
+  ) {
     return false;
   }
   return !(propTopUps ?? []).some(

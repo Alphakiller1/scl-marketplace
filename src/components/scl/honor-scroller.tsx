@@ -31,7 +31,7 @@ export function HonorScroller({
     });
   };
   const button =
-    "border-border bg-card hover:bg-surface-2 focus-visible:ring-ring inline-flex size-10 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:outline-none";
+    "border-border bg-card hover:bg-surface-2 focus-visible:ring-ring inline-flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:outline-none";
   return (
     <div className={cn("min-w-0", className)}>
       <div

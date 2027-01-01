@@ -401,7 +401,7 @@ export function MonetizationWizard({
                     <Button
                       type="button"
                       variant="outline"
-                      className="min-h-10"
+                      className="min-h-11"
                       onClick={copyWinibleReferral}
                     >
                       {copiedReferral ? "Copied" : "Copy link"}
@@ -550,7 +550,7 @@ export function MonetizationWizard({
                     <Button
                       type="button"
                       variant="outline"
-                      className="min-h-10"
+                      className="min-h-11"
                       onClick={copyAffiliateEmail}
                     >
                       {copiedAffiliateEmail
@@ -559,7 +559,7 @@ export function MonetizationWizard({
                     </Button>
                     <Button
                       variant="outline"
-                      className="min-h-10"
+                      className="min-h-11"
                       render={
                         <a
                           href={SCL_WHOP_AFFILIATE_PAGE_URL}
@@ -658,7 +658,7 @@ export function MonetizationWizard({
                   <Button
                     type="button"
                     variant="outline"
-                    className="mt-2 min-h-10"
+                    className="mt-2 min-h-11"
                     onClick={copyAffiliateEmail}
                   >
                     {copiedAffiliateEmail
@@ -693,7 +693,7 @@ export function MonetizationWizard({
                 </p>
                 <Button
                   variant="outline"
-                  className="mt-2 min-h-10"
+                  className="mt-2 min-h-11"
                   render={
                     <a
                       href={WINIBLE_CAPPER_REFERRAL_URL}

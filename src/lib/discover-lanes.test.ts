@@ -239,24 +239,24 @@ test("market beaters require verified graded positive avg CLV", () => {
 test("DISCOVER_LANES locks exact titles and empty copy", () => {
   const expected = [
     [
-      "Proven Over Time",
-      "No Capper Currently Meets The Long-Window Sample Requirement.",
+      "Proven over time",
+      "No capper currently meets the long-window sample requirement.",
     ],
     [
-      "Best Verified ROI Over 30 Days",
-      "No Capper Has Enough Verified, Graded Picks In The Current 30-Day Window.",
+      "Best verified ROI over 30 days",
+      "No capper has enough verified, graded picks in the current 30-day window.",
     ],
     [
-      "Consistent Specialists",
-      "No Capper Has A Large Enough Sport Or Market Sample To Qualify.",
+      "Consistent specialists",
+      "No capper has a large enough sport or market sample to qualify.",
     ],
     [
-      "Newly Credible",
-      "No Newer Capper Currently Meets Both The Verification And Sample Requirements.",
+      "Newly credible",
+      "No newer capper currently meets both the verification and sample requirements.",
     ],
     [
-      "Market Beaters",
-      "No Capper Has Enough Closing-Line Snapshots To Qualify.",
+      "Market beaters",
+      "No capper has enough closing-line snapshots to qualify.",
     ],
   ] as const;
   for (let i = 0; i < expected.length; i++) {
@@ -265,7 +265,7 @@ test("DISCOVER_LANES locks exact titles and empty copy", () => {
   }
   assert.equal(
     DISCOVER_LANES.find((l) => l.id === "newly_credible")?.explainer,
-    "Newer Cappers Whose Growing Record Was Captured From The Board At Submission.",
+    "Newer cappers whose growing record was captured from the board at submission.",
   );
   // The lane is gated on verified share but never reports it as a figure.
   assert.equal(
@@ -274,11 +274,11 @@ test("DISCOVER_LANES locks exact titles and empty copy", () => {
   );
   assert.equal(
     discoverLaneEmptyDescription("proven"),
-    "This Lane Remains Empty Until A Capper Meets Its Published Criteria.",
+    "This lane remains empty until a capper meets its published criteria.",
   );
   assert.equal(
     discoverLaneEmptyDescription("market_beaters"),
-    "Avg CLV Compares Submitted Prices With Market Closing Prices. It Does Not Predict Results.",
+    "Avg CLV compares submitted prices with market closing prices. It does not predict results.",
   );
 });
 

@@ -16,8 +16,9 @@ export default async function ProfileSettingsPage() {
   const profile = await ensureCapperProfileByUserId(user.id);
 
   return (
-    <div className="space-y-6">
+    <div className="@container/main space-y-6">
       <SectionHeader
+        page
         icon={UserCog}
         title="Capper Identity"
         subtitle="Shape how your record appears across SCL"
@@ -47,7 +48,7 @@ export default async function ProfileSettingsPage() {
         <Button
           size="sm"
           variant="outline"
-          className="min-h-10 shrink-0"
+          className="min-h-11 shrink-0"
           render={<Link href="/dashboard/security" />}
           nativeButton={false}
         >

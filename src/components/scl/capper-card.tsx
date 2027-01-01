@@ -61,7 +61,7 @@ export function CapperCard({
           <Link
             href={`/cappers/${capper.handle}`}
             prefetch={false}
-            className="focus-visible:ring-ring relative z-10 flex min-h-10 items-center rounded-lg outline-none before:absolute before:inset-0 hover:underline focus-visible:ring-2 sm:min-h-8"
+            className="focus-visible:ring-ring relative z-10 flex min-h-11 items-center rounded-lg outline-none before:absolute before:inset-0 hover:underline focus-visible:ring-2 sm:min-h-11"
           >
             <CapperIdentityLabel capper={capper} compact className="relative" />
           </Link>
@@ -139,7 +139,7 @@ export function CapperCard({
         )}
       </div>
 
-      <div className="mt-3 flex min-h-10 items-center justify-between gap-3">
+      <div className="mt-3 flex min-h-11 items-center justify-between gap-3">
         <div className="min-w-0">
           <span className="text-muted-foreground block text-[0.7rem] font-semibold uppercase">
             {countLabel(graded, "graded pick", "graded picks")}

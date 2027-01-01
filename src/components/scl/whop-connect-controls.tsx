@@ -14,7 +14,7 @@ export function WhopConnectControls({
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
-          className="min-h-10"
+          className="min-h-11"
           render={
             <a href="/api/whop/install" target="_blank" rel="noreferrer" />
           }
@@ -38,11 +38,11 @@ export function WhopConnectControls({
             pattern="biz_[A-Za-z0-9]+"
             placeholder="biz_xxxxxxxxxxxxxx"
             autoComplete="off"
-            className="border-border bg-background text-foreground placeholder:text-muted-foreground h-10 w-full rounded-md border px-3 font-mono text-sm"
+            className="border-border bg-background text-foreground placeholder:text-muted-foreground h-11 w-full rounded-md border px-3 font-mono text-sm"
             aria-describedby="whop-company-id-help"
           />
         </label>
-        <Button type="submit" variant="outline" className="min-h-10">
+        <Button type="submit" variant="outline" className="min-h-11">
           Connect Whop API
           <ExternalLink className="size-4" />
         </Button>

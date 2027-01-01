@@ -5,6 +5,17 @@ import { RecapStudio } from "@/components/scl/recap-studio";
 import { computeCapperStats } from "@/lib/stats";
 import { recapDay, type RecapData, type RecapPosition } from "@/lib/recaps";
 
+const QA_SELECTIONS = [
+  "Boston Celtics -3.5",
+  "Jayson Tatum Over 27.5 Points",
+  "3-leg parlay",
+  "Kansas City Chiefs ML",
+  "Under 221.5",
+  "Anthony Edwards Over 6.5 Rebounds + Assists",
+  "Philadelphia Eagles +2.5",
+  "Shai Gilgeous-Alexander Over 32.5 Points + Rebounds + Assists",
+] as const;
+
 /** Development-only fixture. No auth bypass or real capper data; production always 404s. */
 export default async function RecapsQaPage({
   searchParams,
@@ -26,6 +37,9 @@ export default async function RecapsQaPage({
       verified: true,
       units: 1,
       profitUnits: outcome === "PUSH" ? 0 : outcome === "LOSS" ? -1 : 0.91,
+      // Long and short selections together, so the pick log's column clip
+      // and its one-size-per-table rule both get exercised here.
+      selection: QA_SELECTIONS[i % QA_SELECTIONS.length]!,
     };
   });
   const data: RecapData = {
@@ -46,6 +60,7 @@ export default async function RecapsQaPage({
       stats: computeCapperStats(positions.filter((p) => p.sport === sport)),
     })),
     hasLegacy: false,
+    placements: [],
   };
   return (
     <>

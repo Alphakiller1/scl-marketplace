@@ -24,10 +24,20 @@ export default function NotFound() {
         description="That link has moved or never existed. The leaderboard is the fastest way back."
         action={
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button variant="brand" render={<Link href="/leaderboard" />}>
+            <Button
+              nativeButton={false}
+              className="scl-public-action h-auto min-h-11 max-w-full"
+              variant="brand"
+              render={<Link href="/leaderboard" />}
+            >
               View the leaderboard
             </Button>
-            <Button variant="outline" render={<Link href="/" />}>
+            <Button
+              nativeButton={false}
+              className="scl-public-action h-auto min-h-11 max-w-full"
+              variant="outline"
+              render={<Link href="/" />}
+            >
               Go home
             </Button>
           </div>

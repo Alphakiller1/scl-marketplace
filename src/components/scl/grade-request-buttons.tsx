@@ -50,7 +50,7 @@ export function GradeRequestButtons({
           return (
             <span
               key={type}
-              className="border-border bg-surface-2 text-muted-foreground inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
+              className="border-border bg-surface-2 text-muted-foreground inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
               title="SCL is reviewing this request. You'll see any correction here."
             >
               <Clock3 className="size-3.5" aria-hidden />
@@ -63,7 +63,7 @@ export function GradeRequestButtons({
             key={type}
             variant="outline"
             size="sm"
-            className="min-h-10"
+            className="min-h-11"
             render={
               <Link
                 href={myPicksRequestHref({ type, kind, id })}

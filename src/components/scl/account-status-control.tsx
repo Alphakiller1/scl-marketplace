@@ -56,12 +56,12 @@ export function AccountStatusControl({
   }
 
   return (
-    <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_2.5rem]">
+    <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_2.75rem]">
       <select
         aria-label="Account status"
         value={status}
         onChange={(event) => setStatus(event.target.value as AccountStatus)}
-        className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-10 rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-3"
+        className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 min-h-11 rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-3"
       >
         {statusOptions.map((option) => (
           <option key={option.value} value={option.value}>
@@ -80,12 +80,12 @@ export function AccountStatusControl({
             : "Reason for change"
         }
         aria-label="Status change reason"
-        className="min-h-10"
+        className="min-h-11"
       />
       <Button
         type="button"
         size="icon"
-        className="size-10 justify-self-end"
+        className="size-11 justify-self-end"
         aria-label="Apply account status"
         title="Apply Account Status"
         disabled={!changed || pending}

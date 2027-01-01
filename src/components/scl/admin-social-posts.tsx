@@ -11,7 +11,9 @@ import {
   deleteSocialPostAction,
   saveSocialPostAction,
 } from "@/lib/actions/social-post.action";
+import { formatEtInstant, fromEtInput, toEtInput } from "@/lib/et-day";
 import type { SocialPostInput } from "@/lib/schemas/social-post.schema";
+import { prepareSocialImage } from "@/lib/social-image-client";
 import {
   effectiveIncludesLink,
   formatPostCost,
@@ -47,7 +49,7 @@ type Draft = {
   imageUrl: string;
   imagePath: string;
   imageType: string;
-  /** `YYYY-MM-DDTHH:MM` from the datetime-local input, or blank for now. */
+  /** `YYYY-MM-DDTHH:MM` on the Eastern clock, or blank for now. */
   scheduledLocal: string;
 };
 
@@ -73,22 +75,16 @@ function toDraft(post: SocialPostRow): Draft {
     imagePath: "",
     imageType: post.imageType ?? "",
     scheduledLocal: post.scheduledAt
-      ? toLocalInput(new Date(post.scheduledAt))
+      ? toEtInput(new Date(post.scheduledAt))
       : "",
   };
-}
-
-/** A Date as the `datetime-local` input wants it, in the viewer's own zone. */
-function toLocalInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function statusLabel(post: SocialPostRow): string {
   switch (post.status) {
     case "POSTED":
       return post.postedAt
-        ? `Posted ${new Date(post.postedAt).toLocaleString()}`
+        ? `Posted ${formatEtInstant(post.postedAt)}`
         : "Posted";
     case "CANCELED":
       return "Canceled";
@@ -96,7 +92,7 @@ function statusLabel(post: SocialPostRow): string {
       return "Failed";
     default:
       return post.scheduledAt
-        ? `Scheduled for ${new Date(post.scheduledAt).toLocaleString()}`
+        ? `Scheduled for ${formatEtInstant(post.scheduledAt)}`
         : "Posting at the next run";
   }
 }
@@ -121,7 +117,7 @@ export function AdminSocialPosts({
     setUploading(true);
     try {
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", await prepareSocialImage(file));
       const response = await fetch("/api/admin/social-posts/image", {
         method: "POST",
         body,
@@ -152,6 +148,13 @@ export function AdminSocialPosts({
 
   function save() {
     if (!draft) return;
+    const scheduledAt = draft.scheduledLocal
+      ? fromEtInput(draft.scheduledLocal)
+      : null;
+    if (draft.scheduledLocal && !scheduledAt) {
+      toast.error("Choose a valid date and time.");
+      return;
+    }
     start(async () => {
       const result = await saveSocialPostAction({
         ...(draft.id ? { id: draft.id } : {}),
@@ -161,9 +164,7 @@ export function AdminSocialPosts({
         imageUrl: draft.imageUrl,
         imagePath: draft.imagePath,
         imageType: draft.imageType as SocialPostInput["imageType"],
-        scheduledAt: draft.scheduledLocal
-          ? new Date(draft.scheduledLocal).toISOString()
-          : "",
+        scheduledAt: scheduledAt ? scheduledAt.toISOString() : "",
       });
       if (result.ok) {
         toast.success(
@@ -266,7 +267,7 @@ export function AdminSocialPosts({
                   id="post-image"
                   type="file"
                   className="sr-only"
-                  accept={SOCIAL_IMAGE_TYPES.join(",")}
+                  accept={[...SOCIAL_IMAGE_TYPES, ".heic", ".heif"].join(",")}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) void upload(file);
@@ -286,8 +287,8 @@ export function AdminSocialPosts({
                   {uploading ? "Uploading…" : "Choose a photo"}
                 </Button>
                 <p className="text-muted-foreground mt-2 text-sm">
-                  PNG, JPEG, WebP or GIF, up to 5 MB. iPhone HEIC photos are not
-                  accepted by X.
+                  PNG, JPEG, WebP or an iPhone photo. Large photos are resized
+                  for you.
                 </p>
               </div>
             )}
@@ -336,7 +337,7 @@ export function AdminSocialPosts({
 
           <div className="space-y-2">
             <label htmlFor="post-when" className="text-sm font-semibold">
-              When
+              When (Eastern time)
               <span className="text-muted-foreground block font-normal">
                 Leave blank to go out at the next run, within 15 minutes.
               </span>

@@ -6,7 +6,7 @@ The authenticated `/dashboard/recaps` route follows Profile in the capper naviga
 
 ## Components
 
-- `RecapStudio`: performance/monthly selection, timeframe and sport filters, best-performance discovery, visibility toggles, size, editable caption, and preview/export state.
+- `RecapStudio`: performance/calendar/pick-log selection, the calendar's day span, timeframe and sport filters, best-performance discovery, visibility toggles, size, editable caption, and preview/export state.
 - `recaps.ts` and `recap-positions.ts`: shared stats and scope logic, ET calendar/slate handling, and whole-position mapping.
 - `queries/recaps.ts`: private account payload with profile identity and minimized results. Individual selections, package contents, emails, and other users' data are not sent to the client.
 - `recap-graphic.ts`: one Canvas renderer for preview, PNG download, capture, and social share preview. Uses the current profile's avatar/logo through Next's same-origin image optimizer. The identity plate matches `CapperAvatar`: a rounded tile that takes the logo's own proportions (capped at 2.4:1) and covers it, so a banner logo is neither letterboxed nor cropped. Missing, rejected, or timed-out logos fall back to the capper's initials on the same hue-seeded tile the site uses.
@@ -20,29 +20,29 @@ Yesterday, L7, L14, L30, L60, L90, YTD, All Time, and custom dates are available
 
 Straights use event start with log-date fallback; parlays use their last bound leg and count once. Multi-sport parlays use `CROSS_SPORTS`. Date filters use the same slate functions as the leaderboard. Dated windows and monthly cells cannot allocate undated legacy aggregate totals; they simply exclude them, and only an all-time recap that carries them says so. All-time individual-sport recaps use the same assembled career-sport table as the dashboard, preventing legacy overlap from being counted twice. Best recap compares the eight presets for the chosen sport and respects the configurable minimum sample; it may select negative results if those are the best available.
 
+A calendar covers a month, a rolling span (last 14 days, 4, 6 or 8 weeks) or set dates. Spans end yesterday, the same rule as every other rolling window. **56 days is the ceiling** - at most nine week rows whatever weekday the span starts on, which is the point past which a square cell can no longer hold a date above its net units. A longer custom range keeps its most recent days rather than drawing cells too small to read, and the studio says so before export. The grid walks the range itself, so a span crossing a month boundary numbers each day from its own month. The export filename follows the days covered; only a month-span calendar is named for its month.
+
+A pick log lists the capper's most recent settled positions in the chosen window and sport, newest first. The count is the capper's own, floored at 3 and capped by the format - square holds 8, portrait 12, story 14 - below which rows stop carrying at 1080px wide. A story is the tallest canvas but not the roomiest, because Instagram's reply bar reserves its bottom ~250px. Asking for more than the window holds is not an error: the card lists them all and the studio says so. A play is named by its selection with any prop stat spelled out, so a row never reads "Over 21.5" of nothing; a parlay is one position of record, named by its shape ("3-leg parlay") because its legs would not fit a row. A window with nothing settled draws the table head and says so rather than an empty frame.
+
 The graphic toggles cover sport, net units, W–L–P, and ROI. **The period and the as-of date are not optional** - the owners' rule, so no recap can be stripped of the one thing that dates it. Positive/negative day cells show their signed units and are aggregated from the same filtered rows as the monthly summary. Portrait (1080×1350), square (1080×1080), and story (1080×1920) exports are PNGs. Every export carries the tiled watermark and the historical performance disclaimer in the footer. The headline carries the period, so the graphic draws no separate date-range or pick-count line; the post caption states the exact window. The independent verification line requires a nonempty record made up entirely of SCL-verified positions — a parlay counts as verified only when every leg is. All-time recaps with imported career totals keep that source label. Saved PNGs preserve their original design.
 
 ### Design language
 
-The graphic is drawn in the product's own type and palette, not a generic canvas default.
+The browser and server use the same Canvas2D drawing code. `recap-design.ts` owns the type, grid, avatar, masthead, metrics and trust line. The masthead uses the official SCL trophy from `scl-logo-paths.ts`, shared with the site header. Every format pairs the full brand name with the as-of date above a pink-to-blue rule. A diagonal brand watermark stays visible inside crops.
 
-- **Faces.** Barlow Condensed for display headings, Barlow for UI labels, Inter for the ledger numerals - the jobs `SCL_DESIGN_CONTRACT.md` assigns them. `next/font` hashes each family, so `RecapStudio` resolves `--scl-font-display` / `--scl-font-ui` / `--scl-font-data` from the DOM and passes them to the renderer, which forces the faces through `document.fonts.load()` before drawing (canvas never fetches a webfont on its own). Weights are snapped to the ones `layout.tsx` actually loads, so nothing is drawn in a synthesised faux bold. The first pass hardcoded Arial and Arial Black.
-- **Palette.** Tokens only, from the dark theme: ink surfaces, `--scl-pink` for conviction labels, `--scl-win` / `--scl-loss` for performance, and and the pink->blue wordmark ramp on the calendar rule and the stat plate hairlines. The gold plaque artwork and its cream and lime accents are gone - gold is not in the SCL system - and the stat plates are drawn from tokens, which also removed 36 image draws per export.
-- **Verification.** An independently verified recap leads the footer with a green check and `Independently verified at`, because trust is the product. The check is stroked, not a glyph, so it cannot depend on font coverage.
-- **Sample size.** The performance date line carries the settled pick count. There is no SPORT panel: the headline already reads "NBA LAST 30 DAYS RECAP" whenever a sport is chosen, and reads "ALL" otherwise, which is not a result. The slot carries win rate, the one figure nothing else on the card shows.
-- **Identity.** The plate mirrors `CapperAvatar`, including the seed: the hue and the initials both come from the capper's **name**, so a tile is the same colour here as on their profile. Note the site's hash collides readily - "Jordan Mercer" and "Devonte Williamson" both land on hue 90.
-- **Footer.** Two lines, not four. The wordmark used to sit between the trust label and the URL, which broke one sentence - `Independently verified at www.sportscappersleaderboard.com` - across three type sizes, a tinted pill and a border, and spelled the brand twice over; it is now a single centred line with the fine print beneath. On photographic layouts a scrim ramps the artwork onto brand ink over the bottom 196px (72px shallower than the four-line footer needed). Contrast there already passed - the artwork bottoms out near black, so the fine print measures 5.7:1 - so the scrim is composition, not a legibility fix. `src/lib/og/recap-contrast.test.ts` holds every drawn pair to WCAG 2.1 AA.
-- **Watermark.** A staggered, diagonal `SPORTS CAPPERS LEADERBOARD` pattern runs across the background of performance and calendar recaps in every export size. An opaque surface covers it throughout the calendar grid and monthly totals. A centered brand line with hairline rules remains above the results.
-- **As of.** Every recap states the day it was generated, under the headline on a performance export and opposite the month on a calendar one. Owners' reasoning: it stops a capper recycling an outdated recap and passing it off as current.
-- **Aspect.** `drawRecapPhoto` cover-fits the sport plate in one draw, anchored to the bottom, with a gradient blending its top edge into brand ink. It used to split the 1080×1350 plate in two and stretch each half onto a mismatched rect, which squashed the equipment strip from its native 1.86 aspect to 2.76 on portrait and 3.45 on square - story, at 1.94, was the only size that looked right, which is exactly what the owners reported.
-- **Trophy.** The calendar has a full-height neon trophy behind the capper and grid, with a jeweled crown, swept handles, a stepped base, and a cyan-to-magenta glow. Opaque day tiles keep the artwork clear of the numbers. The calendar month and as-of date use the performance headline and as-of sizes, with long months fitted to their column. The capper name and handle are larger on the calendar.
-- **Contrast.** Every text pair the renderer draws is asserted against WCAG 2.1 AA in `src/lib/og/recap-contrast.test.ts`. That caught one real failure: loss red on its own 20% tint measured 3.67:1, so losing days read fainter than winning ones. `OG.lossOnTint` restores the balance at 5.27:1 against the win side's 5.14:1.
+- **Type and color.** Barlow Condensed carries headlines, Barlow labels and Inter figures. Fit by stepping down through real font sizes. Use the loaded weights and dark OG tokens. The calendar uses opaque day surfaces and a lighter loss red to keep both gains and losses readable.
+- **Performance.** The sport and period sit above the headline, with exact dates for custom ranges. One undistorted, bottom-anchored photo frames the capper and a shared plate for Record, Net Units, Win Rate and ROI. The visible fields reflow as columns or a grid. A hidden sport also hides win rate.
+- **Pick log.** The positions behind the record, one per row: date, pick, result mark, net units. It draws flat rather than over artwork - a dense table of small type on a stadium photo costs legibility and buys nothing. One type size across the whole table; a pick too wide for its column is cut with an ellipsis rather than fitted down, because rows that each pick their own size read as a mistake. The summary plate carries four columns here (Record, Net Units, Win Rate, ROI), not the calendar's three. The strip states the window's totals while the table lists a slice of it, so the card names its own count above the table and the caption repeats it.
+- **Calendar.** Month and year share a line; a span headline is the date range instead, set smaller because a range at the month's size would be fitted down until it no longer read as the headline. A cell is placed by its position in the span, never by its day number - numbers repeat across a month boundary, and indexing on them stacked the second month on the first and left the rest of the grid empty. A wide identity moves below the month. Each day occupies one of seven columns across four to six weeks. Reserve space for Record, Net Units and ROI before dividing the remaining height into rows. A color key appears only when the last week has room.
+- **Leaderboard rank.** A capper publishing where they stand. The place is a **dial**: a ring filled to the share of the field finishing at or below the capper, so #1 of 43 closes it and #20 of 240 visibly does not. The arc is not ornament - it is the rank and the pool, both already printed, drawn to scale, and it fills in the brand ramp. The place sits inside the ring with the pool under it ("OF 112 RANKED"), the category above, the board window below, and the share spelled out ("TOP 7% OF THE FIELD") so the arc and the words cannot disagree. That share is **rounded up** - 6.25% prints as 7% - and is withheld entirely below a pool of `RANK_CARD_MIN_POOL_FOR_SHARE`, because "top 50% of six" is noise dressed as evidence. Three things always appear together, because a rank without them is a boast rather than a fact - the place, the pool, and the settled sample. Every figure in the summary plate comes from that one board row, never from the recap’s own period: a 30-day rank beside a career record would claim a career rank by juxtaposition. Any other standing the capper holds is listed under **Also top 20**, each in its own cell, which shows the full set of honest claims instead of one cherry.
+- **Identity.** Show the current profile handle once, even after a rename. Match the logo aspect up to 2.4:1 with constant plate area and a shared baseline. Missing images fall back to initials and a hue derived from the capper name.
+- **Footer.** Keep the claim and URL together above the disclaimer. Use a drawn check for verified results, neutral wording for incomplete verification and the source label for imported career totals. Capture files already saved by users keep their original pixels.
 
-Performance uses Record / Net Units / Win Rate / ROI. The calendar uses Record / Net Units / ROI, with columns sized to keep the values at a shared font size.
+Generate the full set of synthetic examples locally from the repository root. This command writes 33 PNGs to `tmp/recap-samples/` by default. An optional directory argument overrides the destination.
 
-Text is fitted by stepping the font size down, never by letting canvas condense glyphs horizontally - a long record such as `1248-924-118` shrinks rather than squashing. Panel height is capped so a 1920px story spends its surplus on the gap between rows instead of on hollow boxes, and each panel centres its label and value as one pair.
-
-The calendar reads month-left / year-right like the owner's reference, and closes on labelled Record / Net Units / ROI columns rather than one run-on line. Its grid is sized from the canvas instead of fixed constants: rows grow to fill the available height up to a cap that keeps cells near their 112px width, and whatever is left over is split evenly above and below so the block sits centred. Fixed steps left a six-week square month clearing the footer by 25px while a four-week story month left 824px of dead space beneath it; every month length now clears the footer by at least 40px and no single band of empty space reaches a third of the canvas.
+```sh
+npx tsx --tsconfig scripts/tsconfig.scripts.json scripts/render-recap-sample.mts
+```
 
 ### The post caption
 
@@ -52,6 +52,43 @@ The caption is three blocks separated by blank lines: the facts (title, window, 
 - The link carries the recap's own window, e.g. `/cappers/<handle>?window=30d`. Before this the caption linked to the bare profile, which opens on the capper's best-qualifying scope - so a reader following a 30-day recap could land on an all-time page and see different numbers. `RECAP_PERIOD_WINDOW` maps each recap period onto a `ProfilePerfWindow`; custom and calendar recaps have no equivalent profile scope and link bare.
 - `/cappers/<handle>` reads `?window=` as `EvidenceBrief`'s opening scope, ignoring anything unrecognised.
 - The share thumbnail matches. `generateMetadata` passes the window to `buildCapperHandleMetadata`, which points `og:image` at `/api/og/capper/<handle>?window=<key>`; the OG card then reports that scope's record, units, ROI and cumulative-units sparkline, labelled with the scope so it cannot be mistaken for all-time. Both halves come from the same key, so the sparkline always ends on the units the card's metric row reports. The canonical URL stays unscoped - the scopes are one page with a different opening tab.
+
+## Rank cards
+
+A rank card is earned, not offered. The kind is disabled in the studio until a
+capper holds at least one publishable standing, and the panel says what is
+missing rather than leaving a dead button.
+
+A standing is publishable when both hold:
+
+| Gate   | Value            | Why                                                |
+| ------ | ---------------- | -------------------------------------------------- |
+| Place  | Top 20           | `RANK_CARD_TOP_N` in `src/lib/rank-card.ts`.       |
+| Sample | 10 settled picks | `RANK_CARD_MIN_PICKS`. Owner decision, 2026-12-29. |
+
+Categories are **units, ROI and win rate** — three of the board's own sorts.
+Both the cross-sport board and a single sport count, and every board window
+is claimable. The card always names the window and the sport, so "#7 of 112 ·
+ROI · NBA · Past 30 Days" is self-qualifying.
+
+Two things follow from the sample floor being deliberately low. The board
+itself defaults to `minPicks: 0`, which would let two settled picks produce
+"#1 in ROI", so the floor exists at all; and at 10 a win-rate rank can rest on
+ten results, so **the card prints the settled count beside the rank** and the
+caption repeats it. Raising the floor is a one-line change to
+`RANK_CARD_MIN_PICKS`.
+
+Ranks are read through the board's own `sortLeaderboard` and
+`isLeaderboardEligible`, not re-derived. A card that disagreed with the board
+would be a false claim however flattering, and a visitor can always go and
+check. The expensive half of a board read is fetching the profiles, which
+depends on the window and sport but not the sort — so each board is loaded
+once and sorted three ways, and the sport list is bounded to sports where the
+capper already clears the floor.
+
+A saved placement can lapse: the board moves between opening the studio and
+exporting. Both the renderer and the caption fall back to the capper's best
+current standing rather than drawing a claim that is no longer true.
 
 ## Social publishing behavior
 

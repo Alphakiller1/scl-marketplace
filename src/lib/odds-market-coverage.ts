@@ -276,7 +276,12 @@ export function summarizeEventMarketCoverage(
   if (requestsTeamTotals(wanted)) {
     if (teamTotals === 0) {
       missing.push(TEAM_TOTALS_GAP);
-    } else if (teamTotalLadderClubs < 2) {
+    } else if (
+      // Same rule as the alternate spreads above: a sport that buys only the
+      // featured team total must not be chased for a ladder it never asked for.
+      wanted.includes(ALTERNATE_TEAM_TOTAL_MARKET_KEY) &&
+      teamTotalLadderClubs < 2
+    ) {
       // The ladder is judged PER CLUB. The rule this replaces counted distinct
       // lines across the whole game and called anything above two a ladder,
       // on the theory that the featured market prices one line per club. The
@@ -409,6 +414,27 @@ export function halfGapMarkets(
   if (!missing.includes(HALVES_GAP)) return null;
   const keys = requestedMarketsForSport(sport, wantedMarkets).filter((key) =>
     /_h[12]$/.test(key),
+  );
+  return keys.length > 0 ? keys : null;
+}
+
+/**
+ * The kicking keys an NFL board asked for but does not carry.
+ *
+ * Books post FG Made days after the yardage card. An early Sunday board counts
+ * as complete on yardage and receptions alone and is then left until its own
+ * window opens, so on 2026-12-24 no Sunday game had a kicker. Kept out of
+ * `missing` on purpose: there it would trigger a full rebuy to fetch two keys.
+ */
+export function kickingGapMarkets(
+  coverage: Pick<EventMarketCoverage, "sport" | "propMarkets">,
+  wantedMarkets: readonly string[],
+): string[] | null {
+  if (coverage.sport !== "NFL") return null;
+  const label = propMarketLabel("player_field_goals");
+  if (!label || coverage.propMarkets.includes(label)) return null;
+  const keys = wantedMarkets.filter((key) =>
+    key.startsWith("player_field_goals"),
   );
   return keys.length > 0 ? keys : null;
 }

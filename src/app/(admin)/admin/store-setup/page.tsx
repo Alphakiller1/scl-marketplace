@@ -116,7 +116,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
                 ? "default"
                 : "outline"
             }
-            className="min-h-10"
+            className="min-h-11"
             render={
               <Link
                 href={
@@ -134,7 +134,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
         <Button
           size="sm"
           variant={requiresAttentionFilter ? "default" : "outline"}
-          className="min-h-10"
+          className="min-h-11"
           render={
             <Link
               href={
@@ -152,7 +152,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
 
       {rows.length ? (
         <div className="border-border overflow-hidden rounded-xl border">
-          <div className="border-border bg-surface-2 text-muted-foreground hidden grid-cols-[1.2fr_6rem_1fr_1fr_6rem_1fr_1fr_auto] gap-3 border-b px-4 py-2 text-[0.65rem] font-semibold tracking-wide uppercase lg:grid">
+          <div className="border-border bg-surface-2 text-muted-foreground hidden grid-cols-[1.2fr_6rem_1fr_1fr_6rem_1fr_1fr_auto] gap-3 border-b px-4 py-2 text-[0.65rem] font-semibold tracking-wide uppercase @min-[60rem]/main:grid">
             <span>Capper</span>
             <span>Platform</span>
             <span>Status</span>
@@ -174,7 +174,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
                 <article
                   key={row.id}
                   className={cn(
-                    "bg-card grid gap-3 p-4 lg:grid-cols-[1.2fr_6rem_1fr_1fr_6rem_1fr_1fr_auto] lg:items-center",
+                    "bg-card grid gap-3 p-4 @min-[60rem]/main:grid-cols-[1.2fr_6rem_1fr_1fr_6rem_1fr_1fr_auto] @min-[60rem]/main:items-center",
                     row.requiresAttention &&
                       "ring-2 ring-amber-400/30 ring-inset",
                   )}
@@ -204,7 +204,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
                   <Button
                     size="sm"
                     variant="secondary"
-                    className="min-h-10"
+                    className="min-h-11"
                     render={
                       <Link href={detailHref({ connectionId: row.id })} />
                     }
@@ -226,7 +226,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
       )}
 
       {selected ? (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 @min-[60rem]/main:grid-cols-2">
           <section className="border-border bg-card space-y-4 rounded-xl border p-5">
             {/* Whose storefront this is must be unmistakable — an admin is
                 approving a specific capper, not an anonymous "request". */}
@@ -246,7 +246,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
               {selected.capper.user.username ? (
                 <Link
                   href={`/cappers/${selected.capper.user.username.replace(/^@/, "")}`}
-                  className="scl-link mt-1 inline-flex text-xs"
+                  className="scl-link mt-1 inline-flex min-h-11 items-center text-xs"
                 >
                   View public profile ↗
                 </Link>
@@ -390,7 +390,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
             {selected.capper.user.username ? (
               <Button
                 variant="ghost"
-                className="min-h-10"
+                className="min-h-11"
                 render={
                   <Link href={`/cappers/${selected.capper.user.username}`} />
                 }
@@ -425,7 +425,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
                         ) : null}
                         {event.adminNotes ? (
                           <details className="text-sm">
-                            <summary className="text-muted-foreground min-h-10 cursor-pointer text-xs font-semibold uppercase">
+                            <summary className="text-muted-foreground min-h-11 cursor-pointer text-xs font-semibold uppercase">
                               Notes snapshot
                             </summary>
                             <p className="bg-surface-2 mt-1 rounded-lg p-2 whitespace-pre-wrap">
@@ -473,7 +473,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
               <Button
                 size="sm"
                 variant="outline"
-                className="min-h-10"
+                className="min-h-11"
                 render={
                   <Link
                     href={detailHref({
@@ -533,7 +533,7 @@ export default async function AdminStoreSetupPage({ searchParams }: Search) {
                                     "rounded-md px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase",
                                     pub.tone === "live" && "bg-pos/15 text-pos",
                                     pub.tone === "ready" &&
-                                      "bg-amber-400/15 text-amber-300",
+                                      "bg-amber-400/15 text-amber-700 dark:text-amber-300",
                                     pub.tone === "draft" &&
                                       "bg-surface-3 text-muted-foreground",
                                     pub.tone === "hidden" &&

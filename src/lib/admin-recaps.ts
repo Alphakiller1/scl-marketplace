@@ -14,7 +14,11 @@
  * `docs/CAPPER_RECAPS.md`.
  */
 
-import { SCL_PUBLIC_DOMAIN, SCL_RECAP_PITCH } from "@/lib/brand";
+import {
+  RECAP_DISCLAIMER,
+  SCL_PUBLIC_DOMAIN,
+  SCL_RECAP_PITCH,
+} from "@/lib/brand";
 import { etDayBounds, etYmd } from "@/lib/et-day";
 import { formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import {
@@ -63,10 +67,14 @@ export type AdminRecapRow = {
   units: number;
   roi: number;
   verified: boolean;
+  /** Account verification alone says nothing about the displayed results. */
+  resultsVerified?: boolean;
+  includesLegacy?: boolean;
 };
 
 export type AdminHonorRow = {
   categoryLabel: string;
+  resultsVerified?: boolean;
   handle: string;
   units: number;
   roi: number;
@@ -208,8 +216,7 @@ export function xCaptionLength(caption: string): number {
  */
 export const ADMIN_RECAP_PITCH = SCL_RECAP_PITCH;
 
-export const ADMIN_RECAP_DISCLAIMER =
-  "Historical SCL-tracked results. Past performance does not guarantee future results.";
+export const ADMIN_RECAP_DISCLAIMER = RECAP_DISCLAIMER;
 
 function leaderboardUrl(o: AdminRecapOptions): string {
   const params = new URLSearchParams();

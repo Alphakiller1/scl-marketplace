@@ -15,7 +15,7 @@ No Phase 1 UI work is "done" until it passes every gate. Reviewers paste this in
 
 - [ ] Designed mobile-first; verified at 375px (no horizontal overflow)
 - [ ] Tables have a real **mobile card** equivalent (not a squished table)
-- [ ] Tap targets ≥ 40px; sticky actions where useful
+- [ ] Tap targets ≥ 44px; sticky actions where useful
 - [ ] Tablet checked where relevant
 
 ## States

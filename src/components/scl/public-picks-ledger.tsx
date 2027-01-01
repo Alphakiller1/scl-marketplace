@@ -19,9 +19,10 @@ import {
 } from "@/components/ui/select";
 import { bookLabel } from "@/lib/books";
 import { SPORTS } from "@/lib/constants";
-import { formatOdds, formatUnits } from "@/lib/format";
+import { formatOdds, formatUnitDelta, formatUnits } from "@/lib/format";
 import type { TodayPick } from "@/lib/mock";
 import { profitUnitsForOutcome } from "@/lib/odds";
+import { BettingTitle } from "@/components/scl/betting-title";
 import { selectionWithMarket } from "@/lib/pick-identity";
 import {
   DEFAULT_PUBLIC_PICKS_FILTERS,
@@ -59,10 +60,17 @@ function formatCaptureTime(value: Date): string {
   return `${CAPTURE_FORMAT.format(new Date(value))} ET`;
 }
 
-function embargoMessage(pick: TodayPick): string {
-  return pick.embargoedUntil
-    ? `Selection unlocks ${formatCaptureTime(pick.embargoedUntil)}`
-    : "Selection unlocks after the event start is confirmed";
+function embargoMessage(pick: TodayPick) {
+  return pick.embargoedUntil ? (
+    <>
+      Selection unlocks{" "}
+      <span className="scl-data font-medium">
+        {formatCaptureTime(pick.embargoedUntil)}
+      </span>
+    </>
+  ) : (
+    "Selection unlocks after the event start is confirmed"
+  );
 }
 
 function receiptUnits(pick: TodayPick): string {
@@ -78,7 +86,11 @@ function receiptUnits(pick: TodayPick): string {
   const value =
     pick.profitUnits ??
     profitUnitsForOutcome(outcome, pick.oddsAmerican, pick.units);
-  return value == null ? "—" : formatUnits(value, true, graded);
+  return value == null
+    ? "—"
+    : graded
+      ? formatUnitDelta(value)
+      : formatUnits(value, true, false);
 }
 
 export function PublicPicksLedger({
@@ -139,7 +151,7 @@ export function PublicPicksLedger({
 
       <div className="border-border bg-surface-2/45 flex flex-col gap-3 border-y px-3 py-3 sm:px-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex min-w-0 flex-wrap items-end gap-2.5">
-          <div className="mr-1 hidden min-h-10 items-center gap-2 text-sm font-medium lg:flex">
+          <div className="mr-1 hidden min-h-11 items-center gap-2 text-sm font-medium lg:flex">
             <Filter
               className="size-4 text-[color:var(--scl-blue)]"
               aria-hidden
@@ -180,7 +192,7 @@ export function PublicPicksLedger({
             ]}
           />
         </div>
-        <div className="flex min-h-10 items-center justify-between gap-3 lg:justify-end">
+        <div className="flex min-h-11 items-center justify-between gap-3 lg:justify-end">
           <p className="text-muted-foreground text-xs" role="status">
             {isPending
               ? "Updating scope…"
@@ -266,7 +278,7 @@ export function PublicPicksLedger({
             aria-hidden
           />
           <h3 className="scl-display text-foreground mt-3 text-lg font-semibold">
-            {defaultScope ? "No Public Picks Yet" : "No Records In This Scope"}
+            {defaultScope ? "No public picks yet" : "No records in this scope"}
           </h3>
           <p className="text-muted-foreground mx-auto mt-1 max-w-md text-sm leading-relaxed">
             {defaultScope
@@ -299,7 +311,7 @@ function ScopeSelect({
           if (nextValue != null) onValueChange(nextValue);
         }}
       >
-        <SelectTrigger className="bg-background min-h-10 w-full min-w-0 text-base sm:w-40 sm:text-sm">
+        <SelectTrigger className="bg-background min-h-11 w-full min-w-0 text-base sm:w-40 sm:text-sm">
           <SelectValue>
             {options.find(([optionValue]) => optionValue === value)?.[1] ??
               value}
@@ -353,7 +365,7 @@ function DesktopLedgerRows({
         <td className="px-3 py-3">
           <Link
             href={`/cappers/${pick.capper.handle}`}
-            className="focus-visible:ring-ring flex min-h-10 min-w-0 items-center gap-2 rounded-lg outline-none hover:underline focus-visible:ring-2"
+            className="focus-visible:ring-ring flex min-h-11 min-w-0 items-center gap-2 rounded-lg outline-none hover:underline focus-visible:ring-2"
           >
             <CapperAvatar
               name={pick.capper.name}
@@ -363,7 +375,7 @@ function DesktopLedgerRows({
             <CapperIdentityLabel
               capper={pick.capper}
               compact
-              primaryClassName="truncate text-sm"
+              primaryClassName="whitespace-normal [overflow-wrap:anywhere] text-sm"
             />
           </Link>
         </td>
@@ -371,10 +383,10 @@ function DesktopLedgerRows({
           <SportTag sport={pick.sport} markOnly />
         </td>
         <td className="min-w-0 px-3 py-3">
-          <p className="text-foreground truncate text-sm font-semibold">
-            {selectionWithMarket(pick)}
+          <p className="text-foreground text-sm font-semibold [overflow-wrap:anywhere] whitespace-normal">
+            <BettingTitle text={selectionWithMarket(pick)} />
           </p>
-          <p className="text-muted-foreground mt-0.5 truncate text-xs">
+          <p className="text-muted-foreground mt-0.5 text-xs [overflow-wrap:anywhere] whitespace-normal">
             {pick.isEmbargoed ? embargoMessage(pick) : pick.event}
           </p>
         </td>
@@ -446,7 +458,7 @@ function MobileLedgerRow({
       <button
         type="button"
         className={cn(
-          "focus-visible:ring-ring grid min-h-10 w-full grid-cols-[minmax(0,1fr)_auto] gap-3 px-3 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset sm:px-4",
+          "focus-visible:ring-ring grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] gap-3 px-3 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset sm:px-4",
           open &&
             "border-l-2 border-l-[color:var(--scl-pink)] pl-2.5 sm:pl-3.5",
         )}
@@ -457,12 +469,12 @@ function MobileLedgerRow({
         <span className="min-w-0">
           <span className="flex min-w-0 items-center gap-2">
             <SportTag sport={pick.sport} markOnly />
-            <span className="text-foreground truncate text-sm font-semibold">
-              {selectionWithMarket(pick)}
+            <span className="text-foreground text-sm font-semibold [overflow-wrap:anywhere] whitespace-normal">
+              <BettingTitle text={selectionWithMarket(pick)} />
             </span>
           </span>
           <span className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-            <span className="text-muted-foreground truncate text-xs">
+            <span className="text-muted-foreground text-xs [overflow-wrap:anywhere] whitespace-normal">
               @{pick.capper.handle}
             </span>
             <span className="scl-data text-foreground text-sm font-semibold tabular-nums">
@@ -477,7 +489,7 @@ function MobileLedgerRow({
             <PickTierBadge tier={pick.verificationTier ?? "SELF_REPORTED"} />
           </span>
         </span>
-        <span className="flex min-h-10 flex-col items-end justify-between gap-2">
+        <span className="flex min-h-11 flex-col items-end justify-between gap-2">
           <time
             className="scl-data text-muted-foreground text-[0.7rem] tabular-nums"
             dateTime={new Date(pick.postedAt).toISOString()}
@@ -559,7 +571,7 @@ function ExpandedEvidence({
             value={pick.book ? bookLabel(pick.book) : "Live board"}
           />
           <AuditRow
-            label="Submission Proof"
+            label="Submission proof"
             value={boardVerified ? "Verified" : "Recorded"}
           />
           <AuditRow
@@ -606,7 +618,7 @@ function ExpandedEvidence({
         footerAction={
           <Link
             href={`/cappers/${pick.capper.handle}`}
-            className="focus-visible:ring-ring text-foreground inline-flex min-h-10 items-center text-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+            className="focus-visible:ring-ring text-foreground inline-flex min-h-11 items-center text-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
           >
             Inspect @{pick.capper.handle}&apos;s public record
           </Link>
@@ -618,7 +630,7 @@ function ExpandedEvidence({
 
 function AuditRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="border-border grid min-h-10 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3 border-b py-2.5">
+    <div className="border-border grid min-h-11 grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3 border-b py-2.5">
       <dt className="scl-eyebrow">{label}</dt>
       <dd className="scl-data text-foreground min-w-0 text-sm font-semibold tabular-nums">
         {value}

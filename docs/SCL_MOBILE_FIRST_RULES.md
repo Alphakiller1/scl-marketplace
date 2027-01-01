@@ -16,7 +16,7 @@ compress the desktop table.
 - **Bottom navigation** for primary app nav on mobile (`MobileBottomNav`, to build).
 - **Horizontal filter chips** (scrollable) for sport/time/sort filters.
 - **Sticky action buttons** for primary CTAs (follow, submit pick).
-- **Large touch targets** (≥ 40px), generous spacing, fast scanning.
+- **Large touch targets** (≥ 44px), generous spacing, fast scanning.
 - Status via badges, not color alone.
 
 ## Don'ts

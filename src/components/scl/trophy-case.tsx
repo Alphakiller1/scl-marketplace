@@ -26,10 +26,10 @@ export function TrophyCase({ awards }: { awards: HonorAward[] }) {
         <div>
           <p className="scl-eyebrow">SCL Honors</p>
           <h2 id="trophy-case-title" className="scl-display text-xl font-bold">
-            Trophy Case
+            Trophy case
           </h2>
         </div>
-        <span className="text-muted-foreground text-xs tabular-nums">
+        <span className="text-muted-foreground scl-data text-xs">
           {awards.length} earned
         </span>
       </div>

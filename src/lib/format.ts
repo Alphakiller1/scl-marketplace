@@ -14,6 +14,18 @@ export function formatUnits(
   return withSuffix ? `${val}U` : val;
 }
 
+const unitDelta = new Intl.NumberFormat("en-US", {
+  signDisplay: "exceptZero",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: false,
+});
+
+/** Settled profit/loss only. Stakes and potential payouts remain unsigned. */
+export function formatUnitDelta(units: number) {
+  return unitDelta.format(units) + "U";
+}
+
 export function formatRoi(roiPct: number): string {
   const sign = roiPct > 0 ? "+" : "";
   return `${sign}${roiPct.toFixed(1)}%`;
@@ -24,7 +36,7 @@ export function formatPct(pct: number): string {
 }
 
 export function formatRecord(w: number, l: number, p = 0): string {
-  return p > 0 ? `${w}-${l}-${p}` : `${w}-${l}`;
+  return p > 0 ? `${w}–${l}–${p}` : `${w}–${l}`;
 }
 
 /**

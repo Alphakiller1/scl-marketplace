@@ -17,6 +17,8 @@ export async function executeClaimedOddsRun(
   tier: string;
   ok: boolean;
   credits: number;
+  /** Why the run failed, when the populate route answered with a reason. */
+  error?: string;
   /** The populate route's own report, when it answered with one. */
   details?: Record<string, unknown>;
 }> {
@@ -111,6 +113,7 @@ export async function executeClaimedOddsRun(
       tier: run.tier,
       ok,
       credits,
+      ...(!ok && response.ok && payload.error ? { error: payload.error } : {}),
       details: payload,
     };
   } catch (error) {
