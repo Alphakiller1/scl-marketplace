@@ -5,13 +5,12 @@
 
 ## Locked hero language (do not change)
 
-| Slide    | Eyebrow                 | Title                                     | CTA                 | Href           |
-| -------- | ----------------------- | ----------------------------------------- | ------------------- | -------------- |
-| founding | Founding Roster Forming | Apply As A Founding Capper                | Track Your Record   | `/signup`      |
-| discover | Discover Cappers        | Find & Tail The Best Cappers In The World | Explore Leaderboard | `/leaderboard` |
-| verify   | Track & Verify          | Sell, Track, & Verify Your Predictions    | Track Your Record   | `/signup`      |
+| Slide    | Eyebrow          | Title                                     | CTA                 | Href           |
+| -------- | ---------------- | ----------------------------------------- | ------------------- | -------------- |
+| discover | Discover Cappers | Find & Tail The Best Cappers In The World | Explore Leaderboard | `/leaderboard` |
+| verify   | Track & Verify   | Sell, Track, & Verify Your Predictions    | Track Your Record   | `/signup`      |
 
-Bodies remain the three strings currently in `competition-hero.tsx` `SLIDES`.
+The founding-capper slide was retired by the owner on 2027-01-01. Current strings live in `src/lib/hero-slides.ts`.
 
 **Do not** replace titles with mockup marketing lines such as “See whose edge is holding up.”  
 **Do not** replace CTAs with “Explore rankings” unless that string already appears in the locked table.
