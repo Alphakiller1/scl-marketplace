@@ -10,14 +10,19 @@ import { SPORTS } from "@/lib/constants";
 import { etYmd } from "@/lib/et-day";
 import { LEADERBOARD_WINDOWS, type LeaderboardWindow } from "@/lib/leaderboard";
 import { sportLabel } from "@/lib/legacy-sport-records";
+import { effectiveIncludesLink, formatPostCost } from "@/lib/social-posts";
 import {
   ADMIN_RECAP_FORMATS,
   ADMIN_RECAP_KINDS,
   SCHEDULE_CADENCES,
+  SCHEDULE_MAX_DAY_OF_MONTH,
   WEEKDAYS,
   X_CAPTION_LIMIT,
+  cadenceWindow,
   defaultAdminRecapOptions,
   minuteOfDayLabel,
+  ordinalDay,
+  scheduleCaptionX,
   scheduleSummary,
   xCaptionLength,
   type AdminRecapKind,
@@ -46,6 +51,7 @@ type Draft = {
   active: boolean;
   cadence: ScheduleCadence;
   weekday: number;
+  dayOfMonth: number;
   time: string;
   startsOn: string;
   endsOn: string;
@@ -53,6 +59,7 @@ type Draft = {
   captionInstagram: string;
   captionX: string;
   positiveOnly: boolean;
+  includeLink: boolean;
 };
 
 function minuteToTime(minute: number): string {
@@ -65,6 +72,7 @@ function newDraft(): Draft {
     active: true,
     cadence: "daily",
     weekday: 1,
+    dayOfMonth: 1,
     time: "08:30",
     startsOn: "",
     endsOn: "",
@@ -72,6 +80,7 @@ function newDraft(): Draft {
     captionInstagram: "",
     captionX: "",
     positiveOnly: true,
+    includeLink: true,
   };
 }
 
@@ -82,6 +91,7 @@ function toDraft(schedule: RecapScheduleRow): Draft {
     active: schedule.active,
     cadence: schedule.cadence,
     weekday: schedule.weekday,
+    dayOfMonth: schedule.dayOfMonth,
     time: minuteToTime(schedule.minuteOfDayEt),
     startsOn: schedule.startsOn ?? "",
     endsOn: schedule.endsOn ?? "",
@@ -89,8 +99,32 @@ function toDraft(schedule: RecapScheduleRow): Draft {
     captionInstagram: schedule.captionInstagram,
     captionX: schedule.captionX,
     positiveOnly: schedule.positiveOnly,
+    includeLink: schedule.includeLink,
   };
 }
+
+/**
+ * What this post will actually cost, which is not always what the toggle
+ * says: a link typed into the caption is billed at the link rate whether the
+ * toggle is on or not, so the note reads the caption rather than the flag.
+ */
+function linkCostNote(captionX: string, includeLink: boolean): string {
+  const effective = effectiveIncludesLink(captionX, includeLink);
+  const price = formatPostCost(effective);
+  if (effective && !includeLink) {
+    return `Your caption already contains a link, so X bills this post at ${price}. Remove it to pay ${formatPostCost(false)}.`;
+  }
+  return effective
+    ? `X bills a post containing a link at ${price}, against ${formatPostCost(false)} without one.`
+    : `${price} a post. Adding the link would make it ${formatPostCost(true)}.`;
+}
+
+const CADENCE_LABELS: Record<ScheduleCadence, string> = {
+  daily: "Every day",
+  weekly: "Every week",
+  monthly: "Every month",
+  quarterly: "Every quarter",
+};
 
 function kindLabel(kind: AdminRecapKind): string {
   return ADMIN_RECAP_KINDS.find(([key]) => key === kind)?.[1] ?? kind;
@@ -121,6 +155,13 @@ export function AdminRecapSchedules({
   }
   function patchOptions(next: Partial<AdminRecapOptions>) {
     setDraft((d) => (d ? { ...d, options: { ...d.options, ...next } } : d));
+  }
+
+  /** A monthly or quarterly post is about the period that just ended. */
+  function changeCadence(cadence: ScheduleCadence) {
+    patch({ cadence });
+    const window = cadenceWindow(cadence);
+    if (window) patchOptions({ window });
   }
 
   function save() {
@@ -194,7 +235,7 @@ export function AdminRecapSchedules({
     }
   }
 
-  const xLength = draft ? xCaptionLength(draft.captionX) : 0;
+  const xLength = draft ? xCaptionLength(scheduleCaptionX(draft)) : 0;
 
   return (
     <section className="border-border bg-card space-y-5 rounded-xl border p-4 sm:p-5">
@@ -215,8 +256,8 @@ export function AdminRecapSchedules({
             <strong className="text-foreground">
               Automatic posting to X is live.
             </strong>{" "}
-            A schedule posts once per day at its time; use Run now to post one
-            immediately, which also uses up that day&rsquo;s post.
+            A schedule posts once at its time on each day it runs; use Run now
+            to post one immediately, which also uses up that day&rsquo;s post.
           </>
         ) : (
           <>
@@ -233,7 +274,7 @@ export function AdminRecapSchedules({
       {schedules.length === 0 ? (
         <EmptyState
           title="No scheduled recaps"
-          description="Schedule a daily board or a weekly league recap and it will be prepared for you at the time you set."
+          description="Schedule a daily, weekly, monthly or quarterly recap and it will be prepared for you at the time you set."
         />
       ) : (
         <ul className="space-y-3">
@@ -482,12 +523,12 @@ export function AdminRecapSchedules({
                 className={field}
                 value={draft.cadence}
                 onChange={(e) =>
-                  patch({ cadence: e.target.value as ScheduleCadence })
+                  changeCadence(e.target.value as ScheduleCadence)
                 }
               >
                 {SCHEDULE_CADENCES.map((cadence) => (
                   <option key={cadence} value={cadence}>
-                    {cadence === "daily" ? "Every day" : "Every week"}
+                    {CADENCE_LABELS[cadence]}
                   </option>
                 ))}
               </select>
@@ -512,6 +553,46 @@ export function AdminRecapSchedules({
                     </option>
                   ))}
                 </select>
+              </div>
+            ) : null}
+            {draft.cadence === "monthly" || draft.cadence === "quarterly" ? (
+              <div className="space-y-2">
+                <label
+                  htmlFor="schedule-month-day"
+                  className="text-sm font-semibold"
+                >
+                  Day of the month
+                </label>
+                <select
+                  id="schedule-month-day"
+                  className={field}
+                  value={draft.dayOfMonth}
+                  aria-describedby={
+                    draft.cadence === "quarterly"
+                      ? "schedule-quarter-note"
+                      : undefined
+                  }
+                  onChange={(e) =>
+                    patch({ dayOfMonth: Number(e.target.value) })
+                  }
+                >
+                  {Array.from(
+                    { length: SCHEDULE_MAX_DAY_OF_MONTH },
+                    (_, index) => index + 1,
+                  ).map((day) => (
+                    <option key={day} value={day}>
+                      {ordinalDay(day)}
+                    </option>
+                  ))}
+                </select>
+                {draft.cadence === "quarterly" ? (
+                  <p
+                    id="schedule-quarter-note"
+                    className="text-muted-foreground text-sm"
+                  >
+                    Posts in January, April, July and October.
+                  </p>
+                ) : null}
               </div>
             ) : null}
             <div className="space-y-2">
@@ -569,6 +650,21 @@ export function AdminRecapSchedules({
               className="accent-primary mt-1 size-5"
               checked={draft.positiveOnly}
               onChange={(e) => patch({ positiveOnly: e.target.checked })}
+            />
+          </label>
+
+          <label className="flex min-h-11 cursor-pointer items-start justify-between gap-4 text-sm">
+            <span>
+              Include the leaderboard link
+              <span className="text-muted-foreground block">
+                {linkCostNote(draft.captionX, draft.includeLink)}
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              className="accent-primary mt-1 size-5"
+              checked={draft.includeLink}
+              onChange={(e) => patch({ includeLink: e.target.checked })}
             />
           </label>
 

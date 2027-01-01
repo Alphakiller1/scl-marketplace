@@ -1,7 +1,12 @@
 import type { Outcome } from "@prisma/client";
 
 import { LEADERBOARD_SORTS, SPORT_KEYS } from "@/lib/constants";
-import { etDayBounds, etMonthStart, etYearStart } from "@/lib/et-day";
+import {
+  etDayBounds,
+  etMonthStart,
+  etPeriodBounds,
+  etYearStart,
+} from "@/lib/et-day";
 import type { CapperSummary } from "@/lib/mock";
 import { hasSignal } from "@/lib/sample";
 import { CROSS_SPORTS } from "@/lib/parlay-sport";
@@ -13,18 +18,30 @@ export const LEADERBOARD_WINDOWS = [
   { key: "14d", label: "14D", longLabel: "Past 14 Days" },
   { key: "30d", label: "30D", longLabel: "Past 30 Days" },
   { key: "month", label: "Month", longLabel: "Current Calendar Month" },
+  { key: "last-month", label: "Last month", longLabel: "Last Month" },
   { key: "90d", label: "90D", longLabel: "Past 90 Days" },
+  { key: "quarter", label: "Quarter", longLabel: "Current Quarter" },
+  { key: "last-quarter", label: "Last quarter", longLabel: "Last Quarter" },
   { key: "year", label: "YTD", longLabel: "Year to Date" },
+  { key: "last-year", label: "Last year", longLabel: "Last Year" },
   { key: "all", label: "All", longLabel: "All Time" },
 ] as const;
 
 /**
  * Windows shown in the compact scope bar. YTD is here so the public boards
- * offer the same scope the capper profile does; `month` stays internal to
- * Honors, which owns calendar months.
+ * offer the same scope the capper profile does. Calendar months and quarters
+ * have no chip, but they open by URL so a recap's link lands on the same
+ * numbers its graphic shows.
  */
+const RECAP_ONLY_WINDOWS: readonly string[] = [
+  "month",
+  "last-month",
+  "quarter",
+  "last-quarter",
+  "last-year",
+];
 export const LEADERBOARD_SCOPE_WINDOWS = LEADERBOARD_WINDOWS.filter(
-  (w) => w.key !== "month",
+  (w) => !RECAP_ONLY_WINDOWS.includes(w.key),
 );
 
 export const LEADERBOARD_MIN_PICKS = [0, 10, 25, 50] as const;
@@ -69,9 +86,7 @@ export function parseLeaderboardFilters(
         requestedSport === CROSS_SPORTS)
         ? requestedSport
         : "ALL",
-    window: LEADERBOARD_SCOPE_WINDOWS.some(
-      (item) => item.key === requestedWindow,
-    )
+    window: LEADERBOARD_WINDOWS.some((item) => item.key === requestedWindow)
       ? (requestedWindow as LeaderboardWindow)
       : "all",
     sort: LEADERBOARD_SORTS.some((item) => item.key === requestedSort)
@@ -127,6 +142,15 @@ export function leaderboardHref(
   return qs ? `${basePath}?${qs}` : basePath;
 }
 
+/** Calendar scopes that are already over, so they are bounded on both sides. */
+const COMPLETED_WINDOWS: Partial<
+  Record<LeaderboardWindow, "month" | "quarter" | "year">
+> = {
+  "last-month": "month",
+  "last-quarter": "quarter",
+  "last-year": "year",
+};
+
 export function leaderboardWindowStart(
   window: LeaderboardWindow,
   now = new Date(),
@@ -139,6 +163,10 @@ export function leaderboardWindowStart(
     return etMonthStart(now);
   }
 
+  if (window === "quarter") return etPeriodBounds("quarter", 0, now).start;
+  const completed = COMPLETED_WINDOWS[window];
+  if (completed) return etPeriodBounds(completed, -1, now).start;
+
   const days = Number(window.replace("d", ""));
   return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 }
@@ -146,7 +174,8 @@ export function leaderboardWindowStart(
 /**
  * Database bounds for a leaderboard scope. The 1D board is the last completed
  * Eastern slate day (the calendar day the game belonged to) and is bounded on
- * both sides; longer scopes are rolling windows through the current instant.
+ * both sides, and so is a completed month, quarter or year; the other scopes
+ * run through the current instant.
  * Every scope places a pick by when its game was played, not when it was
  * logged - see `leaderboardPlayDateFilter`.
  */
@@ -158,6 +187,8 @@ export function leaderboardWindowBounds(
     const { start, end } = etDayBounds(-1, now);
     return { start, end };
   }
+  const completed = COMPLETED_WINDOWS[window];
+  if (completed) return etPeriodBounds(completed, -1, now);
   return { start: leaderboardWindowStart(window, now), end: null };
 }
 
@@ -265,7 +296,7 @@ export function leaderboardPlayDateFilter(
   now = new Date(),
 ): LeaderboardPlayDateFilter | undefined {
   const { start, end } = leaderboardWindowBounds(window, now);
-  if (window === "1d" && start && end) {
+  if (start && end) {
     return {
       outcome: { in: ["WIN", "LOSS", "PUSH"] },
       OR: [
@@ -295,7 +326,7 @@ export function leaderboardParlayDateFilter(
   now = new Date(),
 ): LeaderboardParlayDateFilter | undefined {
   const { start, end } = leaderboardWindowBounds(window, now);
-  if (window === "1d" && start && end) {
+  if (start && end) {
     return {
       outcome: { in: ["WIN", "LOSS", "PUSH"] },
       OR: [

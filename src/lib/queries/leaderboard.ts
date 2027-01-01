@@ -3,8 +3,8 @@ import "server-only";
 import { cache } from "react";
 import type { Outcome } from "@prisma/client";
 
-import { etYmd } from "@/lib/et-day";
 import { cachedQuery } from "@/lib/cached-query";
+import { etYmd } from "@/lib/et-day";
 import { withTransientDatabaseRetry } from "@/lib/database-retry";
 import { prisma } from "@/lib/prisma";
 import {
@@ -44,6 +44,7 @@ import { parlayReportingSport } from "@/lib/parlay-sport";
 import {
   allTimeLegacyRecordWhere,
   carriedResultsFromLegacyRows,
+  completedYearLegacyRows,
   legacySnapshotCapturedAt,
   profileLegacyRecordWhere,
   getYtdLegacyBaseline,
@@ -303,17 +304,18 @@ function deriveForm(settled: Outcome[]): {
 }
 
 /**
- * Carried-over totals only apply to the all-time board. The trailing windows
+ * Carried-over totals only apply to the all-time board and to a completed
+ * year, which takes only that year's residual. The trailing windows
  * (7d/30d/90d) are about current form, and the legacy figures are a frozen
  * snapshot from the export date — folding them into a rolling window would
  * make a capper's "past 7 days" grow stale results it never earned that week.
  */
 function baselineFor(
-  p: ProfileRow,
+  rows: ProfileRow["legacyRecords"],
   applyBaseline: boolean,
 ): StatsBaseline | null {
   if (!applyBaseline) return null;
-  return statsBaselineFromLegacyRows(p.legacyRecords);
+  return statsBaselineFromLegacyRows(rows);
 }
 
 function summarize(
@@ -321,7 +323,10 @@ function summarize(
   applyBaseline: boolean,
   lifetimeGradedPositions?: LifetimeGradedByCapper,
   filterSport = "ALL",
+  /** Set on the YTD board: carry only an export dated inside this year. */
   ytdAt?: Date,
+  /** Set on the last-year board: carry only this year's legacy totals. */
+  completedYear?: number,
 ): CapperSummary | null {
   const username = p.user.username;
   if (!username) return null;
@@ -365,14 +370,17 @@ function summarize(
       }),
   ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
-  // Use the same export and overlap rule as the profile. The residual and
-  // previous years are retained solely for the lifetime sample on YTD.
+  // YTD uses the same export and overlap rule as the profile. A completed year
+  // takes only its own totals. Rows left out here still count toward the
+  // lifetime sample below.
   const snapshotRows = ytdAt
     ? ytdSnapshotRows(p.legacyRecords, ytdAt)
-    : p.legacyRecords;
+    : completedYear != null
+      ? completedYearLegacyRows(p.legacyRecords, completedYear)
+      : p.legacyRecords;
   const legacyBaseline = ytdAt
     ? getYtdLegacyBaseline(snapshotRows, ytdAt, filterSport)
-    : baselineFor(p, applyBaseline);
+    : baselineFor(snapshotRows, applyBaseline);
   const snapshotAt =
     applyBaseline || legacyBaseline
       ? legacySnapshotCapturedAt(snapshotRows)
@@ -636,14 +644,19 @@ async function loadLeaderboardResult(filters: LeaderboardFilters): Promise<{
     return { cappers: [], unranked: [], failed: true };
   }
 
+  const completedYear =
+    filters.window === "last-year"
+      ? Number(etYmd(now).slice(0, 4)) - 1
+      : undefined;
   const cappers = profiles
     .map((p) =>
       summarize(
         p,
-        filters.window === "all",
+        filters.window === "all" || completedYear != null,
         lifetimeGraded,
         filters.sport,
         filters.window === "year" ? now : undefined,
+        completedYear,
       ),
     )
     .filter((c): c is CapperSummary => c !== null);
@@ -686,9 +699,6 @@ export const getLeaderboardResult = cache(async function getLeaderboardResult(
 }> {
   const filters = { ...DEFAULT_FILTERS, ...options };
   const cacheKey = JSON.stringify({
-    etDay: ["1d", "year", "month"].includes(filters.window)
-      ? etYmd(new Date())
-      : undefined,
     sport: filters.sport,
     window: filters.window,
     sort: filters.sort,
@@ -697,6 +707,12 @@ export const getLeaderboardResult = cache(async function getLeaderboardResult(
     verifiedOnly: filters.verifiedOnly,
     search: filters.search,
     limit: filters.limit,
+    // Day and calendar scopes mean something different after Eastern midnight.
+    // Without the day in the key, the first read of a new day or month could
+    // be served the previous one.
+    ...(/^(all|\d{2,}d|7d)$/.test(filters.window)
+      ? {}
+      : { day: etYmd(new Date()) }),
   });
   return getCachedLeaderboardResult(cacheKey);
 });

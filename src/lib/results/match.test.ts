@@ -665,3 +665,19 @@ test("a shared nickname does not leave a spread or moneyline undecided", () => {
   // Nickname alone still names neither club — stays PENDING, never guessed.
   assert.equal(resolveOutcome(play("Spread", "Broncos -7"), [game]), null);
 });
+
+test("a college team total settles on the named school's own score", () => {
+  const game: SettledGame = {
+    ...TT_GAME,
+    sport: "NCAAB",
+    home: "North Carolina Tar Heels",
+    away: "North Carolina Central Eagles",
+    homeScore: 84,
+    awayScore: 61,
+  };
+  const grade = (selection: string) =>
+    resolveOutcome({ ...teamTotal(selection), sport: "NCAAB" }, [game]);
+  assert.equal(grade("North Carolina Tar Heels Over 82.5"), "WIN");
+  assert.equal(grade("North Carolina Central Eagles Over 62.5"), "LOSS");
+  assert.equal(grade("North Carolina Central Eagles Under 62.5"), "WIN");
+});

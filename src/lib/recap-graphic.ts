@@ -1,9 +1,24 @@
+import {
+  RANK_CARD_ALL_SPORTS,
+  RANK_CARD_TOP_N,
+  findPlacement,
+  placementFieldArc,
+  placementFieldShare,
+  placementId,
+  placementRankLabel,
+  placementScopeLabel,
+  rankCardCategoryHeadline,
+  rankCardWindowLabel,
+  sortPlacements,
+  type RankPlacement,
+} from "@/lib/rank-card";
 import { SCL_PUBLIC_DOMAIN, SCL_RECAP_PITCH } from "@/lib/brand";
 import { formatPct, formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import { recapPhotoUrl } from "@/lib/recap-artwork";
 import { OG, RECAP_CALENDAR as C } from "@/lib/og/tokens";
 import {
   RECAP_PERIOD_WINDOW,
+  resolveRecapPeriod,
   type RecapData,
   type RecapOptions,
   type RecapSummary,
@@ -54,7 +69,9 @@ export function recapProfileUrl(data: RecapData, o: RecapOptions) {
   if (!data.handle) return base;
   const url = `${base}/cappers/${encodeURIComponent(data.handle.replace(/^@/, ""))}`;
   const window =
-    o.kind === "calendar" ? undefined : RECAP_PERIOD_WINDOW[o.period];
+    o.kind === "calendar"
+      ? undefined
+      : RECAP_PERIOD_WINDOW[resolveRecapPeriod(o.period, data.today)];
   return window ? `${url}?window=${window}` : url;
 }
 
@@ -64,6 +81,27 @@ export function recapCaption(
   s: RecapSummary,
   sportLabel: string,
 ) {
+  // A rank card's caption is the standing, not the period: the figures on it
+  // come from the board, so repeating the recap's own window would describe
+  // a different scope from the graphic.
+  if (o.kind === "rank") {
+    const placement =
+      findPlacement(data.placements, o.placement) ??
+      sortPlacements(data.placements)[0];
+    if (placement) {
+      const facts = [
+        `${placementRankLabel(placement)} on the SCL leaderboard — ${data.name}`,
+        placementScopeLabel(placement),
+        `${formatRecord(placement.record.w, placement.record.l, placement.record.p)} W–L${placement.record.p ? "–P" : ""}`,
+        `${formatUnits(displayValue(placement.units, 2))} net, ${formatRoi(displayValue(placement.roi, 1))} ROI`,
+        `From ${placement.settled} settled ${placement.settled === 1 ? "pick" : "picks"}`,
+        s.coverage,
+      ].filter(Boolean);
+      return [facts.join("\n"), RECAP_PITCH, recapProfileUrl(data, o)].join(
+        "\n\n",
+      );
+    }
+  }
   const facts = [
     (o.kind === "picks" ? s.title + " pick log — " : s.title + " recap — ") +
       data.name,
@@ -96,6 +134,15 @@ export async function renderRecap(
 ) {
   const calendar = o.kind === "calendar";
   const picks = o.kind === "picks";
+  // A rank card falls back to the best standing the capper has when the
+  // chosen one is gone - a placement can lapse between opening the studio
+  // and exporting, because the board moves under it.
+  const placement =
+    o.kind === "rank"
+      ? (findPlacement(data.placements, o.placement) ??
+        sortPlacements(data.placements)[0])
+      : undefined;
+  const rank = o.kind === "rank" && placement !== undefined;
   const photoUrl = recapPhotoUrl(o.sport, o.visible.sport),
     neutral = recapPhotoUrl("", false);
   let artworkFallback = false;
@@ -106,7 +153,7 @@ export async function renderRecap(
    * way the month calendar does.
    */
   const artwork =
-    calendar || picks
+    calendar || picks || rank
       ? undefined
       : load(photoUrl).catch(() => {
           artworkFallback = true;
@@ -143,7 +190,18 @@ export async function renderRecap(
     });
   if (o.visible.roi)
     fields.push({ label: "ROI", value: formatRoi(roi), numeric: roi });
-  if (picks) drawPicks(design, data, logo, s, sport, fields, o);
+  if (rank && placement)
+    drawRank(
+      design,
+      data,
+      logo,
+      placement,
+      sortPlacements(data.placements).filter(
+        (p) => placementId(p) !== placementId(placement),
+      ),
+      rankFields(placement),
+    );
+  else if (picks) drawPicks(design, data, logo, s, sport, fields, o);
   else if (calendar) drawCalendar(design, data, logo, s, sport, fields, o);
   else {
     const start = size(424, 527, 800),
@@ -595,6 +653,305 @@ function pickDateLabel(date: string): string {
     .format(new Date(date + "T12:00:00Z"))
     .toUpperCase();
 }
+/*
+ * The rank card. Flat like the calendar and the pick log: the claim is one
+ * big number, and photography behind it buys nothing.
+ *
+ * Three things always appear together, because a rank without them is a
+ * boast rather than a fact: the place, the size of the field it was taken
+ * from ("of 112"), and the sample behind it. The sample matters most here -
+ * the publishable floor is 10 settled picks, so a win-rate rank can rest on
+ * ten results and the reader is entitled to see that.
+ */
+/*
+ * The place, drawn as a dial.
+ *
+ * The first cut set the numeral alone in the middle of a field three times
+ * its height and left the rest flat black: the claim was the dullest thing
+ * on a card whose only job is to carry it. The arc is not ornament - it is
+ * the two numbers already printed, rank and pool, drawn to scale, so #1 of
+ * 43 closes the ring and #19 of 24 visibly does not. It fills with the
+ * pink->blue brand ramp, the one gradient the design contract allows.
+ */
+function rankDial(
+  design: RecapDesign,
+  cx: number,
+  cy: number,
+  radius: number,
+  placement: RankPlacement,
+) {
+  const { x, ramp, txt } = design;
+  // Everything inside scales off the radius. Fixed type in a ring that
+  // resizes per format left the numeral swimming in the middle of the
+  // dial on portrait and crowding it on square.
+  const band = Math.round(radius * 0.088);
+  x.save();
+  // Two hairline halos give the dial an edge to sit against; a lone thin
+  // ring reads as a stray stroke on a flat field.
+  for (const [i, tint] of [OG.line, OG.line + "80"].entries()) {
+    x.beginPath();
+    x.arc(cx, cy, radius + band / 2 + radius * 0.07 * (i + 1), 0, Math.PI * 2);
+    x.lineWidth = 1.4;
+    x.strokeStyle = tint;
+    x.stroke();
+  }
+  x.beginPath();
+  x.arc(cx, cy, radius, 0, Math.PI * 2);
+  x.lineWidth = band;
+  x.strokeStyle = OG.line;
+  x.stroke();
+  const arc = placementFieldArc(placement);
+  if (arc > 0) {
+    x.beginPath();
+    // From twelve o'clock, clockwise - the direction a position is read.
+    x.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + arc * Math.PI * 2);
+    x.lineWidth = band;
+    x.lineCap = "round";
+    x.strokeStyle = ramp(cx - radius, cx + radius);
+    x.stroke();
+  }
+  x.restore();
+
+  const inner = radius * 2 - band * 2 - radius * 0.2;
+  txt(
+    "#" + placement.rank,
+    cx,
+    cy - radius * 0.09,
+    radius * 0.82,
+    OG.text,
+    "display",
+    700,
+    "center",
+    inner,
+  );
+  // The pool rides under the number inside the ring, so the whole claim -
+  // place, field, direction - resolves in one fixation instead of three.
+  txt(
+    "OF " + placement.pool + " RANKED",
+    cx,
+    cy + radius * 0.33,
+    Math.min(radius * 0.145, 28),
+    OG.mutedData,
+    "ui",
+    700,
+    "center",
+    inner,
+    2,
+  );
+}
+
+function drawRank(
+  design: RecapDesign,
+  data: RecapData,
+  logo: RecapImage | null,
+  placement: RankPlacement,
+  others: RankPlacement[],
+  fields: Metric[],
+) {
+  const { size, txt, begin, foot, identity, metrics, rect, ramp } = design;
+  const side = size(74, 88, 109);
+  const perSport =
+    placement.sport !== RANK_CARD_ALL_SPORTS ? placement.sport : "";
+  const head = begin + size(30, 38, 48);
+  txt(
+    [perSport, "SCL LEADERBOARD"].filter(Boolean).join(" / "),
+    57,
+    head,
+    size(22, 24, 28),
+    OG.pinkText,
+    "ui",
+    700,
+    "left",
+    520,
+    3,
+  );
+  // Identity rides the eyebrow line, which frees the whole middle of the
+  // card for the place. The other cards fill that space with artwork, a
+  // grid or a table; this one has only the claim, so the claim gets it.
+  identity(data, logo, head, side, size(32, 37, 41), size(22, 23, 26), true);
+
+  const summaryH = fields.length ? size(101, 138, 195) : 0,
+    bottom = foot - size(15, 30, 60),
+    summaryY = bottom - summaryH;
+  const top = head + side / 2 + size(26, 34, 44);
+  const extras = others.slice(0, 3);
+  const rowH = size(46, 50, 56),
+    rowGap = size(8, 9, 10);
+  const extrasH = extras.length
+    ? size(30, 34, 38) + extras.length * (rowH + rowGap) + size(16, 18, 22)
+    : 0;
+
+  // The place sits on the same panel the metric strip uses - ink, hairline
+  // edge, brand bar across the top - so the card reads as stacked surfaces
+  // rather than one number adrift in black.
+  const plateY = top,
+    plateH = summaryY - top - extrasH - size(12, 16, 20);
+  rect(56, plateY, 968, plateH, OG.ink900 + "fa", 18, OG.line);
+  rect(76, plateY, 928, 4, ramp(76, 1004));
+
+  /*
+   * The block is centred in the plate, not pinned to its edges. Anchoring
+   * the category to the top and the scope to the bottom left a void either
+   * side of the dial on every format, which is the emptiness this card was
+   * redrawn to get rid of.
+   */
+  const share = placementFieldShare(placement);
+  const catH = size(30, 34, 40),
+    shareH = share == null ? 0 : size(22, 24, 27),
+    scopeH = size(21, 23, 26);
+  const gapCat = size(28, 32, 38),
+    gapShare = size(34, 40, 46),
+    gapScope = size(26, 30, 34);
+  const spare =
+    plateH -
+    size(40, 46, 54) * 2 -
+    catH -
+    gapCat -
+    (share == null ? 0 : gapShare + shareH) -
+    gapScope -
+    scopeH;
+  const radius = Math.max(
+    size(94, 104, 116),
+    Math.min(spare / 2, size(168, 188, 212)),
+  );
+  const blockH =
+    catH +
+    gapCat +
+    radius * 2 +
+    (share == null ? 0 : gapShare + shareH) +
+    gapScope +
+    scopeH;
+  let cursor = plateY + (plateH - blockH) / 2;
+  txt(
+    rankCardCategoryHeadline(placement.category),
+    540,
+    cursor + catH / 2,
+    catH,
+    OG.text,
+    "display",
+    700,
+    "center",
+    880,
+  );
+  cursor += catH + gapCat;
+  const cy = cursor + radius;
+  rankDial(design, 540, cy, radius, placement);
+  cursor += radius * 2;
+  if (share != null) {
+    cursor += gapShare;
+    txt(
+      "TOP " + share + "% OF THE FIELD",
+      540,
+      cursor + shareH / 2,
+      shareH,
+      OG.pinkText,
+      "ui",
+      700,
+      "center",
+      880,
+      2,
+    );
+    cursor += shareH;
+  }
+  cursor += gapScope;
+  txt(
+    [perSport, rankCardWindowLabel(placement.window).toUpperCase()]
+      .filter(Boolean)
+      .join(" · "),
+    540,
+    cursor + scopeH / 2,
+    scopeH,
+    OG.mutedData,
+    "ui",
+    700,
+    "center",
+    880,
+    2,
+  );
+
+  // Everywhere else the capper also places. Listing them is honest in both
+  // directions: it shows the full set of claims rather than one cherry, and
+  // it makes the chosen card's scope obviously one of several. Each gets a
+  // cell of its own - as bare rows they read as a log, not as credentials.
+  if (extras.length) {
+    const listTop = summaryY - extrasH + size(6, 8, 10);
+    txt(
+      "ALSO TOP " + RANK_CARD_TOP_N,
+      56,
+      listTop,
+      size(18, 20, 22),
+      OG.mutedData,
+      "ui",
+      700,
+      "left",
+      400,
+      2,
+    );
+    extras.forEach((extra, i) => {
+      const y = listTop + size(26, 30, 34) + i * (rowH + rowGap);
+      rect(56, y, 968, rowH, OG.ink700, 12);
+      rect(74, y + rowH / 2 - size(11, 12, 13), 4, size(22, 24, 26), OG.pink);
+      txt(
+        placementRankLabel(extra),
+        96,
+        y + rowH / 2,
+        size(23, 25, 28),
+        OG.text,
+        "data",
+        700,
+        "left",
+        260,
+      );
+      txt(
+        placementScopeLabel(extra),
+        994,
+        y + rowH / 2,
+        size(21, 23, 25),
+        OG.mutedData,
+        "ui",
+        600,
+        "right",
+        620,
+      );
+    });
+  }
+  metrics(fields, summaryY, summaryH, 4, size(38, 46, 50));
+}
+
+/*
+ * The four figures under a rank, all from the same board row.
+ *
+ * None of these come from the recap's own period. A placement is a line on
+ * one board - "ROI, NBA, past 30 days" - and mixing in a career record would
+ * make the card claim a career rank by juxtaposition. The ranked value leads,
+ * then the sample: the publishable floor is 10 settled picks, so "#3 in win
+ * rate" can stand on ten results, and a card that hid that would claim more
+ * than the board does.
+ */
+function rankFields(placement: RankPlacement): Metric[] {
+  const { w, l, p } = placement.record;
+  const units = displayValue(placement.units, 2);
+  const value =
+    placement.category === "units"
+      ? formatUnits(units)
+      : placement.category === "roi"
+        ? formatRoi(displayValue(placement.roi, 1))
+        : formatPct(placement.winPct);
+  return [
+    {
+      label: rankCardCategoryHeadline(placement.category),
+      value,
+      numeric: placement.category === "winPct" ? undefined : placement.value,
+    },
+    { label: "SETTLED PICKS", value: String(placement.settled) },
+    {
+      label: p ? "RECORD \u00b7 W\u2013L\u2013P" : "RECORD \u00b7 W\u2013L",
+      value: formatRecord(w, l, p),
+    },
+    { label: "NET UNITS", value: formatUnits(units), numeric: units },
+  ];
+}
+
 export function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(

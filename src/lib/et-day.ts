@@ -99,3 +99,78 @@ export function etYearStart(now = new Date()): Date {
 export function etMonthStart(now = new Date()): Date {
   return startOfEtYmd(etYmd(now).slice(0, 7) + "-01");
 }
+
+/** First day (`YYYY-MM-DD`) of a calendar period on the Eastern clock. */
+export type EtPeriod = "month" | "quarter" | "year";
+
+function periodStartYmd(ymd: string, period: EtPeriod, offset: number): string {
+  const [year, month] = ymd.split("-").map(Number);
+  const size = period === "month" ? 1 : period === "quarter" ? 3 : 12;
+  const first = Math.floor((month - 1) / size) * size + offset * size;
+  return new Date(Date.UTC(year, first, 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * First and last calendar day of the month, quarter or year holding `ymd`.
+ * `offset` -1 is the period before it, which is always complete.
+ */
+export function etPeriodDays(
+  ymd: string,
+  period: EtPeriod,
+  offset = 0,
+): { first: string; last: string } {
+  const next = new Date(
+    periodStartYmd(ymd, period, offset + 1) + "T00:00:00Z",
+  ).getTime();
+  return {
+    first: periodStartYmd(ymd, period, offset),
+    last: new Date(next - 86_400_000).toISOString().slice(0, 10),
+  };
+}
+
+/** Inclusive start / exclusive end of an Eastern calendar period. */
+export function etPeriodBounds(
+  period: EtPeriod,
+  offset = 0,
+  now = new Date(),
+): { start: Date; end: Date } {
+  const today = etYmd(now);
+  return {
+    start: startOfEtYmd(periodStartYmd(today, period, offset)),
+    end: startOfEtYmd(periodStartYmd(today, period, offset + 1)),
+  };
+}
+
+const ET_WALL_CLOCK = new Intl.DateTimeFormat("en-CA", {
+  timeZone: ET,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** An instant as a `datetime-local` value on the Eastern clock. */
+export function toEtInput(date: Date): string {
+  const parts = ET_WALL_CLOCK.formatToParts(date);
+  const read = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${read("year")}-${read("month")}-${read("day")}T${read("hour")}:${read("minute")}`;
+}
+
+/**
+ * The instant a `datetime-local` value names when it is read as Eastern time.
+ *
+ * Null when the value is malformed, or names a time that does not exist (the
+ * hour skipped each March). In the repeated hour each November the first
+ * occurrence wins.
+ */
+export function fromEtInput(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  for (const offset of ["-04:00", "-05:00"]) {
+    const candidate = new Date(`${value}:00${offset}`);
+    if (Number.isNaN(candidate.getTime())) return null;
+    if (toEtInput(candidate) === value) return candidate;
+  }
+  return null;
+}

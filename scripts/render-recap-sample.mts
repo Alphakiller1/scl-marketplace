@@ -90,6 +90,34 @@ const cap: RecapData = {
   career: computeCapperStats(positions),
   hasLegacy: false,
   careerBySport: [],
+  placements: [
+    {
+      category: "roi",
+      window: "30d",
+      sport: "ALL",
+      rank: 7,
+      pool: 112,
+      value: 22.4,
+      settled: 48,
+      record: { w: 30, l: 17, p: 1 },
+      units: 18.52,
+      roi: 22.4,
+      winPct: 63.8,
+    },
+    {
+      category: "winPct",
+      window: "all",
+      sport: "NBA",
+      rank: 14,
+      pool: 86,
+      value: 58.1,
+      settled: 212,
+      record: { w: 119, l: 86, p: 7 },
+      units: 24.1,
+      roi: 11.2,
+      winPct: 58.1,
+    },
+  ],
 };
 const rows: AdminRecapRow[] = names.map((name, i) => ({
   rank: i + 1,
@@ -136,6 +164,15 @@ for (const format of ADMIN_RECAP_FORMATS) {
       result.png,
     );
   }
+  {
+    const options = {
+      ...defaultRecapOptions(today),
+      kind: "rank" as const,
+      format,
+    };
+    const result = await renderRecapServer(cap, options, "NBA", offline);
+    await writeFile(join(output, "rank-" + format + ".png"), result.png);
+  }
   for (const kind of ["performance", "calendar", "picks"] as const) {
     const options = {
       ...defaultRecapOptions(today),
@@ -163,4 +200,4 @@ for (const format of ADMIN_RECAP_FORMATS) {
     }
   }
 }
-console.log("Rendered 30 sample PNGs in " + output);
+console.log("Rendered 33 sample PNGs in " + output);

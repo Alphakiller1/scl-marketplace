@@ -26,6 +26,7 @@ import { Card } from "@/components/ui/card";
 import { creditLimitState } from "@/lib/odds-control";
 import { activeConfiguration } from "@/lib/odds-control-configuration";
 import { formatEasternDateTime } from "@/lib/odds-control-reporting";
+import { nextOddsCreditResetAt } from "@/lib/odds-provider-balance";
 import {
   getLeaguePickDemand,
   getOddsCreditDashboard,
@@ -425,7 +426,7 @@ export default async function AdminOddsPage() {
                     data.summary.provider.capacity != null
                       ? ` · ${credits(data.summary.provider.capacity)} observed capacity`
                       : ""
-                  }`,
+                  } · Refills ${formatEasternDateTime(nextOddsCreditResetAt())}, not on the payment date`,
                 },
                 {
                   label: "Provider checked",

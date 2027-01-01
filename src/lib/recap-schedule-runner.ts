@@ -1,7 +1,10 @@
 import "server-only";
 
 import {
+  adminRecapCaptions,
   etMinuteOfDay,
+  resolveAdminRecapOptions,
+  scheduleCaptionX,
   scheduleIsDue,
   scheduleRows,
   type AdminRecapSchedule,
@@ -104,10 +107,16 @@ async function skipUnconfigured(
 }
 
 async function runOne(
-  schedule: RecapScheduleRecord,
+  stored: RecapScheduleRecord,
   etDay: string,
   now: Date,
 ): Promise<RecapScheduleOutcome> {
+  // Resolved once, so the board, the graphic, the caption and its link all
+  // name the same period on the first day of a month, quarter or year.
+  const schedule = {
+    ...stored,
+    options: resolveAdminRecapOptions(stored.options, etDay),
+  };
   const base = { scheduleId: schedule.id, name: schedule.name };
   try {
     const payload = await getAdminRecapPayload({
@@ -122,25 +131,35 @@ async function runOne(
     const count =
       schedule.options.kind === "honors" ? honors.length : rows.length;
 
+    const label =
+      schedule.options.sport === "ALL"
+        ? "All sports"
+        : sportLabel(schedule.options.sport);
+    const data = {
+      today: payload.today,
+      rows,
+      honors,
+      honorsPeriodLabel: payload.honorsPeriodLabel,
+    };
+    const generated = adminRecapCaptions(
+      data,
+      schedule.options,
+      label,
+      now,
+      schedule.includeLink,
+    );
+
     const plan = {
       scheduleId: schedule.id,
       name: schedule.name,
       studioPath: recapStudioPath(schedule),
-      captionInstagram: schedule.captionInstagram,
-      captionX: schedule.captionX,
+      captionInstagram: schedule.captionInstagram.trim() || generated.instagram,
+      captionX: scheduleCaptionX(schedule, generated.x),
       rowCount: count,
       render: {
-        data: {
-          today: payload.today,
-          rows,
-          honors,
-          honorsPeriodLabel: payload.honorsPeriodLabel,
-        },
+        data,
         options: schedule.options,
-        sportLabel:
-          schedule.options.sport === "ALL"
-            ? "All sports"
-            : sportLabel(schedule.options.sport),
+        sportLabel: label,
       },
     };
 

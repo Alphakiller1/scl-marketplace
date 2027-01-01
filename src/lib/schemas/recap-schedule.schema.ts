@@ -4,8 +4,11 @@ import {
   ADMIN_RECAP_FORMATS,
   ADMIN_RECAP_KINDS,
   SCHEDULE_CADENCES,
+  SCHEDULE_MAX_DAY_OF_MONTH,
   X_CAPTION_LIMIT,
+  scheduleCaptionX,
   xCaptionLength,
+  type AdminRecapOptions,
 } from "@/lib/admin-recaps";
 import { LEADERBOARD_WINDOWS } from "@/lib/leaderboard";
 import { SPORT_KEYS } from "@/lib/constants";
@@ -36,6 +39,12 @@ export const recapScheduleInputSchema = z
     active: z.boolean(),
     cadence: z.enum(SCHEDULE_CADENCES),
     weekday: z.number().int().min(0).max(6),
+    dayOfMonth: z
+      .number()
+      .int()
+      .min(1)
+      .max(SCHEDULE_MAX_DAY_OF_MONTH)
+      .default(1),
     /** `HH:MM` Eastern, as the time input produces it. */
     time: z.string().regex(/^\d{2}:\d{2}$/, "Choose a posting time."),
     startsOn: z.string().trim().default(""),
@@ -44,6 +53,8 @@ export const recapScheduleInputSchema = z
     captionInstagram: z.string().max(2200).default(""),
     captionX: z.string().max(2000).default(""),
     positiveOnly: z.boolean(),
+    /** Whether the caption carries the leaderboard link ($0.20 vs $0.015). */
+    includeLink: z.boolean().default(true),
   })
   .superRefine((value, context) => {
     for (const field of ["startsOn", "endsOn"] as const) {
@@ -70,11 +81,19 @@ export const recapScheduleInputSchema = z
     }
     // Refuse a caption X would truncate at post time rather than discover it
     // when nobody is watching: a cut-off caption posts a half sentence.
-    if (xCaptionLength(value.captionX) > X_CAPTION_LIMIT) {
+    // Measured with the link the toggle will append.
+    const length = xCaptionLength(
+      scheduleCaptionX({
+        captionX: value.captionX,
+        includeLink: value.includeLink,
+        options: value.options as AdminRecapOptions,
+      }),
+    );
+    if (length > X_CAPTION_LIMIT) {
       context.addIssue({
         code: "custom",
         path: ["captionX"],
-        message: `The X caption is ${xCaptionLength(value.captionX)} characters. X allows ${X_CAPTION_LIMIT}.`,
+        message: `The X caption is ${length} characters with any link counted. X allows ${X_CAPTION_LIMIT}.`,
       });
     }
   });

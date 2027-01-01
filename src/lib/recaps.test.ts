@@ -8,6 +8,7 @@ import {
   RECAP_CALENDAR_DAY_LIMIT,
   recapPickCount,
   recapRange,
+  type RecapOptions,
   RECAP_PICK_MINIMUM,
   summarizeRecap,
   type RecapData,
@@ -76,6 +77,7 @@ const data: RecapData = {
     },
   ],
   hasLegacy: true,
+  placements: [],
 };
 test("recap windows use completed ET days across month, year and leap boundaries", () => {
   const o = defaultRecapOptions(data.today);
@@ -314,9 +316,9 @@ test("legacy receipts with no fixture date retain their log date; single-sport p
 
 test("YTD includes January 1 and an in-progress calendar counts only dates through today", () => {
   const options = defaultRecapOptions(data.today);
-  assert.deepEqual(recapRange({ ...options, period: "ytd" }, "2027-01-01"), [
+  assert.deepEqual(recapRange({ ...options, period: "ytd" }, "2027-01-02"), [
     "2027-01-01",
-    "2027-01-01",
+    "2027-01-02",
   ]);
   assert.throws(
     () =>
@@ -555,4 +557,41 @@ test("a calendar span numbers its days from their own months", () => {
     ).title,
     "November 2026",
   );
+});
+
+test("monthly and quarterly periods, and what they cover on their first day", () => {
+  const o = defaultRecapOptions("2027-02-15");
+  const range = (period: RecapOptions["period"], today: string) =>
+    recapRange({ ...o, period }, today);
+  assert.deepEqual(range("month", "2027-02-15"), ["2027-02-01", "2027-02-15"]);
+  assert.deepEqual(range("last-month", "2027-03-15"), [
+    "2027-02-01",
+    "2027-02-28",
+  ]);
+  assert.deepEqual(range("quarter", "2027-02-15"), [
+    "2027-01-01",
+    "2027-02-15",
+  ]);
+  assert.deepEqual(range("last-quarter", "2027-02-15"), [
+    "2026-10-01",
+    "2026-12-31",
+  ]);
+  assert.deepEqual(range("last-year", "2027-02-15"), [
+    "2026-01-01",
+    "2026-12-31",
+  ]);
+  // January 1: nothing of the new period is complete, so each one reports
+  // the period that just ended.
+  assert.deepEqual(range("ytd", "2027-01-01"), ["2026-01-01", "2026-12-31"]);
+  assert.deepEqual(range("quarter", "2027-01-01"), [
+    "2026-10-01",
+    "2026-12-31",
+  ]);
+  assert.deepEqual(range("month", "2027-01-01"), ["2026-12-01", "2026-12-31"]);
+  const summary = summarizeRecap(
+    { ...data, today: "2027-01-01" },
+    { ...o, period: "ytd" },
+  );
+  assert.equal(summary.title, "Last year");
+  assert(summary.stats.settled > 0);
 });

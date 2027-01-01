@@ -15,6 +15,8 @@ import {
 import { parlayReportingSport } from "@/lib/parlay-sport";
 import { recapDay, type RecapData } from "@/lib/recaps";
 import { buildRecapPositions } from "@/lib/recap-positions";
+import { getRankPlacements } from "@/lib/queries/rank-card";
+import { RANK_CARD_MIN_PICKS } from "@/lib/rank-card";
 
 /** Called only after the capper layout/session gate. Only this user's aggregates leave the server. */
 export async function getRecapData(userId: string): Promise<RecapData> {
@@ -50,8 +52,16 @@ export async function getRecapData(userId: string): Promise<RecapData> {
       stakedUnits: row.unitsRisked,
     }),
   }));
+  // Only sports the capper could actually place in are worth a board read:
+  // below the floor the placement is unpublishable whatever the rank. This
+  // is what keeps the rank lookup to a handful of cached queries rather
+  // than one per sport on the platform.
+  const rankableSports = careerBySport
+    .filter((row) => row.stats.settled >= RANK_CARD_MIN_PICKS)
+    .map((row) => row.sport);
   // Match the live profile after a rename, including on exported graphics.
   const handle = bareHandle(profile?.user.username) ?? "";
+  const { placements } = await getRankPlacements(handle, rankableSports);
   return {
     userId,
     name: handle || "SCL capper",
@@ -62,5 +72,6 @@ export async function getRecapData(userId: string): Promise<RecapData> {
     career: computeCapperStats(entries, legacy.baseline),
     careerBySport,
     hasLegacy: !!legacy.baseline || legacy.bySport.length > 0,
+    placements,
   };
 }

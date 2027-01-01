@@ -22,6 +22,7 @@ import {
   adminRecapCaptions,
   adminRecapHeadline,
   adminRecapRangeLabel,
+  resolveAdminRecapOptions,
   scheduleRows,
   xCaptionLength,
   type AdminRecapData,
@@ -84,9 +85,14 @@ export function AdminRecapStudio({
   initialPositiveOnly: boolean;
   liveBoard?: boolean;
 }) {
-  const [options, setOptions] = useState(initialOptions);
+  /** What the pickers say. `options` is what that means today. */
+  const [selected, setOptions] = useState(initialOptions);
   const [positiveOnly, setPositiveOnly] = useState(initialPositiveOnly);
   const [data, setData] = useState(initial);
+  const options = useMemo(
+    () => resolveAdminRecapOptions(selected, data.today),
+    [selected, data.today],
+  );
   const [loadError, setLoadError] = useState("");
   const [podiumIndex, setPodiumIndex] = useState(0);
   const [renderedKey, setRenderedKey] = useState("");
@@ -301,7 +307,7 @@ export function AdminRecapStudio({
               <select
                 id="admin-recap-window"
                 className={field}
-                value={options.window}
+                value={selected.window}
                 onChange={(e) =>
                   update({ window: e.target.value as LeaderboardWindow })
                 }
@@ -313,6 +319,12 @@ export function AdminRecapStudio({
                 ))}
               </select>
               <p className="text-muted-foreground text-sm">{range}</p>
+              {options.window !== selected.window ? (
+                <p className="text-muted-foreground text-sm">
+                  This period started today and has no completed days yet, so
+                  the recap covers the one that just ended.
+                </p>
+              ) : null}
             </div>
           )}
 

@@ -93,6 +93,12 @@ test("NCAAB launches with standard lines and the two expanded ladders", () => {
       markets: ["alternate_spreads", "alternate_totals"],
     },
     {
+      id: "team-totals",
+      label: "Team totals",
+      description: "Featured and alternate team-total ladders.",
+      markets: ["team_totals", "alternate_team_totals"],
+    },
+    {
       id: "period-lines",
       label: "Period and half lines",
       description: "First innings, first half, and other supported segments.",
@@ -117,10 +123,22 @@ test("NCAAB launches with standard lines and the two expanded ladders", () => {
   assert.deepEqual(defaults.expandedMarkets, [
     "alternate_spreads",
     "alternate_totals",
+    "team_totals",
     "h2h_h1",
     "spreads_h1",
     "totals_h1",
   ]);
+  // Production's per-run limit is 1,200. A default that reserves more is
+  // refused before it buys anything, which darkens every college market.
+  assert.ok(
+    estimatedRunCredits({
+      sport: "NCAAB",
+      tier: "expanded",
+      markets: defaults.expandedMarkets,
+      leagues: [],
+      maxEventsPerRun: defaults.maxEventsPerRun,
+    }) <= 1_200,
+  );
 });
 
 test("NFL dashboard exposes opt-in alt lines and team totals off by default", () => {

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { probeOddsProviderBalance } from "@/lib/odds-provider-balance";
+import {
+  nextOddsCreditResetAt,
+  probeOddsProviderBalance,
+} from "@/lib/odds-provider-balance";
 
 function quotaResponse(remaining: number, used: number): Response {
   return new Response("[]", {
@@ -78,4 +81,11 @@ test("missing provider keys produce an unavailable balance", async () => {
   assert.equal(result.configuredKeys, 0);
   assert.equal(result.complete, false);
   assert.equal(result.remaining, null);
+});
+
+test("monthly credits refill on the 1st in UTC, whatever day the plan bills", () => {
+  const next = (iso: string) => nextOddsCreditResetAt(new Date(iso));
+  assert.equal(next("2026-12-25T18:00:00Z"), "2027-01-01T00:00:00.000Z");
+  assert.equal(next("2026-12-31T23:59:59Z"), "2027-01-01T00:00:00.000Z");
+  assert.equal(next("2027-01-01T00:00:00Z"), "2027-02-01T00:00:00.000Z");
 });

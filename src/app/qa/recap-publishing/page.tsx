@@ -5,6 +5,7 @@ import {
   AdminRecapSchedules,
   type RecapScheduleRow,
 } from "@/components/scl/admin-recap-schedules";
+import { AdminSocialPosts } from "@/components/scl/admin-social-posts";
 import { defaultAdminRecapOptions } from "@/lib/admin-recaps";
 import { etYmd } from "@/lib/et-day";
 import type { RecapPublishingStatus } from "@/lib/queries/recap-publishing";
@@ -89,6 +90,7 @@ const SCHEDULES: RecapScheduleRow[] = [
     active: true,
     cadence: "daily",
     weekday: 1,
+    dayOfMonth: 1,
     minuteOfDayEt: 510,
     startsOn: null,
     endsOn: null,
@@ -96,6 +98,7 @@ const SCHEDULES: RecapScheduleRow[] = [
     captionInstagram: "",
     captionX: "",
     positiveOnly: true,
+    includeLink: true,
     lastPostedAt: null,
     lastPostedDay: etYmd(new Date()),
     lastError: "Posted.",
@@ -106,6 +109,7 @@ const SCHEDULES: RecapScheduleRow[] = [
     active: false,
     cadence: "weekly",
     weekday: 1,
+    dayOfMonth: 1,
     minuteOfDayEt: 1140,
     startsOn: null,
     endsOn: null,
@@ -113,6 +117,7 @@ const SCHEDULES: RecapScheduleRow[] = [
     captionInstagram: "",
     captionX: "",
     positiveOnly: true,
+    includeLink: true,
     lastPostedAt: null,
     lastPostedDay: null,
     lastError:
@@ -162,6 +167,30 @@ export default async function RecapPublishingQaPage({
           schedules={SCHEDULES}
           storageReady
           publishingReady={false}
+        />
+      </div>
+      <div className="space-y-2">
+        <p className="text-muted-foreground text-sm font-semibold">
+          8 — Ad-hoc posts
+        </p>
+        <AdminSocialPosts
+          storageReady
+          posts={[
+            {
+              id: "qa-post",
+              name: "New Year promo",
+              caption: "Happy New Year from SCL",
+              includeLink: false,
+              imageUrl: null,
+              imageType: null,
+              scheduledAt: "2027-01-02T00:30:00.000Z",
+              status: "PENDING",
+              postedAt: null,
+              postUrl: null,
+              attempts: 0,
+              lastError: null,
+            },
+          ]}
         />
       </div>
     </div>

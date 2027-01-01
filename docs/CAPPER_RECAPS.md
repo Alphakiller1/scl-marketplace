@@ -34,10 +34,11 @@ The browser and server use the same Canvas2D drawing code. `recap-design.ts` own
 - **Performance.** The sport and period sit above the headline, with exact dates for custom ranges. One undistorted, bottom-anchored photo frames the capper and a shared plate for Record, Net Units, Win Rate and ROI. The visible fields reflow as columns or a grid. A hidden sport also hides win rate.
 - **Pick log.** The positions behind the record, one per row: date, pick, result mark, net units. It draws flat rather than over artwork - a dense table of small type on a stadium photo costs legibility and buys nothing. One type size across the whole table; a pick too wide for its column is cut with an ellipsis rather than fitted down, because rows that each pick their own size read as a mistake. The summary plate carries four columns here (Record, Net Units, Win Rate, ROI), not the calendar's three. The strip states the window's totals while the table lists a slice of it, so the card names its own count above the table and the caption repeats it.
 - **Calendar.** Month and year share a line; a span headline is the date range instead, set smaller because a range at the month's size would be fitted down until it no longer read as the headline. A cell is placed by its position in the span, never by its day number - numbers repeat across a month boundary, and indexing on them stacked the second month on the first and left the rest of the grid empty. A wide identity moves below the month. Each day occupies one of seven columns across four to six weeks. Reserve space for Record, Net Units and ROI before dividing the remaining height into rows. A color key appears only when the last week has room.
+- **Leaderboard rank.** A capper publishing where they stand. The place is a **dial**: a ring filled to the share of the field finishing at or below the capper, so #1 of 43 closes it and #20 of 240 visibly does not. The arc is not ornament - it is the rank and the pool, both already printed, drawn to scale, and it fills in the brand ramp. The place sits inside the ring with the pool under it ("OF 112 RANKED"), the category above, the board window below, and the share spelled out ("TOP 7% OF THE FIELD") so the arc and the words cannot disagree. That share is **rounded up** - 6.25% prints as 7% - and is withheld entirely below a pool of `RANK_CARD_MIN_POOL_FOR_SHARE`, because "top 50% of six" is noise dressed as evidence. Three things always appear together, because a rank without them is a boast rather than a fact - the place, the pool, and the settled sample. Every figure in the summary plate comes from that one board row, never from the recap’s own period: a 30-day rank beside a career record would claim a career rank by juxtaposition. Any other standing the capper holds is listed under **Also top 20**, each in its own cell, which shows the full set of honest claims instead of one cherry.
 - **Identity.** Show the current profile handle once, even after a rename. Match the logo aspect up to 2.4:1 with constant plate area and a shared baseline. Missing images fall back to initials and a hue derived from the capper name.
 - **Footer.** Keep the claim and URL together above the disclaimer. Use a drawn check for verified results, neutral wording for incomplete verification and the source label for imported career totals. Capture files already saved by users keep their original pixels.
 
-Generate the full set of synthetic examples locally from the repository root. This command writes 30 PNGs to `tmp/recap-samples/` by default. An optional directory argument overrides the destination.
+Generate the full set of synthetic examples locally from the repository root. This command writes 33 PNGs to `tmp/recap-samples/` by default. An optional directory argument overrides the destination.
 
 ```sh
 npx tsx --tsconfig scripts/tsconfig.scripts.json scripts/render-recap-sample.mts
@@ -48,9 +49,46 @@ npx tsx --tsconfig scripts/tsconfig.scripts.json scripts/render-recap-sample.mts
 The caption is three blocks separated by blank lines: the facts (title, window, sport, and whichever of record / units / ROI are switched on), the pitch, then the link.
 
 - The pitch is fixed owner copy: _Track your picks, build your record, get discovered, and find cappers with verified results - all with Sports Cappers Leaderboard._
-- The link carries the recap's own window, e.g. `/cappers/<handle>?window=30d`. Before this the caption linked to the bare profile, which opens on the capper's best-qualifying scope - so a reader following a 30-day recap could land on an all-time page and see different numbers. `RECAP_PERIOD_WINDOW` maps each recap period onto a `ProfilePerfWindow`; custom and calendar recaps have no equivalent profile scope and link bare.
+- The link carries the recap's own window, e.g. `/cappers/<handle>?window=30d`. Before this the caption linked to the bare profile, which opens on the capper's best-qualifying scope - so a reader following a 30-day recap could land on an all-time page and see different numbers. `RECAP_PERIOD_WINDOW` maps each recap period onto a `ProfilePerfWindow`; custom, monthly, quarterly, last-year and calendar recaps have no equivalent profile scope and link bare. On the first day of a month, quarter or year, that period reports the one that just ended (`resolveRecapPeriod`).
 - `/cappers/<handle>` reads `?window=` as `EvidenceBrief`'s opening scope, ignoring anything unrecognised.
 - The share thumbnail matches. `generateMetadata` passes the window to `buildCapperHandleMetadata`, which points `og:image` at `/api/og/capper/<handle>?window=<key>`; the OG card then reports that scope's record, units, ROI and cumulative-units sparkline, labelled with the scope so it cannot be mistaken for all-time. Both halves come from the same key, so the sparkline always ends on the units the card's metric row reports. The canonical URL stays unscoped - the scopes are one page with a different opening tab.
+
+## Rank cards
+
+A rank card is earned, not offered. The kind is disabled in the studio until a
+capper holds at least one publishable standing, and the panel says what is
+missing rather than leaving a dead button.
+
+A standing is publishable when both hold:
+
+| Gate   | Value            | Why                                                |
+| ------ | ---------------- | -------------------------------------------------- |
+| Place  | Top 20           | `RANK_CARD_TOP_N` in `src/lib/rank-card.ts`.       |
+| Sample | 10 settled picks | `RANK_CARD_MIN_PICKS`. Owner decision, 2026-12-29. |
+
+Categories are **units, ROI and win rate** — three of the board's own sorts.
+Both the cross-sport board and a single sport count, and every board window
+is claimable. The card always names the window and the sport, so "#7 of 112 ·
+ROI · NBA · Past 30 Days" is self-qualifying.
+
+Two things follow from the sample floor being deliberately low. The board
+itself defaults to `minPicks: 0`, which would let two settled picks produce
+"#1 in ROI", so the floor exists at all; and at 10 a win-rate rank can rest on
+ten results, so **the card prints the settled count beside the rank** and the
+caption repeats it. Raising the floor is a one-line change to
+`RANK_CARD_MIN_PICKS`.
+
+Ranks are read through the board's own `sortLeaderboard` and
+`isLeaderboardEligible`, not re-derived. A card that disagreed with the board
+would be a false claim however flattering, and a visitor can always go and
+check. The expensive half of a board read is fetching the profiles, which
+depends on the window and sport but not the sort — so each board is loaded
+once and sorted three ways, and the sport list is bounded to sports where the
+capper already clears the floor.
+
+A saved placement can lapse: the board moves between opening the studio and
+exporting. Both the renderer and the caption fall back to the capper's best
+current standing rather than drawing a claim that is no longer true.
 
 ## Social publishing behavior
 

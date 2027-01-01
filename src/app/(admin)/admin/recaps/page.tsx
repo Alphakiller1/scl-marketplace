@@ -1,5 +1,6 @@
 import { AdminRecapPublishing } from "@/components/scl/admin-recap-publishing";
 import { AdminRecapSchedules } from "@/components/scl/admin-recap-schedules";
+import { AdminSocialPosts } from "@/components/scl/admin-social-posts";
 import { AdminRecapStudio } from "@/components/scl/admin-recap-studio";
 import {
   ADMIN_RECAP_FORMATS,
@@ -13,6 +14,7 @@ import { LEADERBOARD_WINDOWS, type LeaderboardWindow } from "@/lib/leaderboard";
 import { getAdminRecapPayload } from "@/lib/queries/admin-recaps";
 import { getRecapPublishingStatus } from "@/lib/queries/recap-publishing";
 import { getRecapSchedules } from "@/lib/queries/recap-schedules";
+import { getSocialPosts } from "@/lib/queries/social-posts";
 import { recapCallbackNotice } from "@/lib/recap-publishing-notices";
 
 export const metadata = { title: "Recaps" };
@@ -60,7 +62,7 @@ export default async function AdminRecapsPage({
   const params = await searchParams;
   const { options, positiveOnly } = optionsFromParams(params);
 
-  const [payload, scheduleList, publishing] = await Promise.all([
+  const [payload, scheduleList, publishing, postList] = await Promise.all([
     getAdminRecapPayload({
       window: options.window,
       sport: options.sport,
@@ -69,6 +71,7 @@ export default async function AdminRecapsPage({
     }),
     getRecapSchedules(),
     getRecapPublishingStatus(),
+    getSocialPosts(),
   ]);
 
   const read = (key: string) =>
@@ -102,6 +105,24 @@ export default async function AdminRecapsPage({
         schedules={scheduleList.schedules}
         storageReady={!scheduleList.failed}
         publishingReady={publishing.ready}
+      />
+
+      <AdminSocialPosts
+        posts={postList.posts.map((post) => ({
+          id: post.id,
+          name: post.name,
+          caption: post.caption,
+          includeLink: post.includeLink,
+          imageUrl: post.imageUrl,
+          imageType: post.imageType,
+          scheduledAt: post.scheduledAt ? post.scheduledAt.toISOString() : null,
+          status: post.status,
+          postedAt: post.postedAt ? post.postedAt.toISOString() : null,
+          postUrl: post.postUrl,
+          attempts: post.attempts,
+          lastError: post.lastError,
+        }))}
+        storageReady={!postList.failed}
       />
     </div>
   );

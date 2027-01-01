@@ -19,7 +19,7 @@ import {
   SCL_PUBLIC_DOMAIN,
   SCL_RECAP_PITCH,
 } from "@/lib/brand";
-import { etDayBounds, etYmd } from "@/lib/et-day";
+import { etDayBounds, etPeriodDays, etYmd } from "@/lib/et-day";
 import { formatRecord, formatRoi, formatUnits } from "@/lib/format";
 import {
   LEADERBOARD_WINDOWS,
@@ -116,6 +116,32 @@ export function defaultAdminRecapOptions(): AdminRecapOptions {
 }
 
 /**
+ * The scope a recap covers on a given Eastern day.
+ *
+ * A recap reports completed days. On the first day of a month, quarter or year
+ * the current period has none, so the recap covers the one that just ended:
+ * "Year to date" on January 1 is last year. Without this the board came back
+ * empty under a range that ran backwards, `JAN 1, 2027 – DEC 31, 2026`.
+ */
+export function resolveAdminRecapOptions(
+  o: AdminRecapOptions,
+  today: string,
+): AdminRecapOptions {
+  return { ...o, window: resolveRecapWindow(o.window, today) };
+}
+
+export function resolveRecapWindow(
+  window: LeaderboardWindow,
+  today: string,
+): LeaderboardWindow {
+  if (window !== "month" && window !== "quarter" && window !== "year")
+    return window;
+  return etPeriodDays(today, window).first === today
+    ? (`last-${window}` as const)
+    : window;
+}
+
+/**
  * Headline period, e.g. `LAST 90 DAYS`.
  *
  * Reads off `LEADERBOARD_WINDOWS` rather than a second list of its own: a
@@ -128,6 +154,8 @@ export function adminRecapPeriodLabel(window: LeaderboardWindow): string {
   if (window === "all") return "ALL TIME";
   if (window === "year") return "YEAR TO DATE";
   if (window === "month") return "THIS MONTH";
+  if (window === "quarter") return "THIS QUARTER";
+  if (window.startsWith("last-")) return long.toUpperCase();
   return `LAST ${long.replace(/^Past\s+/i, "").toUpperCase()}`;
 }
 
@@ -151,7 +179,8 @@ export function adminRecapRangeLabel(
    */
   // Calendar boards include today's results from the first instant of the
   // period. A "through yesterday" label would be backwards on day one.
-  const calendar = window === "month" || window === "year";
+  const calendar =
+    window === "month" || window === "quarter" || window === "year";
   const startYmd = `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, "0")}-${String(start.getUTCDate()).padStart(2, "0")}`;
   const closeYmd = calendar
     ? etYmd(now)
@@ -249,15 +278,25 @@ function rowLine(row: AdminRecapRow, metric: AdminRecapMetric): string {
  * truncated ten. Both state the same window as the graphic, so a reader
  * following either lands on the numbers the recap claimed.
  */
+/**
+ * Build the captions for a recap.
+ *
+ * `includeLink` decides whether the caption carries the leaderboard URL. It
+ * defaults to true because that is what every caption did before the option
+ * existed, and a saved schedule must keep posting what it posted yesterday.
+ * It is a cost decision: X bills a post containing a URL at $0.20 against
+ * $0.015 without.
+ */
 export function adminRecapCaptions(
   data: AdminRecapData,
   o: AdminRecapOptions,
   sportLabel: string,
   now = new Date(),
+  includeLink = true,
 ): { instagram: string; x: string } {
   const range = adminRecapRangeLabel(o.window, now);
   const scope = o.sport && o.sport !== "ALL" ? sportLabel : "All sports";
-  const url = adminRecapUrl(o);
+  const url = includeLink ? adminRecapUrl(o) : "";
 
   if (o.kind === "honors") {
     const column = o.metric === "roi" ? "ROI%" : "units";
@@ -313,12 +352,37 @@ export function adminRecapCaptions(
   };
 }
 
+/**
+ * The X text a schedule posts.
+ *
+ * A blank caption falls back to the generated one, as the editor promises. A
+ * hand-written one is posted as typed, plus the link when the toggle asks for
+ * it, so the price the editor quotes is the price X bills.
+ */
+export function scheduleCaptionX(
+  schedule: Pick<AdminRecapSchedule, "captionX" | "includeLink" | "options">,
+  generated = "",
+): string {
+  const custom = schedule.captionX.trim();
+  if (!custom) return generated;
+  if (!schedule.includeLink || /https?:\/\/\S/i.test(custom)) return custom;
+  return `${custom}\n\n${adminRecapUrl(schedule.options)}`;
+}
+
 // ---------------------------------------------------------------------------
 // Scheduling
 // ---------------------------------------------------------------------------
 
-export const SCHEDULE_CADENCES = ["daily", "weekly"] as const;
+export const SCHEDULE_CADENCES = [
+  "daily",
+  "weekly",
+  "monthly",
+  "quarterly",
+] as const;
 export type ScheduleCadence = (typeof SCHEDULE_CADENCES)[number];
+
+/** The latest day every month has, so a monthly post can never be skipped. */
+export const SCHEDULE_MAX_DAY_OF_MONTH = 28;
 
 export const WEEKDAYS = [
   "Sunday",
@@ -337,6 +401,8 @@ export type AdminRecapSchedule = {
   cadence: ScheduleCadence;
   /** 0–6, Sunday first. Only read when the cadence is weekly. */
   weekday: number;
+  /** 1–28. Only read when the cadence is monthly or quarterly. */
+  dayOfMonth: number;
   /** Minutes past midnight Eastern, so 8:30am ET is 510. */
   minuteOfDayEt: number;
   /** Inclusive ET slate days the schedule may fire between, or null. */
@@ -350,6 +416,11 @@ export type AdminRecapSchedule = {
    * daily board: a recap that promotes losing records promotes nothing.
    */
   positiveOnly: boolean;
+  /**
+   * Whether the caption carries the leaderboard link. A cost decision: X
+   * bills a post containing a URL at $0.20 and one without at $0.015.
+   */
+  includeLink: boolean;
   lastPostedAt: string | null;
 };
 
@@ -388,11 +459,37 @@ export function parseMinuteOfDay(value: string): number | null {
   return h * 60 + m;
 }
 
+/** `1st`, `2nd`, `3rd`, `11th`. */
+export function ordinalDay(day: number): string {
+  const teen = day % 100 >= 11 && day % 100 <= 13;
+  const suffix = teen ? "th" : (["th", "st", "nd", "rd"][day % 10] ?? "th");
+  return `${day}${suffix}`;
+}
+
+/** What a new monthly or quarterly schedule should cover: the last full one. */
+export function cadenceWindow(
+  cadence: ScheduleCadence,
+): LeaderboardWindow | null {
+  if (cadence === "monthly") return "last-month";
+  if (cadence === "quarterly") return "last-quarter";
+  return null;
+}
+
+function cadenceLabel(schedule: AdminRecapSchedule): string {
+  switch (schedule.cadence) {
+    case "daily":
+      return "Every day";
+    case "weekly":
+      return `Every ${WEEKDAYS[schedule.weekday] ?? "Monday"}`;
+    case "monthly":
+      return `On the ${ordinalDay(schedule.dayOfMonth)} of every month`;
+    case "quarterly":
+      return `On the ${ordinalDay(schedule.dayOfMonth)} of January, April, July and October`;
+  }
+}
+
 export function scheduleSummary(schedule: AdminRecapSchedule): string {
-  const when =
-    schedule.cadence === "daily"
-      ? "Every day"
-      : `Every ${WEEKDAYS[schedule.weekday] ?? "Monday"}`;
+  const when = cadenceLabel(schedule);
   const window =
     schedule.startsOn || schedule.endsOn
       ? ` between ${schedule.startsOn ?? "the start"} and ${schedule.endsOn ?? "further notice"}`
@@ -425,6 +522,11 @@ export function scheduleIsDue(
   if (schedule.cadence === "weekly") {
     const weekday = new Date(etDay + "T12:00:00Z").getUTCDay();
     if (weekday !== schedule.weekday) return false;
+  }
+  if (schedule.cadence === "monthly" || schedule.cadence === "quarterly") {
+    const [, month, day] = etDay.split("-").map(Number);
+    if (day !== schedule.dayOfMonth) return false;
+    if (schedule.cadence === "quarterly" && month % 3 !== 1) return false;
   }
   return true;
 }

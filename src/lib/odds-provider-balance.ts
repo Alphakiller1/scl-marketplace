@@ -10,6 +10,20 @@ export type OddsProviderBalance = {
   complete: boolean;
 };
 
+/**
+ * When the provider next refills the monthly credits: the 1st, 00:00 UTC.
+ *
+ * Not the billing date. A 12/25 payment left the balance falling until the 1st,
+ * which looked like a dashboard that had missed the renewal. The hour is
+ * observed: the November and December 2026 refills both landed within minutes
+ * of midnight UTC.
+ */
+export function nextOddsCreditResetAt(now: Date = new Date()): string {
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
+  ).toISOString();
+}
+
 function quotaHeader(response: Response, name: string): number | null {
   const value = response.headers.get(name);
   if (value == null || value.trim() === "") return null;

@@ -21,6 +21,14 @@ import {
   type RecapShareTarget,
 } from "@/components/scl/recap-share-dialog";
 import { SPORTS } from "@/lib/constants";
+import {
+  RANK_CARD_MIN_PICKS,
+  RANK_CARD_TOP_N,
+  placementId,
+  placementRankLabel,
+  placementScopeLabel,
+  sortPlacements,
+} from "@/lib/rank-card";
 import { sportLabel } from "@/lib/legacy-sport-records";
 import {
   RECAP_CALENDAR_DAY_LIMIT,
@@ -50,6 +58,18 @@ import {
 } from "@/lib/recap-export-settings";
 import { saveRecapCapture } from "@/lib/recap-captures";
 
+const KIND_OPTIONS = [
+  { key: "performance", label: "Performance" },
+  { key: "calendar", label: "Monthly calendar" },
+  { key: "picks", label: "Pick log" },
+  { key: "rank", label: "Leaderboard rank" },
+] as const;
+
+const rankLockedHint =
+  `A rank card needs a top ${RANK_CARD_TOP_N} place in units, ROI or win rate ` +
+  `on a board where you have at least ${RANK_CARD_MIN_PICKS} settled picks. ` +
+  "Keep logging and it unlocks itself.";
+
 const field =
   "border-input bg-background focus-visible:ring-ring min-h-11 w-full min-w-0 rounded-lg border px-3 py-2 text-base focus-visible:ring-2";
 export function RecapStudio({ data }: { data: RecapData }) {
@@ -67,6 +87,14 @@ export function RecapStudio({ data }: { data: RecapData }) {
     [share, setShare] = useState<RecapShare | null>(null),
     [saving, setSaving] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // Best standing first, so the studio opens on the strongest honest claim.
+  const placements = useMemo(
+    () => sortPlacements(data.placements),
+    [data.placements],
+  );
+  const activePlacement =
+    placements.find((p) => placementId(p) === options.placement) ??
+    placements[0];
   const result = useMemo(() => {
     try {
       return { summary: summarizeRecap(data, options), error: "" };
@@ -339,29 +367,38 @@ export function RecapStudio({ data }: { data: RecapData }) {
                 <legend className="mb-2 text-sm font-semibold">
                   Recap graphic
                 </legend>
-                {/* Three kinds do not fit across the 19rem sidebar, so they stack
+                {/* The kinds do not fit across the 19rem sidebar, so they stack
                     there and only sit in a row while the panel is full width. */}
                 <div className="grid grid-cols-2 gap-2 @min-[40rem]/main:grid-cols-3 @min-[60rem]/main:grid-cols-1">
-                  {(["performance", "calendar", "picks"] as const).map(
-                    (kind) => (
+                  {KIND_OPTIONS.map(({ key, label }) => {
+                    // The rank card is earned, not offered: a capper who is not
+                    // top 20 anywhere cannot select it, and the hint below says
+                    // why rather than leaving a dead button.
+                    const locked = key === "rank" && !placements.length;
+                    return (
                       <Button
-                        key={kind}
-                        variant={options.kind === kind ? "default" : "outline"}
+                        key={key}
+                        variant={options.kind === key ? "default" : "outline"}
                         className="min-h-11 px-2"
-                        aria-pressed={options.kind === kind}
-                        onClick={() => update({ kind })}
+                        aria-pressed={options.kind === key}
+                        disabled={locked}
+                        title={locked ? rankLockedHint : undefined}
+                        onClick={() => update({ kind: key })}
                       >
-                        {kind === "performance"
-                          ? "Performance"
-                          : kind === "calendar"
-                            ? "Monthly calendar"
-                            : "Pick log"}
+                        {label}
                       </Button>
-                    ),
-                  )}
+                    );
+                  })}
                 </div>
+                {!placements.length ? (
+                  <p className="text-muted-foreground text-xs">
+                    {rankLockedHint}
+                  </p>
+                ) : null}
               </fieldset>
-              {options.kind !== "calendar" ? (
+              {/* A rank card takes its scope from the standing itself, so the
+                  timeframe and sport pickers would only contradict it. */}
+              {options.kind !== "calendar" && options.kind !== "rank" ? (
                 <div className="space-y-2">
                   <label
                     htmlFor="recap-period"
@@ -498,24 +535,60 @@ export function RecapStudio({ data }: { data: RecapData }) {
                   </div>
                 </div>
               ) : null}
-              <div className="space-y-2">
-                <label htmlFor="recap-sport" className="text-sm font-semibold">
-                  Sport
-                </label>
-                <select
-                  id="recap-sport"
-                  className={field}
-                  value={options.sport}
-                  onChange={(e) => update({ sport: e.target.value })}
-                >
-                  <option value="ALL">All sports</option>
-                  {sportKeys.map((s) => (
-                    <option key={s} value={s}>
-                      {sportLabel(s)}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {options.kind !== "rank" ? (
+                <div className="space-y-2">
+                  <label
+                    htmlFor="recap-sport"
+                    className="text-sm font-semibold"
+                  >
+                    Sport
+                  </label>
+                  <select
+                    id="recap-sport"
+                    className={field}
+                    value={options.sport}
+                    onChange={(e) => update({ sport: e.target.value })}
+                  >
+                    <option value="ALL">All sports</option>
+                    {sportKeys.map((s) => (
+                      <option key={s} value={s}>
+                        {sportLabel(s)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              {options.kind === "rank" && placements.length ? (
+                <div className="space-y-2">
+                  <label
+                    htmlFor="recap-placement"
+                    className="text-sm font-semibold"
+                  >
+                    Standing to publish
+                  </label>
+                  <select
+                    id="recap-placement"
+                    className={field}
+                    value={activePlacement ? placementId(activePlacement) : ""}
+                    aria-describedby="recap-placement-note"
+                    onChange={(e) => update({ placement: e.target.value })}
+                  >
+                    {placements.map((p) => (
+                      <option key={placementId(p)} value={placementId(p)}>
+                        {placementRankLabel(p)} — {placementScopeLabel(p)}
+                      </option>
+                    ))}
+                  </select>
+                  <p
+                    id="recap-placement-note"
+                    className="text-muted-foreground text-xs"
+                  >
+                    {activePlacement
+                      ? `Every figure comes from the live board, so this card matches what a visitor sees. It rests on ${activePlacement.settled} settled ${activePlacement.settled === 1 ? "pick" : "picks"}, which the card prints next to the rank.`
+                      : ""}
+                  </p>
+                </div>
+              ) : null}
               {options.kind === "picks" ? (
                 <div className="space-y-2">
                   <label

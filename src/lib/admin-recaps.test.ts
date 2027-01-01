@@ -12,7 +12,11 @@ import {
   etMinuteOfDay,
   minuteOfDayLabel,
   parseMinuteOfDay,
+  scheduleCaptionX,
+  resolveAdminRecapOptions,
+  resolveRecapWindow,
   scheduleIsDue,
+  scheduleSummary,
   scheduleRows,
   X_CAPTION_LIMIT,
   xCaptionLength,
@@ -155,6 +159,47 @@ test("an honors caption ranks by the chosen column", () => {
   assert.ok(units.instagram.includes("126.45U"));
 });
 
+test("captions: the link toggle removes the URL and nothing else", () => {
+  const options = {
+    ...defaultAdminRecapOptions(),
+    kind: "leaderboard" as const,
+  };
+  const withLink = adminRecapCaptions(DATA, options, "All sports", NOW, true);
+  const without = adminRecapCaptions(DATA, options, "All sports", NOW, false);
+
+  // The URL is what the $0.20 rate is charged for, so its absence is the
+  // whole point; everything above it must survive.
+  assert.ok(withLink.x.includes("https://"));
+  assert.ok(!without.x.includes("https://"));
+  assert.ok(!without.instagram.includes("https://"));
+  assert.ok(without.x.length > 0);
+  assert.ok(withLink.x.startsWith(without.x));
+});
+
+test("captions: dropping the link leaves no trailing blank lines", () => {
+  // The URL is joined with "\n\n", so a naive removal would leave the caption
+  // ending in whitespace that X posts verbatim.
+  const without = adminRecapCaptions(
+    DATA,
+    { ...defaultAdminRecapOptions(), kind: "leaderboard" as const },
+    "All sports",
+    NOW,
+    false,
+  );
+  assert.equal(without.x, without.x.trimEnd());
+  assert.equal(without.instagram, without.instagram.trimEnd());
+});
+
+test("captions: honors keep the link by default", () => {
+  const honors = adminRecapCaptions(
+    DATA,
+    { ...defaultAdminRecapOptions(), kind: "honors" as const },
+    "All sports",
+    NOW,
+  );
+  assert.ok(honors.x.includes("https://"));
+});
+
 // ---------------------------------------------------------------------------
 // Scheduling
 // ---------------------------------------------------------------------------
@@ -166,6 +211,7 @@ function schedule(over: Partial<AdminRecapSchedule> = {}): AdminRecapSchedule {
     active: true,
     cadence: "daily",
     weekday: 1,
+    dayOfMonth: 1,
     minuteOfDayEt: 510,
     startsOn: null,
     endsOn: null,
@@ -173,6 +219,7 @@ function schedule(over: Partial<AdminRecapSchedule> = {}): AdminRecapSchedule {
     captionInstagram: "",
     captionX: "",
     positiveOnly: true,
+    includeLink: true,
     lastPostedAt: null,
     ...over,
   };
@@ -279,4 +326,76 @@ test("a missed slot still posts later the same day, but only once", () => {
     scheduleIsDue(daily, "2026-12-07", 11 * 60, "2026-12-07"),
     false,
   );
+});
+
+test("a schedule's X text: blank is generated, and the link follows the toggle", () => {
+  const url = "https://sportscappersleaderboard.com/leaderboard?window=30d";
+  assert.equal(scheduleCaptionX(schedule(), "generated"), "generated");
+  const custom = schedule({ captionX: "Our top cappers" });
+  assert.equal(
+    scheduleCaptionX(custom, "generated"),
+    `Our top cappers\n\n${url}`,
+  );
+  assert.equal(
+    scheduleCaptionX({ ...custom, includeLink: false }, "generated"),
+    "Our top cappers",
+  );
+  const linked = schedule({ captionX: "Join https://example.com" });
+  assert.equal(
+    scheduleCaptionX(linked, "generated"),
+    "Join https://example.com",
+  );
+});
+
+test("monthly and quarterly schedules fire once, on their day", () => {
+  const monthly = schedule({ cadence: "monthly", dayOfMonth: 1 });
+  assert.equal(scheduleIsDue(monthly, "2027-02-01", 510, null), true);
+  assert.equal(scheduleIsDue(monthly, "2027-02-01", 509, null), false);
+  assert.equal(scheduleIsDue(monthly, "2027-02-02", 510, null), false);
+  assert.equal(scheduleIsDue(monthly, "2027-02-01", 600, "2027-02-01"), false);
+
+  const quarterly = schedule({ cadence: "quarterly", dayOfMonth: 2 });
+  const fired = Array.from({ length: 12 }, (_, i) => i + 1).filter((month) =>
+    scheduleIsDue(
+      quarterly,
+      `2027-${String(month).padStart(2, "0")}-02`,
+      510,
+      null,
+    ),
+  );
+  assert.deepEqual(fired, [1, 4, 7, 10]);
+  assert.match(scheduleSummary(monthly), /^On the 1st of every month at 8:30/);
+  assert.match(
+    scheduleSummary(quarterly),
+    /^On the 2nd of January, April, July and October/,
+  );
+});
+
+test("on the first day of a period a recap covers the one that just ended", () => {
+  const now = new Date("2027-01-01T13:05:00Z");
+  const label = (window: "month" | "quarter" | "year") =>
+    adminRecapRangeLabel(resolveRecapWindow(window, "2027-01-01"), now);
+  assert.equal(label("year"), "JAN 1 – DEC 31, 2026");
+  assert.equal(label("quarter"), "OCT 1 – DEC 31, 2026");
+  assert.equal(label("month"), "DEC 1 – DEC 31, 2026");
+
+  // From the second day on, the current period has a completed day to show.
+  assert.equal(resolveRecapWindow("year", "2027-01-02"), "year");
+  // A mid-year month start moves the month only.
+  assert.equal(resolveRecapWindow("month", "2027-02-01"), "last-month");
+  assert.equal(resolveRecapWindow("quarter", "2027-02-01"), "quarter");
+  assert.equal(resolveRecapWindow("30d", "2027-01-01"), "30d");
+
+  // The caption, its range and its link all name the resolved period.
+  const caption = adminRecapCaptions(
+    DATA,
+    resolveAdminRecapOptions(
+      { ...defaultAdminRecapOptions(), window: "year" },
+      "2027-01-01",
+    ),
+    "All sports",
+    now,
+  ).x;
+  assert.match(caption, /LAST YEAR\nJAN 1 – DEC 31, 2026/);
+  assert.match(caption, /window=last-year/);
 });
