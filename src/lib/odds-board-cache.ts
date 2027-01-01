@@ -117,7 +117,12 @@ async function readSnapshot(sport: string): Promise<OddsBoardSnapshot | null> {
     await readDurableOddsSnapshot(key),
     sport,
   );
-  return freshestSnapshot(runtime, durable);
+  const snapshot = freshestSnapshot(runtime, durable);
+  // Also on read: a surface refresh can be hours away, and a game that will
+  // never be played should not stay pickable until then.
+  return snapshot
+    ? { ...snapshot, events: dropUnconfirmedMatchups(snapshot.events) }
+    : null;
 }
 
 /** Read the shared board without spending provider credits. Used by health probes. */
