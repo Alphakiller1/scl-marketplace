@@ -5,6 +5,7 @@ import { HERO_SLIDES } from "@/lib/hero-slides";
 
 /**
  * Owner lock — includes the approved responsive design copy.
+ * The owner retired the founding-capper slide on 2027-01-01, leaving two.
  * Visual fidelity work must not rewrite this approved launch language.
  */
 test("hero CTA language remains owner-locked", () => {
@@ -18,14 +19,6 @@ test("hero CTA language remains owner-locked", () => {
       body: s.body,
     })),
     [
-      {
-        id: "founding",
-        eyebrow: "Founding Roster Forming",
-        title: "Apply as a founding capper",
-        cta: "Track your record",
-        href: "/signup",
-        body: "Build a public, inspectable record from day one — every pick, timestamp, line, and result verified. Because transparency matters.",
-      },
       {
         id: "discover",
         eyebrow: "Discover Cappers",
