@@ -19,6 +19,7 @@ import {
   X_CAPTION_LIMIT,
   defaultAdminRecapOptions,
   minuteOfDayLabel,
+  scheduleCaptionX,
   scheduleSummary,
   xCaptionLength,
   type AdminRecapKind,
@@ -214,7 +215,7 @@ export function AdminRecapSchedules({
     }
   }
 
-  const xLength = draft ? xCaptionLength(draft.captionX) : 0;
+  const xLength = draft ? xCaptionLength(scheduleCaptionX(draft)) : 0;
 
   return (
     <section className="border-border bg-card space-y-5 rounded-xl border p-4 sm:p-5">

@@ -323,6 +323,23 @@ export function adminRecapCaptions(
   };
 }
 
+/**
+ * The X text a schedule posts.
+ *
+ * A blank caption falls back to the generated one, as the editor promises. A
+ * hand-written one is posted as typed, plus the link when the toggle asks for
+ * it, so the price the editor quotes is the price X bills.
+ */
+export function scheduleCaptionX(
+  schedule: Pick<AdminRecapSchedule, "captionX" | "includeLink" | "options">,
+  generated = "",
+): string {
+  const custom = schedule.captionX.trim();
+  if (!custom) return generated;
+  if (!schedule.includeLink || /https?:\/\/\S/i.test(custom)) return custom;
+  return `${custom}\n\n${adminRecapUrl(schedule.options)}`;
+}
+
 // ---------------------------------------------------------------------------
 // Scheduling
 // ---------------------------------------------------------------------------

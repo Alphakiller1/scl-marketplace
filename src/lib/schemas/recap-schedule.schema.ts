@@ -5,7 +5,9 @@ import {
   ADMIN_RECAP_KINDS,
   SCHEDULE_CADENCES,
   X_CAPTION_LIMIT,
+  scheduleCaptionX,
   xCaptionLength,
+  type AdminRecapOptions,
 } from "@/lib/admin-recaps";
 import { LEADERBOARD_WINDOWS } from "@/lib/leaderboard";
 import { SPORT_KEYS } from "@/lib/constants";
@@ -72,11 +74,19 @@ export const recapScheduleInputSchema = z
     }
     // Refuse a caption X would truncate at post time rather than discover it
     // when nobody is watching: a cut-off caption posts a half sentence.
-    if (xCaptionLength(value.captionX) > X_CAPTION_LIMIT) {
+    // Measured with the link the toggle will append.
+    const length = xCaptionLength(
+      scheduleCaptionX({
+        captionX: value.captionX,
+        includeLink: value.includeLink,
+        options: value.options as AdminRecapOptions,
+      }),
+    );
+    if (length > X_CAPTION_LIMIT) {
       context.addIssue({
         code: "custom",
         path: ["captionX"],
-        message: `The X caption is ${xCaptionLength(value.captionX)} characters. X allows ${X_CAPTION_LIMIT}.`,
+        message: `The X caption is ${length} characters with any link counted. X allows ${X_CAPTION_LIMIT}.`,
       });
     }
   });

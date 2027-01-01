@@ -9,6 +9,13 @@
 ALTER TABLE "scl"."RecapSchedule"
     ADD COLUMN IF NOT EXISTS "includeLink" BOOLEAN NOT NULL DEFAULT true;
 
+-- Hand-written captions were posted exactly as typed. Where one carries no
+-- link, keep it that way: turning the toggle on would raise the price of a
+-- schedule its owner already set up.
+UPDATE "scl"."RecapSchedule"
+    SET "includeLink" = false
+    WHERE btrim("captionX") <> '' AND "captionX" !~* 'https?://';
+
 CREATE TABLE IF NOT EXISTS "scl"."SocialPost" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,

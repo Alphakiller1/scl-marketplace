@@ -12,6 +12,7 @@ import {
   etMinuteOfDay,
   minuteOfDayLabel,
   parseMinuteOfDay,
+  scheduleCaptionX,
   scheduleIsDue,
   scheduleRows,
   X_CAPTION_LIMIT,
@@ -320,5 +321,24 @@ test("a missed slot still posts later the same day, but only once", () => {
   assert.equal(
     scheduleIsDue(daily, "2026-12-07", 11 * 60, "2026-12-07"),
     false,
+  );
+});
+
+test("a schedule's X text: blank is generated, and the link follows the toggle", () => {
+  const url = "https://sportscappersleaderboard.com/leaderboard?window=30d";
+  assert.equal(scheduleCaptionX(schedule(), "generated"), "generated");
+  const custom = schedule({ captionX: "Our top cappers" });
+  assert.equal(
+    scheduleCaptionX(custom, "generated"),
+    `Our top cappers\n\n${url}`,
+  );
+  assert.equal(
+    scheduleCaptionX({ ...custom, includeLink: false }, "generated"),
+    "Our top cappers",
+  );
+  const linked = schedule({ captionX: "Join https://example.com" });
+  assert.equal(
+    scheduleCaptionX(linked, "generated"),
+    "Join https://example.com",
   );
 });
