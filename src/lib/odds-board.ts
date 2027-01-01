@@ -591,6 +591,10 @@ export const RETAINED_EVENT_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 const FOOTBALL_MIN_GAP_MS = 3 * 24 * 60 * 60 * 1000;
 const FOOTBALL_SPORTS = new Set(["NFL", "NCAAF"]);
 
+function eventTeams(event: OddsEvent): string[] {
+  return [event.home, event.away].map((name) => name.trim().toLowerCase());
+}
+
 /**
  * Two rows that share a team but not an opponent, too close together for both
  * to happen. A doubleheader is the same matchup twice, so it never conflicts.
@@ -600,10 +604,8 @@ function cannotBothBePlayed(a: OddsEvent, b: OddsEvent): boolean {
   const sport = a.sport.trim().toUpperCase();
   if (sport !== b.sport.trim().toUpperCase() || sport === "TENNIS")
     return false;
-  const teams = (event: OddsEvent) =>
-    [event.home, event.away].map((name) => name.trim().toLowerCase());
-  const other = teams(b);
-  const shared = teams(a).filter((name) => other.includes(name)).length;
+  const other = eventTeams(b);
+  const shared = eventTeams(a).filter((name) => other.includes(name)).length;
   if (shared !== 1) return false;
   const first = Date.parse(a.commenceTime);
   const second = Date.parse(b.commenceTime);
@@ -628,13 +630,27 @@ function eventBookCount(event: OddsEvent): number {
  * the most books stays. On a tie nothing tells them apart and all of them wait.
  */
 export function dropUnconfirmedMatchups(events: OddsEvent[]): OddsEvent[] {
+  // Indexed by team: this runs on every board read, and comparing all pairs of
+  // a 200-game Saturday cost 20ms each time.
+  const byTeam = new Map<string, OddsEvent[]>();
+  for (const event of events) {
+    for (const team of eventTeams(event)) {
+      const rows = byTeam.get(team);
+      if (rows) rows.push(event);
+      else byTeam.set(team, [event]);
+    }
+  }
   return events.filter(
     (event) =>
-      !events.some(
-        (rival) =>
-          rival !== event &&
-          cannotBothBePlayed(event, rival) &&
-          eventBookCount(rival) >= eventBookCount(event),
+      !eventTeams(event).some((team) =>
+        byTeam
+          .get(team)
+          ?.some(
+            (rival) =>
+              rival !== event &&
+              cannotBothBePlayed(event, rival) &&
+              eventBookCount(rival) >= eventBookCount(event),
+          ),
       ),
   );
 }
