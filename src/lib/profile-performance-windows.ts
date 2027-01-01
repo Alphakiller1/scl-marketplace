@@ -16,7 +16,7 @@ import {
  * These mirror the Rank-mode leaderboard scopes on purpose: a capper's 7D
  * record has to read the same on their profile as it does on the board, or the
  * two surfaces quietly disagree about the same picks. `ytd` is the one scope
- * the board does not publish (its `year` key is URL back-compat only).
+ * the board publishes under the year key.
  */
 export type ProfilePerfWindow =
   | "1d"

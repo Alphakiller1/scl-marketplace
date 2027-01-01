@@ -96,6 +96,10 @@ export function etYearStart(now = new Date()): Date {
   return startOfEtYmd(`${year}-01-01`);
 }
 
+export function etMonthStart(now = new Date()): Date {
+  return startOfEtYmd(etYmd(now).slice(0, 7) + "-01");
+}
+
 /** First day (`YYYY-MM-DD`) of a calendar period on the Eastern clock. */
 export type EtPeriod = "month" | "quarter" | "year";
 
