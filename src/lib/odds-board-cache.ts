@@ -7,7 +7,11 @@ import {
   getLastOddsApiCapacity,
   getLastOddsApiRemaining,
 } from "@/lib/odds-api";
-import { isSupersededByFresh, type OddsEvent } from "@/lib/odds-board";
+import {
+  dropUnconfirmedMatchups,
+  isSupersededByFresh,
+  type OddsEvent,
+} from "@/lib/odds-board";
 import {
   shouldCircuitBreak,
   shouldCircuitBreakTennisSurface,
@@ -113,7 +117,12 @@ async function readSnapshot(sport: string): Promise<OddsBoardSnapshot | null> {
     await readDurableOddsSnapshot(key),
     sport,
   );
-  return freshestSnapshot(runtime, durable);
+  const snapshot = freshestSnapshot(runtime, durable);
+  // Also on read: a surface refresh can be hours away, and a game that will
+  // never be played should not stay pickable until then.
+  return snapshot
+    ? { ...snapshot, events: dropUnconfirmedMatchups(snapshot.events) }
+    : null;
 }
 
 /** Read the shared board without spending provider credits. Used by health probes. */
@@ -200,12 +209,12 @@ export async function updateOddsBoardSegment(
     // same slate day under a new id (a rescheduled game).
     return !superseded(event);
   });
-  const merged = [...events, ...retained]
-    .filter(
+  const merged = dropUnconfirmedMatchups(
+    [...events, ...retained].filter(
       (event, index, all) =>
         all.findIndex((row) => row.id === event.id) === index,
-    )
-    .sort((a, b) => Date.parse(a.commenceTime) - Date.parse(b.commenceTime));
+    ),
+  ).sort((a, b) => Date.parse(a.commenceTime) - Date.parse(b.commenceTime));
   const saved = await writeSnapshot(normalized, merged);
   return {
     events: merged,
@@ -238,7 +247,7 @@ async function refreshBoard(
   sport: string,
   cached: OddsBoardSnapshot | null,
 ): Promise<LoadedOddsBoard> {
-  const events = await fetchUpcomingOdds(sport);
+  const events = dropUnconfirmedMatchups(await fetchUpcomingOdds(sport));
   if (events.length > 0) {
     const saved = await writeSnapshot(sport, events);
     return {

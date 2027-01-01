@@ -128,6 +128,122 @@ test("a rescheduled game under a new provider id replaces its last-good row", ()
   );
 });
 
+/** A college football row priced by `books` at `capturedAt`. */
+function bowl(
+  away: string,
+  home: string,
+  commenceTime: string,
+  books: string[],
+  capturedAt: string,
+  sport = "NCAAF",
+): OddsEvent {
+  const id = `${away} @ ${home}`;
+  const base = event(id, commenceTime);
+  return {
+    ...base,
+    sport,
+    away,
+    home,
+    selections: base.selections.map((row) => ({
+      ...row,
+      bookPrices: Object.fromEntries(books.map((book) => [book, -110])),
+      bookCapturedAt: Object.fromEntries(
+        books.map((book) => [book, capturedAt]),
+      ),
+    })),
+  };
+}
+const FIVE = ["draftkings", "fanduel", "betmgm", "williamhill_us", "fanatics"];
+const TWO = ["draftkings", "fanduel"];
+const ids = (events: OddsEvent[]) => events.map((row) => row.id);
+
+test("a playoff matchup that never happened leaves the board", () => {
+  // Production, Jan 1: books priced Indiana @ Georgia and Boise State @ Wake
+  // Forest before the field was set, then dropped both on Dec 19. The board
+  // still offered them on game day.
+  const now = new Date("2027-01-01T20:55:00Z");
+  const live = "2027-01-01T20:54:00Z";
+  const fresh = [
+    bowl("BYU", "Georgia", "2027-01-01T21:10:00Z", FIVE, live),
+    bowl("Texas", "Wake Forest", "2027-01-02T21:00:00Z", FIVE, live),
+  ];
+  const prior = [
+    bowl("Indiana", "Georgia", "2027-01-01T21:00:00Z", TWO, live),
+    bowl("Boise State", "Wake Forest", "2027-01-02T01:00:00Z", TWO, live),
+    bowl("Iowa State", "LSU", "2027-01-03T00:50:00Z", FIVE, live),
+  ];
+  assert.deepEqual(ids(mergeLastGoodBoardEvents(fresh, prior, now)), [
+    "BYU @ Georgia",
+    "Texas @ Wake Forest",
+    "Iowa State @ LSU",
+  ]);
+});
+
+test("a game no book has repriced for two days is not kept", () => {
+  const now = new Date("2027-01-01T20:55:00Z");
+  const row = (capturedAt: string) =>
+    bowl("Iowa State", "LSU", "2027-01-03T00:50:00Z", TWO, capturedAt);
+  const kept = (capturedAt: string) =>
+    mergeLastGoodBoardEvents([], [row(capturedAt)], now).length;
+  assert.equal(kept("2026-12-31T12:00:00Z"), 1);
+  assert.equal(kept("2026-12-19T00:55:00Z"), 0);
+});
+
+test("undecided next-round pairings wait, and the real game wins once set", () => {
+  const now = new Date("2027-01-01T20:55:00Z");
+  const live = "2027-01-01T20:54:00Z";
+  const semi = (away: string, home: string, books: string[]) =>
+    bowl(away, home, "2027-01-15T00:30:00Z", books, live);
+  assert.deepEqual(
+    mergeLastGoodBoardEvents(
+      [
+        semi("BYU", "Texas", TWO),
+        semi("BYU", "Wake Forest", TWO),
+        semi("Texas", "Georgia", TWO),
+        semi("Wake Forest", "Georgia", TWO),
+      ],
+      [],
+      now,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    ids(
+      mergeLastGoodBoardEvents(
+        [semi("BYU", "Texas", FIVE), semi("BYU", "Wake Forest", TWO)],
+        [],
+        now,
+      ),
+    ),
+    ["BYU @ Texas"],
+  );
+});
+
+test("doubleheaders, back-to-backs and weekly football are left alone", () => {
+  const now = new Date("2026-09-10T12:00:00Z");
+  const live = "2026-09-10T11:00:00Z";
+  const first = bowl(
+    "Mets",
+    "Braves",
+    "2026-09-11T17:00:00Z",
+    TWO,
+    live,
+    "MLB",
+  );
+  const second = {
+    ...bowl("Mets", "Braves", "2026-09-11T23:00:00Z", FIVE, live, "MLB"),
+    id: "game 2",
+  };
+  const slate = [
+    first,
+    second,
+    bowl("Mets", "Phillies", "2026-09-12T23:00:00Z", FIVE, live, "MLB"),
+    bowl("Jets", "Bills", "2026-09-13T17:00:00Z", FIVE, live, "NFL"),
+    bowl("Dolphins", "Jets", "2026-09-18T00:15:00Z", TWO, live, "NFL"),
+  ];
+  assert.equal(mergeLastGoodBoardEvents(slate, [], now).length, slate.length);
+});
+
 test("expanded order includes NCAAF and ignores sports without event markets", () => {
   // This list is the gate as well as the order: a sport missing from it never
   // has an expanded board bought, whatever its config says. NFL was absent for
