@@ -173,7 +173,14 @@ export async function runOddsNowAction(input: {
       ? {
           ok: true,
           credits: result.credits,
-          message: `Refresh completed using ${result.credits.toLocaleString()} credits.`,
+          message:
+            tier === "expanded"
+              ? expandedRunMessage(
+                  topUpCounts(result.details, sport),
+                  sport,
+                  result.credits,
+                )
+              : `Refresh completed using ${result.credits.toLocaleString()} credits.`,
         }
       : {
           ok: false,
@@ -245,7 +252,34 @@ function topUpCounts(
     asked: read("topUpAttempts"),
     filled: read("toppedUp"),
     held: read("held"),
+    bought: read("fetched"),
+    refreshed: read("refreshed"),
+    pricesChanged: read("pricesChanged"),
   };
+}
+
+/** What a manual expanded run did, in games and prices rather than credits alone. */
+function expandedRunMessage(
+  counts: ReturnType<typeof topUpCounts>,
+  sport: string,
+  credits: number,
+): string {
+  const spent = `${credits.toLocaleString()} credits.`;
+  const current = counts.refreshed + counts.bought;
+  if (counts.games === 0) return `No ${sport} games to refresh. ${spent}`;
+  if (current === 0 && counts.held === 0) {
+    return counts.asked > 0
+      ? `No book returned ${sport} prices, so the board is unchanged. ${spent}`
+      : `No ${sport} prices were refreshed. These games were refreshed in the last 15 minutes or are not open yet. ${spent}`;
+  }
+  const parts = [
+    `prices refreshed on ${current} of ${counts.games} games`,
+    `${counts.pricesChanged.toLocaleString()} prices changed`,
+  ];
+  if (counts.held > 0) {
+    parts.push(`${counts.held} held back for the credit reserve`);
+  }
+  return `${sport}: ${parts.join(", ")}. ${spent}`;
 }
 
 /**

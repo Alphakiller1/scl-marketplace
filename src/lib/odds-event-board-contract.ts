@@ -118,6 +118,64 @@ export function mergeEventBoardSelections(
   return coalesceBoardSelections([...cached, ...fresh], sport);
 }
 
+function playerLadderKey(selection: OddsSelection): string | null {
+  const player = selection.player?.trim().toLowerCase();
+  return player ? `${selection.market.trim().toLowerCase()}|${player}` : null;
+}
+
+/**
+ * Lay a fresh provider response over the board, prices included.
+ *
+ * A player's ladder is replaced whole. Keeping the cached rungs the response
+ * left out is how a line a book had already moved off stayed on the board at
+ * its old price: Jeanty Over 29.5 receiving yards read -125 from a board bought
+ * on 2026-12-30 while the book had it at -250 on 2027-01-01. A player the
+ * response does not mention keeps the last-good rows, which covers props
+ * filled from ESPN and a book that has briefly pulled its card.
+ *
+ * Game lines merge book by book with the fresh price winning, because some of
+ * them come from the surface board and are never in this response.
+ */
+export function repriceEventBoardSelections(
+  cached: readonly OddsSelection[],
+  fresh: readonly OddsSelection[],
+  sport?: string,
+): OddsSelection[] {
+  const answered = new Set(fresh.map(playerLadderKey));
+  return mergeEventBoardSelections(
+    cached.filter((row) => {
+      const ladder = playerLadderKey(row);
+      return ladder == null || !answered.has(ladder);
+    }),
+    fresh,
+    sport,
+  );
+}
+
+/** How many book prices differ between two boards: moved, added or gone. */
+export function countPriceChanges(
+  before: readonly OddsSelection[],
+  after: readonly OddsSelection[],
+): number {
+  const prices = (rows: readonly OddsSelection[]) => {
+    const out = new Map<string, number>();
+    for (const row of rows) {
+      for (const [book, price] of Object.entries(row.bookPrices ?? {})) {
+        if (typeof price === "number") {
+          out.set(`${selectionIdentity(row)}|${book}`, price);
+        }
+      }
+    }
+    return out;
+  };
+  const was = prices(before);
+  const is = prices(after);
+  let changed = 0;
+  for (const [key, price] of is) if (was.get(key) !== price) changed += 1;
+  for (const key of was.keys()) if (!is.has(key)) changed += 1;
+  return changed;
+}
+
 function isOddsSelection(value: unknown): value is OddsSelection {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;

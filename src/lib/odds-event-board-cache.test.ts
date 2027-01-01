@@ -4,7 +4,9 @@ import test from "node:test";
 import type { OddsSelection } from "@/lib/odds-board";
 import {
   addMissingEventBoardSelections,
+  countPriceChanges,
   mergeEventBoardSelections,
+  repriceEventBoardSelections,
   parseEventBoardSnapshot,
 } from "@/lib/odds-event-board-contract";
 
@@ -266,4 +268,65 @@ test("a DK companion top-up adds DraftKings to rungs FanDuel already priced", ()
 test("a top-up that finds nothing returns the board unchanged", () => {
   const cached = [teamTotal("Los Angeles Dodgers", 5.5, -110, "fanduel")];
   assert.deepEqual(addMissingEventBoardSelections(cached, []), cached);
+});
+
+const jeanty = (
+  line: number,
+  bookPrices: Record<string, number>,
+  player = "Ashton Jeanty",
+): OddsSelection => ({
+  market: "Receiving Yds",
+  selection: `${player} Over ${line}`,
+  side: "Over",
+  label: `Over ${line}`,
+  player,
+  line,
+  oddsAmerican: Math.max(...Object.values(bookPrices)),
+  bookPrices,
+});
+
+test("a refresh replaces a player's old prices, best price included", () => {
+  const cached = [jeanty(29.5, { fanduel: -125, draftkings: -131 })];
+  const after = repriceEventBoardSelections(
+    cached,
+    [jeanty(29.5, { fanduel: -250 }), jeanty(38.5, { fanduel: -110 })],
+    "NFL",
+  );
+  const row = after.find((r) => r.line === 29.5);
+  // DraftKings no longer posts 29.5, so its -131 must not become the best price.
+  assert.deepEqual(row?.bookPrices, { fanduel: -250 });
+  assert.equal(row?.oddsAmerican, -250);
+  // FanDuel moved, DraftKings left, 38.5 arrived.
+  assert.equal(countPriceChanges(cached, after), 3);
+});
+
+test("a refresh drops rungs the books left and keeps players it did not mention", () => {
+  const after = repriceEventBoardSelections(
+    [jeanty(29.5, { fanduel: -125 }), jeanty(44.5, { draftkings: -115 }, "B")],
+    [jeanty(36.5, { fanduel: -112 })],
+    "NFL",
+  );
+  assert.deepEqual(after.map((r) => [r.player, r.line]).sort(), [
+    ["Ashton Jeanty", 36.5],
+    ["B", 44.5],
+  ]);
+});
+
+test("a refresh updates a game line per book and keeps the other books", () => {
+  const spread = (bookPrices: Record<string, number>): OddsSelection => ({
+    market: "Spread",
+    selection: "Las Vegas Raiders +3.5",
+    side: "Las Vegas Raiders",
+    label: "Las Vegas Raiders +3.5",
+    line: 3.5,
+    oddsAmerican: -110,
+    bookPrices,
+  });
+  const after = repriceEventBoardSelections(
+    [spread({ fanduel: -110, draftkings: -108 })],
+    [spread({ fanduel: -120 })],
+    "NFL",
+  );
+  assert.equal(after.length, 1);
+  assert.deepEqual(after[0]?.bookPrices, { fanduel: -120, draftkings: -108 });
 });
