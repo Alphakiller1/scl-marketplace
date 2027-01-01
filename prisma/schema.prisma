@@ -1353,11 +1353,14 @@ model RecapSchedule {
   id               String    @id @default(cuid())
   name             String
   active           Boolean   @default(true)
-  /// "daily" or "weekly". A string, not an enum: adding a cadence must not
+  /// "daily", "weekly", "monthly" or "quarterly". A string, not an enum:
+  /// adding a cadence must not
   /// need a type migration against production.
   cadence          String    @default("daily")
   /// 0-6, Sunday first. Read only when the cadence is weekly.
   weekday          Int       @default(1)
+  /// 1-28. Read only when the cadence is monthly or quarterly.
+  dayOfMonth       Int       @default(1)
   /// Minutes past midnight Eastern, so 8:30am ET is 510.
   minuteOfDayEt    Int       @default(510)
   /// Inclusive ET slate days the schedule may fire between, `YYYY-MM-DD`.

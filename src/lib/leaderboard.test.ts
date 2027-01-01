@@ -50,8 +50,18 @@ test("leaderboard filters reject unsupported query values", () => {
 test("YTD is a selectable public scope", () => {
   assert.equal(parseLeaderboardFilters({ window: "year" }).window, "year");
   assert.ok(LEADERBOARD_SCOPE_WINDOWS.some((item) => item.key === "year"));
-  // Calendar month stays internal — Honors owns it.
-  assert.equal(parseLeaderboardFilters({ window: "month" }).window, "all");
+  // Calendar months and quarters have no chip, but a recap's link must open
+  // the scope its graphic shows rather than quietly fall back to all time.
+  for (const window of [
+    "month",
+    "last-month",
+    "quarter",
+    "last-quarter",
+    "last-year",
+  ] as const) {
+    assert.equal(parseLeaderboardFilters({ window }).window, window);
+    assert.ok(!LEADERBOARD_SCOPE_WINDOWS.some((item) => item.key === window));
+  }
 });
 
 test("leaderboard href can preserve filters on a shared route", () => {
@@ -700,4 +710,48 @@ test("the record filter round-trips through the URL", () => {
     Object.fromEntries(new URL(href, "https://x").searchParams),
   );
   assert.equal(parsed.verifiedOnly, true);
+});
+
+test("completed calendar windows are whole Eastern periods, bounded both sides", () => {
+  const iso = (
+    window: "last-month" | "last-quarter" | "last-year",
+    now: string,
+  ) => {
+    const { start, end } = leaderboardWindowBounds(window, new Date(now));
+    return [start?.toISOString(), end?.toISOString()];
+  };
+  const newYear = "2027-01-01T13:00:00Z";
+  assert.deepEqual(iso("last-month", newYear), [
+    "2026-12-01T05:00:00.000Z",
+    "2027-01-01T05:00:00.000Z",
+  ]);
+  assert.deepEqual(iso("last-quarter", newYear), [
+    "2026-10-01T04:00:00.000Z",
+    "2027-01-01T05:00:00.000Z",
+  ]);
+  assert.deepEqual(iso("last-year", newYear), [
+    "2026-01-01T05:00:00.000Z",
+    "2027-01-01T05:00:00.000Z",
+  ]);
+  // 11pm Eastern on June 30 is still the second quarter.
+  assert.deepEqual(iso("last-quarter", "2027-07-01T03:00:00Z"), [
+    "2027-01-01T05:00:00.000Z",
+    "2027-04-01T04:00:00.000Z",
+  ]);
+
+  // A New Year's Eve night game counts; a New Year's Day game does not.
+  const now = new Date(newYear);
+  const filter = leaderboardPlayDateFilter("last-year", now);
+  const night = new Date("2027-01-01T03:00:00Z");
+  assert.equal(
+    playMatches(filter, { eventStartsAt: night, createdAt: night }),
+    true,
+  );
+  assert.equal(
+    playMatches(filter, {
+      eventStartsAt: new Date("2027-01-01T18:00:00Z"),
+      createdAt: night,
+    }),
+    false,
+  );
 });

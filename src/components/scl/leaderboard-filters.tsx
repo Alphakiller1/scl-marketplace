@@ -9,6 +9,7 @@ import { SPORTS, LEADERBOARD_SORTS } from "@/lib/constants";
 import {
   LEADERBOARD_MIN_PICKS,
   LEADERBOARD_SCOPE_WINDOWS,
+  LEADERBOARD_WINDOWS,
   type LeaderboardFilters as Filters,
 } from "@/lib/leaderboard";
 import { cn } from "@/lib/utils";
@@ -36,8 +37,13 @@ export function LeaderboardFilters({
       : (SPORTS.find((sport) => sport.key === filters.sport)?.label ??
         filters.sport);
   const windowLabel =
-    LEADERBOARD_SCOPE_WINDOWS.find((w) => w.key === filters.window)
-      ?.longLabel ?? filters.window;
+    LEADERBOARD_WINDOWS.find((w) => w.key === filters.window)?.longLabel ??
+    filters.window;
+  // A recap link can open a calendar scope that has no chip. Name it, or the
+  // board would show numbers with no scope selected.
+  const calendarScope = !LEADERBOARD_SCOPE_WINDOWS.some(
+    (w) => w.key === filters.window,
+  );
 
   return (
     <div className="mt-3 space-y-2">
@@ -67,6 +73,13 @@ export function LeaderboardFilters({
           className="border-border border-t p-3"
         />
       </details>
+
+      {calendarScope ? (
+        <p className="text-muted-foreground text-sm">
+          Showing <strong className="text-foreground">{windowLabel}</strong>.
+          Choose a time scope to change it.
+        </p>
+      ) : null}
 
       <div className="hidden lg:block">
         <ScopeForm

@@ -96,6 +96,47 @@ export function etYearStart(now = new Date()): Date {
   return startOfEtYmd(`${year}-01-01`);
 }
 
+/** First day (`YYYY-MM-DD`) of a calendar period on the Eastern clock. */
+export type EtPeriod = "month" | "quarter" | "year";
+
+function periodStartYmd(ymd: string, period: EtPeriod, offset: number): string {
+  const [year, month] = ymd.split("-").map(Number);
+  const size = period === "month" ? 1 : period === "quarter" ? 3 : 12;
+  const first = Math.floor((month - 1) / size) * size + offset * size;
+  return new Date(Date.UTC(year, first, 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * First and last calendar day of the month, quarter or year holding `ymd`.
+ * `offset` -1 is the period before it, which is always complete.
+ */
+export function etPeriodDays(
+  ymd: string,
+  period: EtPeriod,
+  offset = 0,
+): { first: string; last: string } {
+  const next = new Date(
+    periodStartYmd(ymd, period, offset + 1) + "T00:00:00Z",
+  ).getTime();
+  return {
+    first: periodStartYmd(ymd, period, offset),
+    last: new Date(next - 86_400_000).toISOString().slice(0, 10),
+  };
+}
+
+/** Inclusive start / exclusive end of an Eastern calendar period. */
+export function etPeriodBounds(
+  period: EtPeriod,
+  offset = 0,
+  now = new Date(),
+): { start: Date; end: Date } {
+  const today = etYmd(now);
+  return {
+    start: startOfEtYmd(periodStartYmd(today, period, offset)),
+    end: startOfEtYmd(periodStartYmd(today, period, offset + 1)),
+  };
+}
+
 const ET_WALL_CLOCK = new Intl.DateTimeFormat("en-CA", {
   timeZone: ET,
   year: "numeric",

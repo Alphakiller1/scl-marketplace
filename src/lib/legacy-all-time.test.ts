@@ -8,6 +8,7 @@ import {
   SPORT_TABLE_LEGACY_SCOPES,
   carriedResultsFromLegacyRows,
   collapseLegacyRecordsBySport,
+  completedYearLegacyRows,
   getAllTimeLegacyBaseline,
   legacySnapshotCapturedAt,
   lifetimeGradedSample,
@@ -257,4 +258,15 @@ test("public surfaces fetch every all-time legacy scope, not only PRE_IMPORT", (
       `${path} still fetches PRE_IMPORT alone`,
     );
   }
+});
+
+test("only 2026 carries export totals into a completed year, and never 2025's", () => {
+  const rows = (
+    ["PRE_IMPORT", "CURRENT_YEAR", "YEAR_2025", "YEAR_2024"] as const
+  ).map((scope) => ({ scope }));
+  assert.deepEqual(
+    completedYearLegacyRows(rows, 2026).map((row) => row.scope),
+    ["PRE_IMPORT", "CURRENT_YEAR"],
+  );
+  assert.deepEqual(completedYearLegacyRows(rows, 2027), []);
 });
