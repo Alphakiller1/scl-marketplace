@@ -3,6 +3,7 @@ import "server-only";
 import {
   adminRecapCaptions,
   etMinuteOfDay,
+  resolveAdminRecapOptions,
   scheduleCaptionX,
   scheduleIsDue,
   scheduleRows,
@@ -106,10 +107,16 @@ async function skipUnconfigured(
 }
 
 async function runOne(
-  schedule: RecapScheduleRecord,
+  stored: RecapScheduleRecord,
   etDay: string,
   now: Date,
 ): Promise<RecapScheduleOutcome> {
+  // Resolved once, so the board, the graphic, the caption and its link all
+  // name the same period on the first day of a month, quarter or year.
+  const schedule = {
+    ...stored,
+    options: resolveAdminRecapOptions(stored.options, etDay),
+  };
   const base = { scheduleId: schedule.id, name: schedule.name };
   try {
     const payload = await getAdminRecapPayload({

@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import {
+  SCHEDULE_CADENCES,
   defaultAdminRecapOptions,
   type AdminRecapOptions,
   type AdminRecapSchedule,
@@ -14,6 +15,7 @@ type StoredSchedule = {
   active: boolean;
   cadence: string;
   weekday: number;
+  dayOfMonth: number;
   minuteOfDayEt: number;
   startsOn: string | null;
   endsOn: string | null;
@@ -47,8 +49,9 @@ export function toAdminRecapSchedule(row: StoredSchedule): AdminRecapSchedule {
     id: row.id,
     name: row.name,
     active: row.active,
-    cadence: row.cadence === "weekly" ? "weekly" : "daily",
+    cadence: SCHEDULE_CADENCES.find((c) => c === row.cadence) ?? "daily",
     weekday: row.weekday,
+    dayOfMonth: row.dayOfMonth,
     minuteOfDayEt: row.minuteOfDayEt,
     startsOn: row.startsOn,
     endsOn: row.endsOn,

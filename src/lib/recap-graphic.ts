@@ -18,6 +18,7 @@ import { recapPhotoUrl } from "@/lib/recap-artwork";
 import { OG, RECAP_CALENDAR as C } from "@/lib/og/tokens";
 import {
   RECAP_PERIOD_WINDOW,
+  resolveRecapPeriod,
   type RecapData,
   type RecapOptions,
   type RecapSummary,
@@ -68,7 +69,9 @@ export function recapProfileUrl(data: RecapData, o: RecapOptions) {
   if (!data.handle) return base;
   const url = `${base}/cappers/${encodeURIComponent(data.handle.replace(/^@/, ""))}`;
   const window =
-    o.kind === "calendar" ? undefined : RECAP_PERIOD_WINDOW[o.period];
+    o.kind === "calendar"
+      ? undefined
+      : RECAP_PERIOD_WINDOW[resolveRecapPeriod(o.period, data.today)];
   return window ? `${url}?window=${window}` : url;
 }
 

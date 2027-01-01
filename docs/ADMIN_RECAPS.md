@@ -57,7 +57,13 @@ capper studio uses. **Nothing is posted automatically from this screen.**
 
 Schedules live in `scl."RecapSchedule"` and are managed on the same page.
 
-- **Cadence** daily or weekly (with a weekday), at a minute Eastern.
+- **Cadence** daily, weekly (with a weekday), monthly or quarterly (with a day
+  of the month, 1-28), at a minute Eastern. Quarterly posts in January, April,
+  July and October. Picking either one sets the timeframe to the month or
+  quarter that just ended.
+- **First day of a period.** "This month", "this quarter" and "year to date"
+  have no completed days on day one, so the recap covers the period that just
+  ended (`resolveRecapWindow`). January 1 posts the full previous year.
 - **Date window** optional `startsOn` / `endsOn` ET days, for a season — e.g.
   an NFL 7D recap every Monday at 8:30am ET from September to January.
 - **Per-post captions** blank falls back to the generated caption. This is how

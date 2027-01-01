@@ -119,8 +119,12 @@ const WINDOW_WEIGHT: Record<LeaderboardWindow, number> = {
   "14d": 2,
   "30d": 3,
   month: 3,
+  "last-month": 3,
   "90d": 4,
+  quarter: 4,
+  "last-quarter": 4,
   year: 5,
+  "last-year": 5,
   all: 6,
 };
 

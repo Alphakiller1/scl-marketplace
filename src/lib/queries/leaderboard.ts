@@ -4,6 +4,7 @@ import { cache } from "react";
 import type { Outcome } from "@prisma/client";
 
 import { cachedQuery } from "@/lib/cached-query";
+import { etYmd } from "@/lib/et-day";
 import { withTransientDatabaseRetry } from "@/lib/database-retry";
 import { prisma } from "@/lib/prisma";
 import {
@@ -43,6 +44,7 @@ import { parlayReportingSport } from "@/lib/parlay-sport";
 import {
   allTimeLegacyRecordWhere,
   carriedResultsFromLegacyRows,
+  completedYearLegacyRows,
   legacySnapshotCapturedAt,
   lifetimeGradedSample,
   sportTableLegacyRecordWhere,
@@ -295,17 +297,18 @@ function deriveForm(settled: Outcome[]): {
 }
 
 /**
- * Carried-over totals only apply to the all-time board. The trailing windows
+ * Carried-over totals only apply to the all-time board and to a completed
+ * year, which takes only that year's residual. The trailing windows
  * (7d/30d/90d) are about current form, and the legacy figures are a frozen
  * snapshot from the export date — folding them into a rolling window would
  * make a capper's "past 7 days" grow stale results it never earned that week.
  */
 function baselineFor(
-  p: ProfileRow,
+  rows: ProfileRow["legacyRecords"],
   applyBaseline: boolean,
 ): StatsBaseline | null {
   if (!applyBaseline) return null;
-  return statsBaselineFromLegacyRows(p.legacyRecords);
+  return statsBaselineFromLegacyRows(rows);
 }
 
 function summarize(
@@ -313,6 +316,8 @@ function summarize(
   applyBaseline: boolean,
   lifetimeGradedPositions?: LifetimeGradedByCapper,
   filterSport = "ALL",
+  /** Set on the last-year board: carry only this year's legacy totals. */
+  completedYear?: number,
 ): CapperSummary | null {
   const username = p.user.username;
   if (!username) return null;
@@ -356,9 +361,13 @@ function summarize(
       }),
   ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
-  const legacyBaseline = baselineFor(p, applyBaseline);
+  const legacyRows =
+    completedYear == null
+      ? p.legacyRecords
+      : completedYearLegacyRows(p.legacyRecords, completedYear);
+  const legacyBaseline = baselineFor(legacyRows, applyBaseline);
   const snapshotAt = applyBaseline
-    ? legacySnapshotCapturedAt(p.legacyRecords)
+    ? legacySnapshotCapturedAt(legacyRows)
     : null;
   const countedPositions = snapshotAt
     ? positions.filter((row) => row.createdAt.getTime() > snapshotAt.getTime())
@@ -619,9 +628,19 @@ async function loadLeaderboardResult(filters: LeaderboardFilters): Promise<{
     return { cappers: [], unranked: [], failed: true };
   }
 
+  const completedYear =
+    filters.window === "last-year"
+      ? Number(etYmd(new Date()).slice(0, 4)) - 1
+      : undefined;
   const cappers = profiles
     .map((p) =>
-      summarize(p, filters.window === "all", lifetimeGraded, filters.sport),
+      summarize(
+        p,
+        filters.window === "all" || completedYear != null,
+        lifetimeGraded,
+        filters.sport,
+        completedYear,
+      ),
     )
     .filter((c): c is CapperSummary => c !== null);
 
@@ -671,6 +690,12 @@ export const getLeaderboardResult = cache(async function getLeaderboardResult(
     verifiedOnly: filters.verifiedOnly,
     search: filters.search,
     limit: filters.limit,
+    // Day and calendar scopes mean something different after Eastern midnight.
+    // Without the day in the key, the first read of a new day or month could
+    // be served the previous one.
+    ...(/^(all|\d{2,}d|7d)$/.test(filters.window)
+      ? {}
+      : { day: etYmd(new Date()) }),
   });
   return getCachedLeaderboardResult(cacheKey);
 });

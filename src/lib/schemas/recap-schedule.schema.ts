@@ -4,6 +4,7 @@ import {
   ADMIN_RECAP_FORMATS,
   ADMIN_RECAP_KINDS,
   SCHEDULE_CADENCES,
+  SCHEDULE_MAX_DAY_OF_MONTH,
   X_CAPTION_LIMIT,
   scheduleCaptionX,
   xCaptionLength,
@@ -38,6 +39,12 @@ export const recapScheduleInputSchema = z
     active: z.boolean(),
     cadence: z.enum(SCHEDULE_CADENCES),
     weekday: z.number().int().min(0).max(6),
+    dayOfMonth: z
+      .number()
+      .int()
+      .min(1)
+      .max(SCHEDULE_MAX_DAY_OF_MONTH)
+      .default(1),
     /** `HH:MM` Eastern, as the time input produces it. */
     time: z.string().regex(/^\d{2}:\d{2}$/, "Choose a posting time."),
     startsOn: z.string().trim().default(""),

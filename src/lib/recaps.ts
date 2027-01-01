@@ -1,3 +1,4 @@
+import { etPeriodDays } from "@/lib/et-day";
 import { computeCapperStats, type CapperStats } from "@/lib/stats";
 import type { RankPlacement } from "@/lib/rank-card";
 
@@ -8,7 +9,12 @@ export const RECAP_PERIODS = [
   ["30", "Last 30 days"],
   ["60", "Last 60 days"],
   ["90", "Last 90 days"],
+  ["month", "This month"],
+  ["last-month", "Last month"],
+  ["quarter", "This quarter"],
+  ["last-quarter", "Last quarter"],
   ["ytd", "Year to date"],
+  ["last-year", "Last year"],
   ["all", "All time"],
   ["custom", "Custom dates"],
 ] as const;
@@ -38,8 +44,9 @@ export type RecapCalendarSpan = (typeof RECAP_CALENDAR_SPANS)[number][0];
 export const RECAP_CALENDAR_DAY_LIMIT = 56;
 /**
  * The profile scope that matches each recap period, so the link under a
- * recap opens the same numbers the graphic shows. A custom range and a
- * month calendar have no profile equivalent, so they link unscoped.
+ * recap opens the same numbers the graphic shows. A custom range, a calendar
+ * month or quarter, and a completed year have no profile equivalent, so they
+ * link unscoped.
  */
 export const RECAP_PERIOD_WINDOW: Partial<Record<RecapPeriod, string>> = {
   yesterday: "1d",
@@ -175,6 +182,20 @@ function customRange(
   if (options.to > today) throw Error("The end date cannot be in the future.");
   return [options.from, options.to];
 }
+/**
+ * The period a recap covers today. On the first day of a month, quarter or
+ * year there is nothing complete to report yet, so the recap covers the one
+ * that just ended: "Year to date" on January 1 is last year.
+ */
+export function resolveRecapPeriod(
+  period: RecapPeriod,
+  today: string,
+): RecapPeriod {
+  if (period !== "month" && period !== "quarter" && period !== "ytd")
+    return period;
+  const unit = period === "ytd" ? "year" : period;
+  return etPeriodDays(today, unit).first === today ? `last-${unit}` : period;
+}
 export function recapRange(
   options: RecapOptions,
   today: string,
@@ -210,10 +231,27 @@ export function recapRange(
   }
   if (options.period === "custom") return customRange(options, today);
   const end = addDays(today, -1);
-  if (options.period === "all") return ["1900-01-01", today];
-  if (options.period === "ytd") return [`${today.slice(0, 4)}-01-01`, today];
-  if (options.period === "yesterday") return [end, end];
-  return [addDays(today, -Number(options.period)), end];
+  const period = resolveRecapPeriod(options.period, today);
+  switch (period) {
+    case "all":
+      return ["1900-01-01", today];
+    case "ytd":
+      return [etPeriodDays(today, "year").first, today];
+    case "month":
+    case "quarter":
+      return [etPeriodDays(today, period).first, today];
+    case "last-month":
+    case "last-quarter":
+    case "last-year": {
+      const unit = period.slice(5) as "month" | "quarter" | "year";
+      const { first, last } = etPeriodDays(today, unit, -1);
+      return [first, last];
+    }
+    case "yesterday":
+      return [end, end];
+    default:
+      return [addDays(today, -Number(period)), end];
+  }
 }
 const monthTitle = (date: string) =>
   new Intl.DateTimeFormat("en-US", {
@@ -262,7 +300,9 @@ export function summarizeRecap(
       ? options.calendarSpan === "month"
         ? monthTitle(start)
         : spanTitle(start, end)
-      : RECAP_PERIODS.find((p) => p[0] === options.period)![1];
+      : RECAP_PERIODS.find(
+          (p) => p[0] === resolveRecapPeriod(options.period, data.today),
+        )![1];
   const days: RecapSummary["days"] = [];
   if (options.kind === "calendar") {
     // Walk the range itself rather than a month's day count, so a span

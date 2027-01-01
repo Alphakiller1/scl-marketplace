@@ -37,6 +37,7 @@ export async function saveRecapScheduleAction(
     active: value.active,
     cadence: value.cadence,
     weekday: value.weekday,
+    dayOfMonth: value.dayOfMonth,
     minuteOfDayEt,
     startsOn: value.startsOn || null,
     endsOn: value.endsOn || null,

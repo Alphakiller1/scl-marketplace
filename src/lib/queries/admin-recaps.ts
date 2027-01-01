@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   LEADERBOARD_RECAP_ROWS,
+  resolveRecapWindow,
   type AdminHonorRow,
   type AdminRecapData,
   type AdminRecapMetric,
@@ -99,7 +100,7 @@ export async function getAdminRecapPayload(options: {
 
   const [board, awards] = await Promise.all([
     getLeaderboardResult({
-      window: options.window,
+      window: resolveRecapWindow(options.window, today),
       sport: options.sport,
       sort: options.metric,
       direction: "desc",
