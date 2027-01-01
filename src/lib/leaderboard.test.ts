@@ -47,9 +47,16 @@ test("leaderboard filters reject unsupported query values", () => {
   );
 });
 
-test("YTD is a selectable public scope", () => {
-  assert.equal(parseLeaderboardFilters({ window: "year" }).window, "year");
-  assert.ok(LEADERBOARD_SCOPE_WINDOWS.some((item) => item.key === "year"));
+test("YTD and prior year are selectable public scopes, side by side", () => {
+  for (const window of ["year", "last-year"] as const) {
+    assert.equal(parseLeaderboardFilters({ window }).window, window);
+  }
+  const keys = LEADERBOARD_SCOPE_WINDOWS.map((item) => item.key);
+  assert.equal(keys.indexOf("last-year"), keys.indexOf("year") + 1);
+  assert.equal(
+    LEADERBOARD_SCOPE_WINDOWS.find((item) => item.key === "last-year")?.label,
+    "PY",
+  );
   // Calendar months and quarters have no chip, but a recap's link must open
   // the scope its graphic shows rather than quietly fall back to all time.
   for (const window of [
@@ -57,7 +64,6 @@ test("YTD is a selectable public scope", () => {
     "last-month",
     "quarter",
     "last-quarter",
-    "last-year",
   ] as const) {
     assert.equal(parseLeaderboardFilters({ window }).window, window);
     assert.ok(!LEADERBOARD_SCOPE_WINDOWS.some((item) => item.key === window));

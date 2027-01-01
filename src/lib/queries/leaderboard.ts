@@ -45,6 +45,7 @@ import {
   allTimeLegacyRecordWhere,
   carriedResultsFromLegacyRows,
   completedYearLegacyRows,
+  completedYearLegacyScopes,
   legacySnapshotCapturedAt,
   profileLegacyRecordWhere,
   getYtdLegacyBaseline,
@@ -81,6 +82,16 @@ const DEFAULT_FILTERS: LeaderboardFilters = {
  */
 export const LEADERBOARD_CACHE_SECONDS = 300;
 
+/** The finished Eastern year a last-year board describes. */
+function completedYearFor(
+  window: LeaderboardFilters["window"],
+  now: Date,
+): number | undefined {
+  return window === "last-year"
+    ? Number(etYmd(now).slice(0, 4)) - 1
+    : undefined;
+}
+
 async function fetchRankableProfiles(
   filters: LeaderboardFilters,
   clvReady: boolean,
@@ -90,6 +101,30 @@ async function fetchRankableProfiles(
   const playWindow = leaderboardPlayDateFilter(filters.window, now);
   const parlayWindow = leaderboardParlayDateFilter(filters.window, now);
   const activityCutoff = publicCapperActivityCutoff();
+  // A finished year's standings are history: going quiet afterwards must not
+  // remove a capper from them. Annual Honors ranks the same field, so the 30-day
+  // rule here would hide award contenders, or a winner. Membership is instead
+  // having a result in that year, graded or carried.
+  const completedYear = completedYearFor(filters.window, now);
+  const carriedScopes =
+    completedYear != null ? completedYearLegacyScopes(completedYear) : [];
+  const listed =
+    completedYear != null
+      ? [
+          {
+            plays: {
+              some: { parlayId: null, units: { gte: UNIT_MIN }, ...playWindow },
+            },
+          },
+          { parlays: { some: { units: { gte: UNIT_MIN }, ...parlayWindow } } },
+          ...(carriedScopes.length
+            ? [{ legacyRecords: { some: { scope: { in: carriedScopes } } } }]
+            : []),
+        ]
+      : [
+          { plays: { some: { createdAt: { gte: activityCutoff } } } },
+          { parlays: { some: { createdAt: { gte: activityCutoff } } } },
+        ];
   const excludeTest = await prismaExcludeTestHandlesLive();
 
   return prisma.capperProfile.findMany({
@@ -98,10 +133,7 @@ async function fetchRankableProfiles(
       ...(capperIds
         ? {}
         : {
-            OR: [
-              { plays: { some: { createdAt: { gte: activityCutoff } } } },
-              { parlays: { some: { createdAt: { gte: activityCutoff } } } },
-            ],
+            OR: listed,
           }),
       user: {
         username: { not: null },
@@ -644,10 +676,7 @@ async function loadLeaderboardResult(filters: LeaderboardFilters): Promise<{
     return { cappers: [], unranked: [], failed: true };
   }
 
-  const completedYear =
-    filters.window === "last-year"
-      ? Number(etYmd(now).slice(0, 4)) - 1
-      : undefined;
+  const completedYear = completedYearFor(filters.window, now);
   const cappers = profiles
     .map((p) =>
       summarize(
@@ -682,7 +711,7 @@ const getCachedLeaderboardResult = cachedQuery(
     const filters = JSON.parse(cacheKey) as LeaderboardFilters;
     return loadLeaderboardResult(filters);
   },
-  ["leaderboard-result-v3"],
+  ["leaderboard-result-v4"],
   {
     revalidate: LEADERBOARD_CACHE_SECONDS,
     tags: ["leaderboard"],

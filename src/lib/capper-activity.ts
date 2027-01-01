@@ -28,6 +28,9 @@ export const PUBLIC_CAPPER_INACTIVITY_DAYS = 30;
  * archived flag would need a job to set it and another to clear it, and would
  * be wrong for however long it took to run.
  *
+ * The prior-year board is the one exception: it lists everyone with a result in
+ * that year, so its standings agree with the annual Honors.
+ *
  * If profiles themselves should ever go dark, that is a different feature —
  * an account status, a gravestone page, and a reactivation path — not a wider
  * reading of this cutoff.
