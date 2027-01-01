@@ -37,6 +37,9 @@ async function loadRankPlacements(
 ): Promise<RankPlacement[]> {
   const boards: { window: LeaderboardWindow; sport: string }[] = [];
   for (const scope of LEADERBOARD_SCOPE_WINDOWS) {
+    // Rank cards claim a current standing, and each scope costs one board read
+    // per sport.
+    if (scope.key === "last-year") continue;
     for (const sport of [RANK_CARD_ALL_SPORTS, ...sports]) {
       boards.push({ window: scope.key, sport });
     }

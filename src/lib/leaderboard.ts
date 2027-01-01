@@ -23,13 +23,14 @@ export const LEADERBOARD_WINDOWS = [
   { key: "quarter", label: "Quarter", longLabel: "Current Quarter" },
   { key: "last-quarter", label: "Last quarter", longLabel: "Last Quarter" },
   { key: "year", label: "YTD", longLabel: "Year to Date" },
-  { key: "last-year", label: "Last year", longLabel: "Last Year" },
+  { key: "last-year", label: "PY", longLabel: "Last Year" },
   { key: "all", label: "All", longLabel: "All Time" },
 ] as const;
 
 /**
  * Windows shown in the compact scope bar. YTD is here so the public boards
- * offer the same scope the capper profile does. Calendar months and quarters
+ * offer the same scope the capper profile does, and PY beside it so a finished
+ * year's standings stay readable after January 1. Calendar months and quarters
  * have no chip, but they open by URL so a recap's link lands on the same
  * numbers its graphic shows.
  */
@@ -38,7 +39,6 @@ const RECAP_ONLY_WINDOWS: readonly string[] = [
   "last-month",
   "quarter",
   "last-quarter",
-  "last-year",
 ];
 export const LEADERBOARD_SCOPE_WINDOWS = LEADERBOARD_WINDOWS.filter(
   (w) => !RECAP_ONLY_WINDOWS.includes(w.key),

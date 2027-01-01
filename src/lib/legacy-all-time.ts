@@ -63,6 +63,11 @@ export const profileLegacyRecordWhere: {
 /** The calendar year `PRE_IMPORT` and `CURRENT_YEAR` describe. */
 const LEGACY_EXPORT_YEAR = 2026;
 
+/** Scopes whose carried totals belong to a completed year. */
+export function completedYearLegacyScopes(year: number): LegacyRecordScope[] {
+  return year === LEGACY_EXPORT_YEAR ? ["PRE_IMPORT", "CURRENT_YEAR"] : [];
+}
+
 /**
  * The carried rows that belong to a completed year. Only 2026 has any: the
  * export's residual covers January to mid-April of that year, before the
@@ -72,11 +77,8 @@ export function completedYearLegacyRows<T extends { scope: LegacyRecordScope }>(
   rows: T[],
   year: number,
 ): T[] {
-  return year === LEGACY_EXPORT_YEAR
-    ? rows.filter(
-        (row) => row.scope === "PRE_IMPORT" || row.scope === "CURRENT_YEAR",
-      )
-    : [];
+  const scopes = completedYearLegacyScopes(year);
+  return rows.filter((row) => scopes.includes(row.scope));
 }
 
 const ALL_TIME_SCOPE_SET = new Set<LegacyRecordScope>(ALL_TIME_LEGACY_SCOPES);
