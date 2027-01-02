@@ -55,6 +55,11 @@ on:
         required: false
         default: "120"
         type: string
+      refresh_prices:
+        description: "Replace the prices on every saved expanded board, like the admin refresh button. Spends credits on the whole slate."
+        required: false
+        default: false
+        type: boolean
       expanded_markets:
         description: "Optional comma-separated expanded market keys for a targeted repair"
         required: false
@@ -338,6 +343,7 @@ jobs:
           EXPANDED_MARKETS: ${{ inputs.expanded_markets || '' }}
           SURFACE: ${{ inputs.surface && '1' || '0' }}
           MAX_AGE: ${{ inputs.expanded_max_age_minutes || '120' }}
+          REFRESH_PRICES: ${{ inputs.refresh_prices && '1' || '0' }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
             echo "::error::CRON_SECRET is not configured. No odds credits were spent."
@@ -354,7 +360,7 @@ jobs:
             --header "x-scl-managed-run: 1" \
             "${market_header[@]}" \
             --request POST \
-            "https://sportscappersleaderboard.com/api/cron/odds-populate?sports=${encoded_sports}&expanded=${EXPANDED}&expandedDays=${encoded_days}&surface=${SURFACE}&expandedMaxAgeMinutes=${MAX_AGE}" \
+            "https://sportscappersleaderboard.com/api/cron/odds-populate?sports=${encoded_sports}&expanded=${EXPANDED}&expandedDays=${encoded_days}&surface=${SURFACE}&expandedMaxAgeMinutes=${MAX_AGE}&propForce=${REFRESH_PRICES}" \
             --output /tmp/populate.json
           jq . /tmp/populate.json
           jq -e '
